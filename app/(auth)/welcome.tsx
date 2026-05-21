@@ -2,13 +2,14 @@
  * app/(auth)/welcome.tsx
  * TapTalk landing screen — faithful port of Landing.jsx (VocaLink reference)
  *
- * Matches source exactly:
- *  • "Tap" white + "Talk" rainbow letters (mirrors VocaLink "Voca" + "Link" rainbow)
- *  • Auto-scrolling horizontal feature carousel (sideways marquee)
- *  • Shimmer sweep on primary CTA button
- *  • Staggered entrance animations (Reduce Motion: instant)
- *  • NDIS Compliant pill, legal footer
- *  • Dark OLED canvas + AuthBackground liquid-glass backdrop
+ * Changes vs original:
+ *  • Fixed navigation: "Get Started" → /(auth)/login?mode=signup
+ *                      "I already have an account" → /(auth)/login
+ *  • Replaced horizontal marquee carousel with a paged onboarding carousel:
+ *      - One card visible at a time (full-width slide)
+ *      - Dot indicators below
+ *      - Auto-advances every 5 s; resets on manual swipe
+ *      - Fully swipeable by hand
  */
 import AuthBackground from '@/components/AuthBackground';
 import { Fonts, FontSize, Spacing } from '@/constants/theme';
@@ -16,21 +17,22 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
-  ScrollView,
+  FlatList,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  ViewToken,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width: SW } = Dimensions.get('window');
 
-const LABEL   = '#FFFFFF';
+const LABEL    = '#FFFFFF';
 const TERTIARY = 'rgba(235,235,245,0.30)';
 
 // ─── Feature carousel data ────────────────────────────────────────────────
@@ -42,52 +44,118 @@ const FEATURES = [
   { emoji: '📋', title: 'My Plan',         body: 'Routines, First-Then, medication support.',  tint: '#FF375F' },
   { emoji: '📊', title: 'NDIS reporting',  body: 'Evidence, incidents, goals, budget.',        tint: '#5AC8FA' },
 ];
-const CARD_W  = 200;
-const CARD_GAP = 12;
-const TOTAL_W  = FEATURES.length * (CARD_W + CARD_GAP);
 
-// ─── Horizontal auto-scroll carousel ─────────────────────────────────────
-function FeatureCarousel({ skip }: { skip: boolean }) {
-  const scrollRef = useRef<ScrollView>(null);
-  const pos = useRef(0);
+const AUTO_ADVANCE_MS = 5000;
 
-  useEffect(() => {
-    if (skip) return;
-    let raf: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      pos.current = (pos.current + 0.7) % TOTAL_W;
-      scrollRef.current?.scrollTo({ x: pos.current, animated: false });
-      raf = setTimeout(tick, 16);
-    };
-    raf = setTimeout(tick, 120);
-    return () => clearTimeout(raf);
+// ─── Paged onboarding carousel ────────────────────────────────────────────
+function OnboardingCarousel({ skip }: { skip: boolean }) {
+  const flatRef = useRef<FlatList>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const activeIndexRef = useRef(0);
+
+  const advance = useCallback(() => {
+    const next = (activeIndexRef.current + 1) % FEATURES.length;
+    flatRef.current?.scrollToIndex({ index: next, animated: !skip });
+    activeIndexRef.current = next;
+    setActiveIndex(next);
   }, [skip]);
 
+  const startTimer = useCallback(() => {
+    if (skip) return;
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(advance, AUTO_ADVANCE_MS);
+  }, [advance, skip]);
+
+  useEffect(() => {
+    startTimer();
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [startTimer]);
+
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      if (viewableItems.length > 0 && viewableItems[0].index != null) {
+        const idx = viewableItems[0].index;
+        activeIndexRef.current = idx;
+        setActiveIndex(idx);
+      }
+    },
+  ).current;
+
+  const viewabilityConfig = useRef({ viewAreaCoveragePercentThreshold: 50 }).current;
+
+  const onScrollBeginDrag = () => {
+    // Reset timer on manual swipe so it doesn't jump mid-swipe
+    startTimer();
+  };
+
+  const renderItem = ({ item }: { item: typeof FEATURES[0] }) => (
+    <View style={car.card}>
+      <Text style={car.emoji}>{item.emoji}</Text>
+      <Text style={[car.title, { color: item.tint }]}>{item.title}</Text>
+      <Text style={car.body}>{item.body}</Text>
+    </View>
+  );
+
   return (
-    <ScrollView
-      ref={scrollRef}
-      horizontal
-      scrollEnabled={false}
-      showsHorizontalScrollIndicator={false}
-      style={{ width: SW }}
-      contentContainerStyle={{ paddingHorizontal: 20, flexDirection: 'row', gap: CARD_GAP }}
-    >
-      {[...FEATURES, ...FEATURES].map((f, i) => (
-        <View key={i} style={[carS.card, { width: CARD_W }]}>
-          <Text style={carS.emoji}>{f.emoji}</Text>
-          <Text style={[carS.title, { color: f.tint }]}>{f.title}</Text>
-          <Text style={carS.body}>{f.body}</Text>
-        </View>
-      ))}
-    </ScrollView>
+    <View style={car.wrapper}>
+      <FlatList
+        ref={flatRef}
+        data={FEATURES}
+        renderItem={renderItem}
+        keyExtractor={(_, i) => String(i)}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewabilityConfig}
+        onScrollBeginDrag={onScrollBeginDrag}
+        getItemLayout={(_, index) => ({ length: SW - 40, offset: (SW - 40) * index, index })}
+        style={{ width: SW - 40 }}
+        contentContainerStyle={{ gap: 0 }}
+        snapToInterval={SW - 40}
+        decelerationRate="fast"
+      />
+
+      {/* Dot indicators */}
+      <View style={car.dots}>
+        {FEATURES.map((_, i) => (
+          <View
+            key={i}
+            style={[
+              car.dot,
+              i === activeIndex ? car.dotActive : car.dotInactive,
+            ]}
+          />
+        ))}
+      </View>
+    </View>
   );
 }
 
-const carS = StyleSheet.create({
-  card:  { borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 0.5, borderColor: 'rgba(255,255,255,0.12)', padding: 14, gap: 4 },
-  emoji: { fontSize: 22, marginBottom: 2 },
-  title: { fontFamily: Fonts.semibold, fontSize: 13, letterSpacing: -0.2 },
-  body:  { fontFamily: Fonts.regular, fontSize: 12, color: 'rgba(235,235,245,0.58)', lineHeight: 17 },
+const car = StyleSheet.create({
+  wrapper: { alignItems: 'center', gap: 12, width: SW - 40 },
+  card: {
+    width: SW - 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    borderWidth: 0.5,
+    borderColor: 'rgba(255,255,255,0.12)',
+    padding: 24,
+    gap: 8,
+    alignItems: 'center',
+    minHeight: 140,
+    justifyContent: 'center',
+  },
+  emoji: { fontSize: 36, marginBottom: 4 },
+  title: { fontFamily: Fonts.semibold, fontSize: 18, letterSpacing: -0.3, textAlign: 'center' },
+  body:  { fontFamily: Fonts.regular, fontSize: 14, color: 'rgba(235,235,245,0.58)', lineHeight: 20, textAlign: 'center' },
+  dots: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  dot: { borderRadius: 999 },
+  dotActive:   { width: 20, height: 6, backgroundColor: '#FFFFFF' },
+  dotInactive: { width: 6,  height: 6, backgroundColor: 'rgba(255,255,255,0.30)' },
 });
 
 // ─── Shimmer CTA ──────────────────────────────────────────────────────────
@@ -158,7 +226,7 @@ export default function WelcomeScreen() {
       <View style={s.veil} />
 
       <SafeAreaView style={s.safe}>
-        <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} bounces>
+        <View style={s.scroll}>
 
           {/* ── Hero ── */}
           <View style={s.hero}>
@@ -179,12 +247,12 @@ export default function WelcomeScreen() {
             </Animated.Text>
 
             <Animated.Text style={[s.bodyCopy, rise(2)]}>
-              TapTalk Portal — made especially for NDIS Workers {'&'} Businesses to connect to the TapTalk app
+              TapTalk — made especially for NDIS participants, workers {'&'} businesses
             </Animated.Text>
 
-            {/* Carousel — full-bleed width */}
-            <Animated.View style={[{ width: SW }, rise(3)]}>
-              <FeatureCarousel skip={skip} />
+            {/* Paged carousel — single card + dots */}
+            <Animated.View style={[{ alignItems: 'center', width: SW - 40 }, rise(3)]}>
+              <OnboardingCarousel skip={skip} />
             </Animated.View>
 
             {/* NDIS pill */}
@@ -199,11 +267,17 @@ export default function WelcomeScreen() {
             <ShimmerCTA
               label="Get Started"
               skip={skip}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push('/(auth)/register'); }}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                router.push('/(auth)/login?mode=signup');
+              }}
             />
 
             <TouchableOpacity
-              onPress={() => { Haptics.selectionAsync(); router.push('/(auth)/login'); }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                router.push('/(auth)/login');
+              }}
               activeOpacity={0.85}
               style={s.secondaryBtn}
               accessibilityRole="button"
@@ -217,7 +291,7 @@ export default function WelcomeScreen() {
             </Text>
           </Animated.View>
 
-        </ScrollView>
+        </View>
       </SafeAreaView>
     </View>
   );
@@ -228,9 +302,15 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000000' },
   veil: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.52)' },
   safe: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'space-between', paddingTop: Spacing.xl, paddingBottom: Spacing.lg, gap: 24 },
+  scroll: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingTop: Spacing.xl,
+    paddingBottom: Spacing.lg,
+    gap: 24,
+  },
 
-  hero: { alignItems: 'center', gap: 10, paddingTop: 8 },
+  hero: { alignItems: 'center', gap: 16, paddingTop: 8, paddingHorizontal: 20 },
 
   // Wordmark
   wordmarkRow: { textAlign: 'center' },
