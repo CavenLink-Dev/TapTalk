@@ -13,6 +13,7 @@
  */
 import AuthBackground from "@/components/AuthBackground";
 import { Fonts } from "@/constants/theme";
+import { dobToIso, formatDobInput } from "@/lib/formats";
 import { ensureProfileExists } from "@/lib/profiles";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/lib/toast";
@@ -122,7 +123,7 @@ function Field({
   autoCapitalize?: any;
   returnKeyType?: any;
   onSubmitEditing?: () => void;
-  fRef?: React.RefObject<TextInput>;
+  fRef?: React.RefObject<TextInput | null>;
   right?: React.ReactNode;
 }) {
   const [focused, setFocused] = useState(false);
@@ -673,15 +674,15 @@ export default function LoginScreen() {
   const confirmRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
 
+  const setDemo = useAppStore((s) => s.setDemo);
+
   // ── Demo mode auto-login ─────────────────────────────────────────────────
-  const triggerDemoLogin = async () => {
+  const triggerDemoLogin = async (role?: AppRole) => {
     setBusy(true);
     setError("");
     try {
-      // Demo: sign in with a known demo account or just navigate to root
-      // In preview mode we just set a fake session and navigate
-      toast.show("Demo mode — welcome!", { type: "info" });
-      // Navigate to root; the root index will redirect based on role
+      setDemo(role ?? signInRole);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace("/");
     } catch {
       setError("Demo login failed");
@@ -710,6 +711,11 @@ export default function LoginScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       if (!isSignup) {
+        // Hidden demo sign-in via Email field
+        if (email.trim().toLowerCase() === DEMO_TRIGGER) {
+          await triggerDemoLogin(signInRole);
+          return;
+        }
         const { data, error: err } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
@@ -753,7 +759,7 @@ export default function LoginScreen() {
             return;
           }
           meta.ndis_number = ndisNumber;
-          meta.date_of_birth = dateOfBirth;
+          meta.date_of_birth = dobToIso(dateOfBirth) ?? dateOfBirth;
         }
         if (signUpRole === "guardian") {
           if (!depName.trim()) {
@@ -809,7 +815,7 @@ export default function LoginScreen() {
           }
           meta.practitioner_type = practType;
           meta.ndis_number = practNdis;
-          meta.date_of_birth = practDob;
+          meta.date_of_birth = dobToIso(practDob) ?? practDob;
         }
 
         const { data, error: err } = await supabase.auth.signUp({
@@ -825,15 +831,20 @@ export default function LoginScreen() {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           router.replace("/");
         } else {
-          toast.show("Check your email to confirm your account", {
-            type: "info",
-          });
+          toast.info("Check your email to confirm your account");
           router.replace("/(auth)/verify-email");
         }
       }
     } catch (e: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setError(e.message ?? "Something went wrong");
+      const msg = e.message ?? "";
+      if (/invalid login credentials/i.test(msg)) {
+        setError("Email or password is incorrect");
+      } else if (/email not confirmed/i.test(msg)) {
+        setError("Please verify your email first");
+      } else {
+        setError(msg || "Something went wrong");
+      }
     } finally {
       setBusy(false);
     }
@@ -1222,9 +1233,9 @@ export default function LoginScreen() {
                   <Field
                     label="Date of Birth"
                     value={dateOfBirth}
-                    onChangeText={setDob}
-                    placeholder="YYYY-MM-DD"
-                    keyboardType="numbers-and-punctuation"
+                    onChangeText={(v) => setDob(formatDobInput(v))}
+                    placeholder="DD/MM/YYYY"
+                    keyboardType="number-pad"
                   />
                 </>
               )}
@@ -1358,9 +1369,9 @@ export default function LoginScreen() {
                   <Field
                     label="Date of Birth"
                     value={practDob}
-                    onChangeText={setPractDob}
-                    placeholder="YYYY-MM-DD"
-                    keyboardType="numbers-and-punctuation"
+                    onChangeText={(v) => setPractDob(formatDobInput(v))}
+                    placeholder="DD/MM/YYYY"
+                    keyboardType="number-pad"
                   />
                 </>
               )}
@@ -1439,6 +1450,9 @@ export default function LoginScreen() {
               {/* Error */}
               {!!error && (
                 <View
+                  accessible
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="assertive"
                   style={{
                     padding: 12,
                     borderRadius: 10,
@@ -1466,6 +1480,8 @@ export default function LoginScreen() {
                 activeOpacity={0.85}
                 style={[main.cta, busy && { opacity: 0.55 }]}
                 accessibilityRole="button"
+                accessibilityLabel={isSignup ? "Create Account" : "Sign In"}
+                accessibilityState={{ disabled: busy }}
               >
                 {busy ? (
                   <ActivityIndicator color={LABEL} />

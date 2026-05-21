@@ -11,27 +11,27 @@
  *   practitioner           → AAC tabs + Care tab (Submissions, AAP, …)
  */
 
+import type { ThemeKey } from "@/constants/theme";
 import {
   elevenLabsSpeak,
   isElevenLabsVoice,
   toRawVoiceId,
 } from "@/lib/elevenlabs";
+import { ensureProfileExists } from "@/lib/profiles";
+import { checkIsPremium } from "@/lib/revenuecat";
+import { type CellSortMode } from "@/lib/services/cell-sorting";
 import {
   normalizePreviewSpeakText,
   normalizeSpeakText,
 } from "@/lib/speakNormalize";
-import { ensureProfileExists } from "@/lib/profiles";
-import { checkIsPremium } from "@/lib/revenuecat";
 import { supabase } from "@/lib/supabase";
 import { Board, Cell, Profile } from "@/types/database";
-import { type CellSortMode } from "@/lib/services/cell-sorting";
-import type { ThemeKey } from "@/constants/theme";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 import * as Speech from "expo-speech";
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 type Session = {
   user: { id: string; email?: string };
@@ -102,8 +102,10 @@ interface UserState {
   profile: Profile | null;
   role: AppRole;
   surface: UISurface;
+  isDemo: boolean;
   setSession: (s: Session | null) => void;
   setProfile: (p: Profile | null) => void;
+  setDemo: (role: AppRole) => void;
   loadProfile: (userId: string) => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<void>;
 }
@@ -215,6 +217,7 @@ const PERSIST_EXCLUDE = new Set<keyof AppStore>([
   "boardHistory",
   "isSpeaking",
   "_elevenLabsPlayer",
+  "isDemo",
 ]);
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -227,8 +230,22 @@ export const useAppStore = create<AppStore>()(
       profile: null,
       role: "participant",
       surface: "aac",
+      isDemo: false,
 
       setSession: (session) => set({ session }),
+      setDemo: (role: AppRole) => {
+        set({
+          isDemo: true,
+          role,
+          surface: roleToSurface(role),
+          profile: {
+            id: "demo-user",
+            full_name: "Demo User",
+            display_name: "Demo",
+            user_type: role,
+          } as Profile,
+        });
+      },
       setProfile: (profile) => {
         const role = resolveRole(profile);
         set({ profile, role, surface: roleToSurface(role) });
