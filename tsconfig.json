@@ -8,11 +8,5 @@
       "@/*": ["./*"]
     }
   },
-  "exclude": [
-    "node_modules",
-    "taptalk-prev",
-    "supabase/functions/**",
-    "web/**",
-    "use_these_*"
-  ]
+  "exclude": ["node_modules", "taptalk-prev", "supabase/functions/**"]
 }

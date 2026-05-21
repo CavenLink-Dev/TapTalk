@@ -80,13 +80,10 @@ export default function WorkerLayout() {
       <Tabs.Screen name="shift-detail" options={{ href: null }} />
       <Tabs.Screen name="shift-notes" options={{ href: null }} />
       <Tabs.Screen name="participant-detail" options={{ href: null }} />
-      <Tabs.Screen name="participant-docs" options={{ href: null }} />
-      <Tabs.Screen name="documentations" options={{ href: null }} />
       <Tabs.Screen name="incidents" options={{ href: null }} />
       <Tabs.Screen name="goals" options={{ href: null }} />
       <Tabs.Screen name="communications" options={{ href: null }} />
       <Tabs.Screen name="reports" options={{ href: null }} />
-      <Tabs.Screen name="settings" options={{ href: null }} />
     </Tabs>
   );
 }

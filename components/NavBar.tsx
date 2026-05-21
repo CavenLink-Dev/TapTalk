@@ -4,21 +4,33 @@
  * large-title support, and live useTheme() colours.
  */
 
-import React, { useRef } from 'react';
+import React, { useRef } from "react";
 import {
-  View, Text, TouchableOpacity, StyleSheet, ViewStyle, Platform, Animated,
-} from 'react-native';
-import { BlurView } from 'expo-blur';
-import { router, usePathname } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ViewStyle,
+  Platform,
+  Animated,
+} from "react-native";
+import { BlurView } from "expo-blur";
+import { router, usePathname } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import {
-  Spacing, FontSize, Fonts, MIN_TOUCH_TARGET, NAV_BAR_HEIGHT, MaxFontScale } from '@/constants/theme';
-import { useTheme } from '@/lib/theme';
-import { getPreviousRoute, pruneHistoryTo } from '@/lib/navigationHistory';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useReduceTransparency } from '@/hooks/useReduceTransparency';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+  Spacing,
+  FontSize,
+  Fonts,
+  MIN_TOUCH_TARGET,
+  NAV_BAR_HEIGHT,
+  MaxFontScale,
+} from "@/constants/theme";
+import { useTheme } from "@/lib/theme";
+import { getPreviousRoute, pruneHistoryTo } from "@/lib/navigationHistory";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
+import { useReduceTransparency } from "@/hooks/useReduceTransparency";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface NavBarProps {
   title: string;
@@ -33,22 +45,25 @@ interface NavBarProps {
 export default function NavBar({
   title,
   onBack,
-  backLabel = 'Back',
+  backLabel = "Back",
   right,
   style,
   largeTitle = false,
 }: NavBarProps) {
-  const { colors, scheme }   = useTheme();
-  const reduceMotion         = useReduceMotion();
-  const reduceTransparency   = useReduceTransparency();
-  const useBlur              = Platform.OS === 'ios' && !reduceTransparency;
-  const backScale            = useRef(new Animated.Value(1)).current;
-  const insets               = useSafeAreaInsets();
-  const pathname             = usePathname();
+  const { colors, scheme } = useTheme();
+  const reduceMotion = useReduceMotion();
+  const reduceTransparency = useReduceTransparency();
+  const useBlur = Platform.OS === "ios" && !reduceTransparency;
+  const backScale = useRef(new Animated.Value(1)).current;
+  const insets = useSafeAreaInsets();
+  const pathname = usePathname();
 
   const handleBack = () => {
     Haptics.selectionAsync();
-    if (onBack) { onBack(); return; }
+    if (onBack) {
+      onBack();
+      return;
+    }
     const previousRoute = getPreviousRoute(pathname);
     if (previousRoute) {
       pruneHistoryTo(previousRoute);
@@ -59,16 +74,32 @@ export default function NavBar({
       router.back();
       return;
     }
-    router.replace('/(app)/more');
+    router.replace("/(aac)/more");
   };
 
   const onBackIn = () => {
-    if (reduceMotion) { backScale.setValue(0.90); return; }
-    Animated.spring(backScale, { toValue: 0.90, useNativeDriver: true, damping: 12, stiffness: 280 }).start();
+    if (reduceMotion) {
+      backScale.setValue(0.9);
+      return;
+    }
+    Animated.spring(backScale, {
+      toValue: 0.9,
+      useNativeDriver: true,
+      damping: 12,
+      stiffness: 280,
+    }).start();
   };
   const onBackOut = () => {
-    if (reduceMotion) { backScale.setValue(1); return; }
-    Animated.spring(backScale, { toValue: 1, useNativeDriver: true, damping: 12, stiffness: 280 }).start();
+    if (reduceMotion) {
+      backScale.setValue(1);
+      return;
+    }
+    Animated.spring(backScale, {
+      toValue: 1,
+      useNativeDriver: true,
+      damping: 12,
+      stiffness: 280,
+    }).start();
   };
 
   return (
@@ -88,15 +119,23 @@ export default function NavBar({
         {useBlur && (
           <BlurView
             intensity={72}
-            tint={scheme === 'dark' ? 'systemChromeMaterialDark' : 'systemChromeMaterial'}
+            tint={
+              scheme === "dark"
+                ? "systemChromeMaterialDark"
+                : "systemChromeMaterial"
+            }
             style={[StyleSheet.absoluteFill]}
           />
         )}
         {/* Hair-line separator */}
-        <View style={[styles.hairline, { backgroundColor: colors.separator }]} />
+        <View
+          style={[styles.hairline, { backgroundColor: colors.separator }]}
+        />
 
         {/* Back button */}
-        <Animated.View style={[styles.backWrap, { transform: [{ scale: backScale }] }]}>
+        <Animated.View
+          style={[styles.backWrap, { transform: [{ scale: backScale }] }]}
+        >
           <TouchableOpacity
             onPress={handleBack}
             onPressIn={onBackIn}
@@ -108,9 +147,12 @@ export default function NavBar({
             activeOpacity={1}
           >
             <Ionicons name="chevron-back" size={26} color={colors.primary} />
-            <Text style={[styles.backText, { color: colors.primary }]}
-            maxFontSizeMultiplier={MaxFontScale.body}
-          >{backLabel}</Text>
+            <Text
+              style={[styles.backText, { color: colors.primary }]}
+              maxFontSizeMultiplier={MaxFontScale.body}
+            >
+              {backLabel}
+            </Text>
           </TouchableOpacity>
         </Animated.View>
 
@@ -132,8 +174,12 @@ export default function NavBar({
 
       {/* Large title row */}
       {largeTitle && (
-        <View style={[styles.largeTitleRow, { backgroundColor: colors.background }]}>
-          <Text style={[styles.largeTitleText, { color: colors.text }]} accessibilityRole="header"
+        <View
+          style={[styles.largeTitleRow, { backgroundColor: colors.background }]}
+        >
+          <Text
+            style={[styles.largeTitleText, { color: colors.text }]}
+            accessibilityRole="header"
             maxFontSizeMultiplier={MaxFontScale.body}
           >
             {title}
@@ -146,28 +192,42 @@ export default function NavBar({
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: Spacing.xs,
-    position: 'relative',
-    overflow: 'hidden',
+    position: "relative",
+    overflow: "hidden",
     zIndex: 10,
   },
   hairline: {
-    position: 'absolute', bottom: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth,
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
   },
   backWrap: { minWidth: 80 },
   backBtn: {
-    flexDirection: 'row', alignItems: 'center',
-    minHeight: MIN_TOUCH_TARGET, paddingLeft: Spacing.xs, gap: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: MIN_TOUCH_TARGET,
+    paddingLeft: Spacing.xs,
+    gap: 1,
   },
   backText: { fontSize: FontSize.lg, fontFamily: Fonts.regular },
   title: {
-    fontSize: FontSize.lg, fontFamily: Fonts.semibold,
-    flex: 1, textAlign: 'center', marginHorizontal: Spacing.sm,
+    fontSize: FontSize.lg,
+    fontFamily: Fonts.semibold,
+    flex: 1,
+    textAlign: "center",
+    marginHorizontal: Spacing.sm,
   },
-  rightSlot:      { minWidth: 80, alignItems: 'flex-end', paddingRight: Spacing.xs },
-  largeTitleRow:  { paddingHorizontal: Spacing.md, paddingTop: Spacing.xs, paddingBottom: Spacing.sm },
+  rightSlot: { minWidth: 80, alignItems: "flex-end", paddingRight: Spacing.xs },
+  largeTitleRow: {
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.xs,
+    paddingBottom: Spacing.sm,
+  },
   largeTitleText: { fontSize: FontSize.display, fontFamily: Fonts.bold },
 });

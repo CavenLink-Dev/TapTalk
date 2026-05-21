@@ -59,7 +59,3 @@ supabase/.temp/
 
 # Cursor local runtime state (keep out of git noise)
 .cursor/hooks/state/*.json
-
-# Exported design references only; never compile or ship in Expo runtime
-web/
-use_these_*/
