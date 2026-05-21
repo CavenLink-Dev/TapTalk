@@ -14,7 +14,7 @@
 ## Runtime integration rule
 
 - TapTalk is the only runtime app for Expo Go.
-- `TapTalk/web` remains a parity reference for Base44 behavior and copy.
+- `TapTalk/web` remains a parity reference for exported prototype behavior and copy.
 - No WebView dependency for care role runtime; use native stacks in `app/(worker)`, `app/(business)`, and `app/(practitioner)`.
 
 ## Current integration focus

@@ -54,7 +54,7 @@ const SLIDES: TourSlide[] = [
     key: 'intro',
     icon: 'sparkles',
     accent: '#2541E6',
-    title: 'Welcome to VocaLink',
+    title: 'Welcome to TapTalk',
     body: 'A friendly way to say what you mean. Tap pictures, build a sentence, hear it spoken out loud.',
     preview: 'tiles',
   },

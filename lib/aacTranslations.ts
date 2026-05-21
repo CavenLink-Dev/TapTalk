@@ -1,6 +1,6 @@
 // lib/aacTranslations.ts
 // Bilingual label support for common AAC symbols.
-// Maps English labels to CALD languages supported by VocaLink.
+// Maps English labels to CALD languages supported by TapTalk.
 // Covers the ~80 most common AAC core vocabulary words.
 
 export type BilingualLang = 'ar' | 'vi' | 'zh' | 'el';

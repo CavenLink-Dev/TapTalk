@@ -70,7 +70,7 @@ function WhatsNewContent({ onContinue, showBack }: { onContinue: () => void; sho
           <Ionicons name="sparkles" size={56} color={colors.primary} style={{ marginBottom: Spacing.sm }} />
           <Text style={[styles.heroTitle, themed.heroTitle]}
             maxFontSizeMultiplier={MaxFontScale.body}
-          >What's New in VocaLink</Text>
+          >What's New in TapTalk</Text>
           <Text style={[styles.heroVersion, themed.heroVersion]}
             maxFontSizeMultiplier={MaxFontScale.body}
           >Version {release.version} · {release.date}</Text>

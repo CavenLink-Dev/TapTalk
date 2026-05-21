@@ -46,7 +46,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const FAB_SIZE = 64;
 const FAB_MARGIN = 18;
 const LONG_PRESS_DELAY = 280;
-const POSITION_KEY = "vocalink.fab.position.v2";
+const POSITION_KEY = "TapTalk.fab.position.v2";
 
 type DockedSide = "left" | "right";
 

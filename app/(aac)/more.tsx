@@ -300,7 +300,7 @@ export default function MoreScreen() {
         <Text style={[s.footer, { color: colors.textMuted }]}
             maxFontSizeMultiplier={MaxFontScale.body}
           >
-          VocaLink · NDIS South Australia{'\n'}Privacy Act 1988 · WCAG 2.1 AA
+          TapTalk · NDIS South Australia{'\n'}Privacy Act 1988 · WCAG 2.1 AA
         </Text>
       </ScrollView>
     </SafeAreaView>

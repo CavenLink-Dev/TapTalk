@@ -157,7 +157,7 @@ export async function scheduleRoutineReminder(
   const Notifications = await loadNotifications();
   if (!Notifications)
     throw new Error(
-      "Reminder notifications need a VocaLink development build or installed app, not Expo Go.",
+      "Reminder notifications need a TapTalk development build or installed app, not Expo Go.",
     );
   if (!(await areRoutineRemindersEnabled())) {
     throw new Error("Routine reminders are disabled in notification settings.");
@@ -170,7 +170,7 @@ export async function scheduleRoutineReminder(
     });
     granted = asked.granted;
   }
-  if (!granted) throw new Error("Notifications are not enabled for VocaLink.");
+  if (!granted) throw new Error("Notifications are not enabled for TapTalk.");
 
   await cancelRoutineReminder(input.routineId).catch(() => {});
   const trigger: ExpoNotifications.NotificationTriggerInput = input.weekday
@@ -283,7 +283,7 @@ export async function scheduleMedicationReminder(
   const Notifications = await loadNotifications();
   if (!Notifications)
     throw new Error(
-      "Medication reminders need a VocaLink development build or installed app, not Expo Go.",
+      "Medication reminders need a TapTalk development build or installed app, not Expo Go.",
     );
   const id = medicationReminderId(input.medicationId, input.hour, input.minute);
   await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
@@ -328,7 +328,7 @@ export async function schedulePlanReviewReminders(
   const Notifications = await loadNotifications();
   if (!Notifications)
     throw new Error(
-      "Plan review reminders need a VocaLink development build or installed app, not Expo Go.",
+      "Plan review reminders need a TapTalk development build or installed app, not Expo Go.",
     );
   const ids: string[] = [];
   const now = Date.now();
@@ -377,7 +377,7 @@ export async function scheduleDailyCheckIn(
   const Notifications = await loadNotifications();
   if (!Notifications)
     throw new Error(
-      "Daily check-in reminders need a VocaLink development build or installed app, not Expo Go.",
+      "Daily check-in reminders need a TapTalk development build or installed app, not Expo Go.",
     );
   const id = "daily_checkin";
   await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});

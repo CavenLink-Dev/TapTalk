@@ -67,8 +67,8 @@ async function generateNDISNote(params: {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
   const communicationSummary = recentUtterances.length > 0
-    ? `Participant communicated using VocaLink AAC, including: ${recentUtterances.slice(0, 8).join(', ')}.`
-    : 'Participant used VocaLink AAC for communication during the shift.';
+    ? `Participant communicated using TapTalk AAC, including: ${recentUtterances.slice(0, 8).join(', ')}.`
+    : 'Participant used TapTalk AAC for communication during the shift.';
 
   const parts = [
     `NDIS DAILY SUPPORT NOTE`,
@@ -103,7 +103,7 @@ async function generateNDISNote(params: {
     `This note was prepared in accordance with NDIS Practice Standards and the`,
     `Quality and Safeguards Commission requirements (SA jurisdiction).`,
     ``,
-    `Generated: ${new Date().toLocaleString('en-AU')} via VocaLink`,
+    `Generated: ${new Date().toLocaleString('en-AU')} via TapTalk`,
   ].filter((line): line is string => line !== null).join('\n');
 
   return parts;

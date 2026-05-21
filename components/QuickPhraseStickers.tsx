@@ -68,7 +68,7 @@ const DEFAULT_STICKERS: Sticker[] = [
   { word: "hurts", label: "Hurts", tint: "#FFC8DD" }, // blush
 ];
 
-const QUICK_ANSWERS_KEY = "vocalink.quick-answers.v1";
+const QUICK_ANSWERS_KEY = "TapTalk.quick-answers.v1";
 
 const QUICK_ANSWER_PRESETS: Sticker[] = [
   ...DEFAULT_STICKERS,

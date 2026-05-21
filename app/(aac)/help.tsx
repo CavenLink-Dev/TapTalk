@@ -32,19 +32,19 @@ const FAQS = [
   },
   {
     q: 'Can a carer edit my boards?',
-    a: 'Yes. Log in to VocaLink on a second device with the same account. Changes sync in real-time via Supabase. Use Caregiver Mode (More → Settings → Caregiver Mode) to lock the user-facing device from edits.',
+    a: 'Yes. Log in to TapTalk on a second device with the same account. Changes sync in real-time via Supabase. Use Caregiver Mode (More → Settings → Caregiver Mode) to lock the user-facing device from edits.',
   },
   {
     q: 'Does the app work offline?',
     a: 'Yes. Your boards, phrases, and routines are cached locally. You can still tap symbols and speak while offline. Changes sync when you reconnect.',
   },
   {
-    q: 'Is VocaLink funded by NDIS?',
-    a: 'VocaLink may be claimable under NDIS Assistive Technology (AT Code 05 - Communication). Use the NDIS Provider Letter Generator below to create a formatted letter for your plan manager or support coordinator.',
+    q: 'Is TapTalk funded by NDIS?',
+    a: 'TapTalk may be claimable under NDIS Assistive Technology (AT Code 05 - Communication). Use the NDIS Provider Letter Generator below to create a formatted letter for your plan manager or support coordinator.',
   },
   {
     q: 'How do I set up Guided Access for classroom use?',
-    a: 'Go to iOS Settings → Accessibility → Guided Access, enable it and set a passcode. Then open VocaLink, triple-press the side button, and tap Start. This locks the device to VocaLink only.',
+    a: 'Go to iOS Settings → Accessibility → Guided Access, enable it and set a passcode. Then open TapTalk, triple-press the side button, and tap Start. This locks the device to TapTalk only.',
   },
   {
     q: 'How do I create a daily routine?',
@@ -121,7 +121,7 @@ export default function HelpScreen() {
       const letter = buildNdisLetter(letterName.trim(), letterNdis.trim(), letterSp.trim(), letterGoal.trim(), today);
 
       // Write to a temporary file and share
-      const file = new File(Paths.document, 'VocaLink_NDIS_Letter.txt');
+      const file = new File(Paths.document, 'TapTalk_NDIS_Letter.txt');
       file.create({ overwrite: true });
       file.write(letter);
 
@@ -212,7 +212,7 @@ export default function HelpScreen() {
             maxFontSizeMultiplier={MaxFontScale.body}
           >
             Generate a formatted letter for your NDIS plan manager or support coordinator,
-            justifying VocaLink as Assistive Technology under AT Code 05 - Communication.
+            justifying TapTalk as Assistive Technology under AT Code 05 - Communication.
           </Text>
 
           <Text style={[styles.fieldLabel, themed.fieldLabel]}
@@ -282,10 +282,10 @@ export default function HelpScreen() {
         <SectionHeader title="Accessibility Tips" />
         <View style={[styles.card, themed.card]}>
           {[
-            { title: 'VoiceOver', body: 'Enable in iOS Settings → Accessibility → VoiceOver. Every button and symbol in VocaLink has a spoken label and hint.' },
-            { title: 'Switch Control', body: 'Enable in iOS Settings → Accessibility → Switch Control. VocaLink groups symbols into scan rows for single-switch scanning.' },
-            { title: 'Guided Access', body: 'Triple-press the side button after enabling Guided Access in Settings to lock the device to VocaLink only. Ideal for classrooms and therapy.' },
-            { title: 'Dynamic Type', body: 'Change text size in iOS Settings → Accessibility → Display & Text Size → Larger Text. VocaLink supports up to Accessibility Size 5.' },
+            { title: 'VoiceOver', body: 'Enable in iOS Settings → Accessibility → VoiceOver. Every button and symbol in TapTalk has a spoken label and hint.' },
+            { title: 'Switch Control', body: 'Enable in iOS Settings → Accessibility → Switch Control. TapTalk groups symbols into scan rows for single-switch scanning.' },
+            { title: 'Guided Access', body: 'Triple-press the side button after enabling Guided Access in Settings to lock the device to TapTalk only. Ideal for classrooms and therapy.' },
+            { title: 'Dynamic Type', body: 'Change text size in iOS Settings → Accessibility → Display & Text Size → Larger Text. TapTalk supports up to Accessibility Size 5.' },
           ].map((tip) => (
             <View key={tip.title} style={[styles.tipRow, themed.tipRow]}>
               <Text style={[styles.tipTitle, themed.tipTitle]}
@@ -310,14 +310,14 @@ export default function HelpScreen() {
             style={[styles.secondaryBtn, themed.secondaryBtn]}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              Linking.openURL('mailto:support@vocalink.app?subject=VocaLink%20Support%20Request');
+              Linking.openURL('mailto:support@TapTalk.app?subject=TapTalk%20Support%20Request');
             }}
             accessibilityRole="link"
             accessibilityLabel="Email support"
           >
             <Text style={[styles.secondaryBtnText, themed.secondaryBtnText]}
             maxFontSizeMultiplier={MaxFontScale.body}
-          >Email support@vocalink.app</Text>
+          >Email support@TapTalk.app</Text>
           </TouchableOpacity>
         </View>
 
@@ -329,43 +329,43 @@ export default function HelpScreen() {
           >
             <Text style={{ fontWeight: '700' }}
             maxFontSizeMultiplier={MaxFontScale.body}
-          >VocaLink Pty Ltd{'\n'}</Text>
+          >TapTalk Pty Ltd{'\n'}</Text>
             {'ABN: 00 000 000 000 · ACN: 000 000 000\nAdelaide, South Australia, Australia'}
           </Text>
           <TouchableOpacity
             style={{ marginTop: Spacing.sm }}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL('mailto:support@vocalink.app'); }}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL('mailto:support@TapTalk.app'); }}
             accessibilityRole="link"
-            accessibilityLabel="Email support@vocalink.app"
+            accessibilityLabel="Email support@TapTalk.app"
           >
             <Text style={[styles.cardBodyText, themed.cardBodyText, { marginBottom: Spacing.xs }]}
             maxFontSizeMultiplier={MaxFontScale.body}
           >
-              {'support@vocalink.app\nAcknowledged \u2264 2 business days \u00b7 Resolved \u2264 10 business days'}
+              {'support@TapTalk.app\nAcknowledged \u2264 2 business days \u00b7 Resolved \u2264 10 business days'}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={{ marginTop: Spacing.xs }}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL('mailto:legal@vocalink.app'); }}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL('mailto:legal@TapTalk.app'); }}
             accessibilityRole="link"
-            accessibilityLabel="Email legal@vocalink.app"
+            accessibilityLabel="Email legal@TapTalk.app"
           >
             <Text style={[styles.cardBodyText, themed.cardBodyText, { marginBottom: Spacing.xs }]}
             maxFontSizeMultiplier={MaxFontScale.body}
           >
-              legal@vocalink.app - Legal &amp; contract enquiries
+              legal@TapTalk.app - Legal &amp; contract enquiries
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={{ marginTop: Spacing.xs }}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL('mailto:privacy@vocalink.app'); }}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL('mailto:privacy@TapTalk.app'); }}
             accessibilityRole="link"
-            accessibilityLabel="Email privacy@vocalink.app"
+            accessibilityLabel="Email privacy@TapTalk.app"
           >
             <Text style={[styles.cardBodyText, themed.cardBodyText, { marginBottom: Spacing.xs }]}
             maxFontSizeMultiplier={MaxFontScale.body}
           >
-              privacy@vocalink.app - Privacy &amp; data requests
+              privacy@TapTalk.app - Privacy &amp; data requests
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -388,10 +388,10 @@ export default function HelpScreen() {
           <Text style={[styles.cardBodyText, themed.cardBodyText]}
             maxFontSizeMultiplier={MaxFontScale.body}
           >
-            If VocaLink cannot resolve your complaint within 10 business days, you may escalate to:
+            If TapTalk cannot resolve your complaint within 10 business days, you may escalate to:
           </Text>
           {[
-            { step: '1', text: 'Contact VocaLink directly - support@vocalink.app or (08) 0000 0000.' },
+            { step: '1', text: 'Contact TapTalk directly - support@TapTalk.app or (08) 0000 0000.' },
             { step: '2', text: 'If unresolved after 10 business days, escalate to the relevant external regulator below.' },
           ].map((item) => (
             <View key={item.step} style={styles.stepRow}>
@@ -460,7 +460,7 @@ export default function HelpScreen() {
 
         <Text style={[styles.footer, themed.footer]}
             maxFontSizeMultiplier={MaxFontScale.body}
-          >VocaLink Pty Ltd · ABN 00 000 000 000 · Help Centre v3.0</Text>
+          >TapTalk Pty Ltd · ABN 00 000 000 000 · Help Centre v3.0</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -481,7 +481,7 @@ function SectionHeader({ title }: { title: string }) {
 
 function buildNdisLetter(name: string, ndis: string, sp: string, goal: string, date: string): string {
   return `NDIS ASSISTIVE TECHNOLOGY JUSTIFICATION LETTER
-VocaLink AAC Application - AT Support Category 05 (Communication)
+TapTalk AAC Application - AT Support Category 05 (Communication)
 
 Date: ${date}
 
@@ -492,16 +492,16 @@ ${sp ? `Speech Pathologist: ${sp}` : ''}
 
 TO WHOM IT MAY CONCERN,
 
-This letter is provided to support the inclusion of VocaLink as Assistive Technology
+This letter is provided to support the inclusion of TapTalk as Assistive Technology
 in the participant's NDIS plan under Support Category 05 - Communication.
 
-ABOUT VocaLink
-VocaLink is an iOS Augmentative and Alternative Communication (AAC) application designed
+ABOUT TapTalk
+TapTalk is an iOS Augmentative and Alternative Communication (AAC) application designed
 for non-verbal and minimally verbal individuals. It combines a symbol-based picture board
 with a full text-to-speech keyboard, daily routine planner, and emotion check-in tool.
 
 NDIS ELIGIBILITY
-VocaLink qualifies as Assistive Technology for Communication (AT Code 05) under the NDIS
+TapTalk qualifies as Assistive Technology for Communication (AT Code 05) under the NDIS
 Assistive Technology framework. It addresses documented communication barriers by providing:
 
   • Symbol-based communication board (configurable vocabulary, multiple boards)
@@ -513,42 +513,42 @@ Assistive Technology framework. It addresses documented communication barriers b
   • Offline capability (full function without internet connection)
 
 RESEARCH BASIS
-VocaLink's design is grounded in the following evidence-based frameworks:
+TapTalk's design is grounded in the following evidence-based frameworks:
 
   • Light & McNaughton (2014) AAC Participation Model - emphasises communication
     participation across home, school, community, and employment contexts.
   • Beukelman & Mirenda (2013) AAC Assessment Framework - addresses operational,
     linguistic, social, and strategic communication competencies.
   • ASHA (2016) AAC Position Statements - advocate for early access, multimodal
-    communication, and caregiver training. VocaLink supports all three.
+    communication, and caregiver training. TapTalk supports all three.
 
 COST COMPARISON
-  VocaLink Premium (annual):     AUD $79.99/year (NDIS claimable)
+  TapTalk Premium (annual):     AUD $79.99/year (NDIS claimable)
   Proloquo2Go (competitor):      AUD $329.99 one-time (no trial period)
   Snap Core First (competitor):  AUD $399.99 one-time
 
-VocaLink's significantly lower cost point makes it viable as a low-cost AT option,
+TapTalk's significantly lower cost point makes it viable as a low-cost AT option,
 potentially accessible under Core Supports or Consumables without requiring a full
 formal AT assessment, reducing both time and administrative burden.
 ${goal ? `\nCOMMUNICATION GOALS\n${goal}\n` : ''}
 SUBSCRIPTION INFORMATION
-VocaLink is available for download from the Apple App Store (free, with optional
+TapTalk is available for download from the Apple App Store (free, with optional
 Premium subscription). The Premium subscription can be claimed under:
 
   • NDIS Core Supports (Consumables) for ongoing subscription costs
   • NDIS Capacity Building - Improved Daily Living (if therapy goal directed)
 
 DECLARATION
-This letter is generated within VocaLink to assist participants and their support
-coordinators in documenting VocaLink as a reasonable and necessary support under
+This letter is generated within TapTalk to assist participants and their support
+coordinators in documenting TapTalk as a reasonable and necessary support under
 the NDIS. A qualified AT assessor or speech pathologist should be consulted for
 formal AT plans where required.
 
-For further information, contact: support@vocalink.app
+For further information, contact: support@TapTalk.app
 
 ────────────────────────────────────────────────────────────
-VocaLink - Your voice, your way
-support@vocalink.app · vocalink.app
+TapTalk - Your voice, your way
+support@TapTalk.app · TapTalk.app
 NDIS Provider Letter Generator · ${date}
 `;
 }

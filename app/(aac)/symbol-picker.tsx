@@ -62,9 +62,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const TILE = 82;
 const COLS = 4;
-const RECENT_KEY = "vocalink.recent.symbols.v2";
+const RECENT_KEY = "TapTalk.recent.symbols.v2";
 const RECENT_LIMIT = 20;
-const FAV_KEY = "vocalink.fav.symbols";
+const FAV_KEY = "TapTalk.fav.symbols";
 
 // ─── Super-category definitions ───────────────────────────────────────────────
 

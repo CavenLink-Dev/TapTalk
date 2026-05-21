@@ -1,4 +1,4 @@
--- VocaLink — NDIS plan management additive migration.
+-- TapTalk — NDIS plan management additive migration.
 -- Adds tables backing: NDIS plan tracking, budget categories, service
 -- agreements, behaviour support plans, and appointment scheduling.
 -- Safe to re-run.

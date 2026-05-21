@@ -202,20 +202,20 @@ export default function ShareScreen() {
   };
 
   const shareViaSystem = async (share: ShareRecord) => {
-    const baseUrl = process.env.EXPO_PUBLIC_INVITE_BASE_URL ?? 'https://vocalink.app/invite';
+    const baseUrl = process.env.EXPO_PUBLIC_INVITE_BASE_URL ?? 'https://TapTalk.app/invite';
     const inviteLink = share.invite_token ? `${baseUrl}?t=${share.invite_token}` : null;
     const expires = new Date(share.expires_at).toLocaleDateString('en-AU');
     const perms = share.permissions.map((p) => p.replace('view_', '')).join(', ');
     const lines = [
       `Hi,`,
       ``,
-      `I've shared my VocaLink communication data with you.`,
+      `I've shared my TapTalk communication data with you.`,
       ``,
       `Permissions: ${perms}`,
       `Expires: ${expires}`,
       inviteLink ? `Accept the invite: ${inviteLink}` : null,
       ``,
-      `VocaLink - Your voice, your way`,
+      `TapTalk - Your voice, your way`,
     ].filter((l): l is string => l !== null);
     const message = lines.join('\n');
 
@@ -227,12 +227,12 @@ export default function ShareScreen() {
 
     // expo-sharing requires a file URI; write a .txt file to cache and share it.
     try {
-      const file = new File(Paths.cache, `vocalink-invite-${share.id}.txt`);
+      const file = new File(Paths.cache, `TapTalk-invite-${share.id}.txt`);
       file.create({ overwrite: true });
       file.write(message);
       await Sharing.shareAsync(file.uri, {
         mimeType: 'text/plain',
-        dialogTitle: 'Share VocaLink invite',
+        dialogTitle: 'Share TapTalk invite',
       });
     } catch {
       toast.success('Share details ready', { description: message });

@@ -177,7 +177,7 @@ export default function DisplaySettingsScreen() {
             <Text style={[styles.previewText, themed.previewText, { fontSize: FONT_SIZES.find((f) => f.id === fontSize)?.size ?? 18 }]}
             maxFontSizeMultiplier={MaxFontScale.body}
           >
-              Hello, this is how your text will look. VocaLink helps you communicate every day.
+              Hello, this is how your text will look. TapTalk helps you communicate every day.
             </Text>
           </View>
         </View>

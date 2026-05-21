@@ -1,5 +1,5 @@
 /**
- * app/(aac)/index.tsx - VocaLink Symbol Board (AAC home screen)
+ * app/(aac)/index.tsx - TapTalk Symbol Board (AAC home screen)
  *
  * Layout top → bottom:
  *   1. Speech bar  - word chips · backspace · clear · layout picker · edit toggle · Speak

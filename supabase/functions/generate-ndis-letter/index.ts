@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       `- ${new Date(n.created_at).toLocaleDateString('en-AU')}: ${n.note}`
     ).join('\n');
 
-    const prompt = `You are an NDIS support coordinator writing a formal Assistive Technology (AT) provider letter on behalf of an AAC (Augmentative and Alternative Communication) app user. Write a professional letter that justifies VocaLink AAC app as a reasonable and necessary support under NDIS AT Support Category 05 (Communication).
+    const prompt = `You are an NDIS support coordinator writing a formal Assistive Technology (AT) provider letter on behalf of an AAC (Augmentative and Alternative Communication) app user. Write a professional letter that justifies TapTalk AAC app as a reasonable and necessary support under NDIS AT Support Category 05 (Communication).
 
 Participant details:
 - Name: ${body.participantName}
@@ -58,7 +58,7 @@ ${body.providerName ? `NDIS Provider: ${body.providerName}` : ''}
 
 Write a formal letter (3–4 paragraphs) that:
 1. Introduces the participant and their communication support needs
-2. Explains VocaLink as an evidence-based AAC tool aligned with their NDIS goals
+2. Explains TapTalk as an evidence-based AAC tool aligned with their NDIS goals
 3. Justifies it as a reasonable and necessary support under AT Code 05 (Communication)
 4. References the participant's progress and goals as evidence of need
 

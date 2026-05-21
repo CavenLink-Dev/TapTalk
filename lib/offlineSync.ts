@@ -1,7 +1,7 @@
 /**
  * lib/offlineSync.ts
  *
- * Background offline sync for VocaLink.
+ * Background offline sync for TapTalk.
  * Fetches ALL boards + cells for the current user and caches them in
  * AsyncStorage so the app works fully without internet after first use.
  *
@@ -20,8 +20,8 @@ import { supabase } from '@/lib/supabase';
 import { buildCellCacheKey } from '@/lib/services/cell-cache';
 import type { Cell, Board } from '@/types/database';
 
-const SYNC_TIMESTAMP_KEY = 'vocalink_offline_sync_at';
-const BOARDS_CACHE_KEY   = 'vocalink_offline_boards';
+const SYNC_TIMESTAMP_KEY = 'TapTalk_offline_sync_at';
+const BOARDS_CACHE_KEY   = 'TapTalk_offline_boards';
 const SYNC_COOLDOWN_MS   = 1000 * 60 * 60 * 6; // 6 hours
 
 async function isSyncFresh(): Promise<boolean> {

@@ -39,7 +39,7 @@ export default function CustomerCenterScreen() {
             await refreshPremium();
             if (customerInfo.entitlements.active[ENTITLEMENT_PRO]) {
               toast.success("Purchases restored", {
-                description: "VocaLink Pro is active.",
+                description: "TapTalk Pro is active.",
               });
             }
           }}

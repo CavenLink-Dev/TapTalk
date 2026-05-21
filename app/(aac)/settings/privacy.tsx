@@ -53,7 +53,7 @@ function shouldRequirePasswordReAuth(session: AuthSession): boolean {
 }
 
 const RIGHTS_ROWS: { icon: IoniconName; text: string }[] = [
-  { icon: 'document-text', text: 'Right to access your data - contact support@vocalink.com.au' },
+  { icon: 'document-text', text: 'Right to access your data - contact support@TapTalk.com.au' },
   { icon: 'create',        text: 'Right to correct your data - update in app or contact support' },
   { icon: 'trash',         text: 'Right to delete your data - use the button below' },
   { icon: 'cloud-upload',  text: 'Right to data portability - export in History screen' },
@@ -68,7 +68,7 @@ const CONSENT_ITEMS = [
   {
     key: 'analytics',
     label: 'App Improvement Data',
-    desc: 'Anonymous usage data to help improve VocaLink. No personal communication content is included.',
+    desc: 'Anonymous usage data to help improve TapTalk. No personal communication content is included.',
   },
   {
     key: 'worker_sharing',
@@ -78,7 +78,7 @@ const CONSENT_ITEMS = [
   {
     key: 'ndis_information_sharing',
     label: 'NDIS Information Sharing',
-    desc: 'Allow your VocaLink data (goals, progress notes, communication summaries) to be shared with the NDIA during plan reviews. You can revoke this at any time.',
+    desc: 'Allow your TapTalk data (goals, progress notes, communication summaries) to be shared with the NDIA during plan reviews. You can revoke this at any time.',
   },
 ];
 
@@ -164,7 +164,7 @@ export default function PrivacySettingsScreen() {
     setShowDeleteGate(false);
     confirmDestructive({
       title: 'Delete Account',
-      message: `This will schedule your VocaLink account for permanent deletion in ${GRACE_PERIOD_DAYS} days. You can cancel any time before then.\n\nContact your support worker or NDIS plan manager before deleting your account.`,
+      message: `This will schedule your TapTalk account for permanent deletion in ${GRACE_PERIOD_DAYS} days. You can cancel any time before then.\n\nContact your support worker or NDIS plan manager before deleting your account.`,
       destructiveLabel: 'Schedule deletion',
       onConfirm: async () => {
         const { data, error } = await requestAccountDeletion();
@@ -184,10 +184,10 @@ export default function PrivacySettingsScreen() {
   };
 
   const requestDataAccess = () => {
-    const email = 'support@vocalink.com.au';
+    const email = 'support@TapTalk.com.au';
     const subject = encodeURIComponent('Data Access Request - Privacy Act 1988 (APP 12)');
     const body = encodeURIComponent(
-      `Hello VocaLink Team,\n\nI am requesting a copy of all personal information you hold about me, under the Privacy Act 1988 (Cth) and Australian Privacy Principle 12.\n\nAccount email: ${session?.user.email ?? '(your account email)'}\nUser ID: ${session?.user.id ?? '(your user ID)'}\n\nPlease confirm receipt and provide an estimated response time.\n\nThank you.`
+      `Hello TapTalk Team,\n\nI am requesting a copy of all personal information you hold about me, under the Privacy Act 1988 (Cth) and Australian Privacy Principle 12.\n\nAccount email: ${session?.user.email ?? '(your account email)'}\nUser ID: ${session?.user.id ?? '(your user ID)'}\n\nPlease confirm receipt and provide an estimated response time.\n\nThank you.`
     );
     Linking.openURL(`mailto:${email}?subject=${subject}&body=${body}`).catch(() =>
       toast.error('Could not open email', { description: `Please email ${email} from your preferred email app.` })
@@ -198,7 +198,7 @@ export default function PrivacySettingsScreen() {
     showActionSheet({
       title: 'Authorised Representative / Nominee',
       message:
-        'Under the NDIS Act 2013, you can appoint a Nominee (Plan Nominee or Correspondence Nominee) to act on your behalf with the NDIA.\n\nVocaLink will display your registered nominee here once verified by the NDIA.',
+        'Under the NDIS Act 2013, you can appoint a Nominee (Plan Nominee or Correspondence Nominee) to act on your behalf with the NDIA.\n\nTapTalk will display your registered nominee here once verified by the NDIA.',
       options: [
         { label: 'Call NDIA (1800 800 110)', onPress: () => Linking.openURL("tel:1800800110").catch(() => {}) },
         { label: 'Open NDIS website', onPress: () => Linking.openURL("https://www.ndis.gov.au/participants/working-providers/nominees").catch(() => {}) },
@@ -312,7 +312,7 @@ export default function PrivacySettingsScreen() {
               onPress={requestDataAccess}
               accessibilityRole="button"
               accessibilityLabel="Request a copy of your data"
-              accessibilityHint="Opens your email app with a pre-filled data access request to VocaLink support"
+              accessibilityHint="Opens your email app with a pre-filled data access request to TapTalk support"
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: Spacing.sm, minHeight: MIN_TOUCH_TARGET, borderWidth: 1, borderColor: colors.primary, borderRadius: Radius.md, paddingHorizontal: Spacing.md }}
             >
               <Ionicons name="mail" size={16} color={colors.primary} />

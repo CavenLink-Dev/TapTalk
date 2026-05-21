@@ -1,4 +1,4 @@
--- VocaLink — additive migration
+-- TapTalk — additive migration
 -- Run in Supabase SQL Editor to create tables that may have been
 -- added to schema.sql after the initial project was set up.
 -- Safe to run multiple times: all statements use IF NOT EXISTS or

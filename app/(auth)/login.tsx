@@ -1,5 +1,5 @@
 /**
- * (auth)/login.tsx - VocaLink sign-in (UPGRADED EDITION)
+ * (auth)/login.tsx - TapTalk sign-in (UPGRADED EDITION)
  *
  * Upgrades:
  *   • Time-of-day greeting (Good morning / afternoon / evening)
@@ -63,8 +63,8 @@ type IoniconName = keyof typeof Ionicons.glyphMap;
 const { width: SCREEN_W } = Dimensions.get('window');
 
 // SecureStore keys
-const LAST_EMAIL_KEY = 'vocalink.lastEmail';
-const LAST_NAME_KEY  = 'vocalink.lastName';
+const LAST_EMAIL_KEY = 'TapTalk.lastEmail';
+const LAST_NAME_KEY  = 'TapTalk.lastName';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function getGreeting(): string {
@@ -453,7 +453,7 @@ export default function LoginScreen() {
 
   const triggerBiometric = async () => {
     const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Sign in to VocaLink',
+      promptMessage: 'Sign in to TapTalk',
       fallbackLabel: 'Use password instead',
       disableDeviceFallback: false,
       cancelLabel: 'Cancel',
@@ -537,7 +537,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: 'vocalink://reset-password',
+        redirectTo: 'TapTalk://reset-password',
       });
       if (error) toast.error('Error', { description: error.message });
       else toast.success('Check your email', { description: `Reset link sent to ${email}` });
@@ -805,7 +805,7 @@ export default function LoginScreen() {
               fullWidth
               loading={loading}
               iconRight={loading ? undefined : 'arrow-forward'}
-              accessibilityLabel="Sign in to VocaLink"
+              accessibilityLabel="Sign in to TapTalk"
             />
 
             {/* Or continue with divider */}
@@ -843,7 +843,7 @@ export default function LoginScreen() {
                 style={[l.signupPrompt, { color: colors.textSecondary }]}
                 maxFontSizeMultiplier={MaxFontScale.compact}
               >
-                New to VocaLink?{' '}
+                New to TapTalk?{' '}
               </Text>
               <IOSPressable
                 onPress={goRegister}

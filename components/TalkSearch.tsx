@@ -1,5 +1,5 @@
 /**
- * components/TalkSearch.tsx - VocaLink Symbol Search (Proloquo-style)
+ * components/TalkSearch.tsx - TapTalk Symbol Search (Proloquo-style)
  *
  * Features:
  *  ① Full-screen modal (never a tiny bottom-sheet)

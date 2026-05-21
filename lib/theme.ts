@@ -1,4 +1,4 @@
-// VocaLink Theme Provider
+// TapTalk Theme Provider
 // iOS-native: subscribes to OS color scheme + user override + high contrast.
 // Merges constants/theme.ts palettes (Colors / Dark / HighContrast).
 //

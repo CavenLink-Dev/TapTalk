@@ -36,6 +36,6 @@ jobs:
         with:
           channel: preview
           project-flavor: development-client
-          scheme: vocalink
+          scheme: TapTalk
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

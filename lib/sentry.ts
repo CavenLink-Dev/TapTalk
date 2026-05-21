@@ -1,7 +1,7 @@
 /**
  * lib/sentry.ts
  *
- * Centralised Sentry initialisation for VocaLink.
+ * Centralised Sentry initialisation for TapTalk.
  *
  * Usage:
  *   import { initSentry, sentryCapture } from '@/lib/sentry';

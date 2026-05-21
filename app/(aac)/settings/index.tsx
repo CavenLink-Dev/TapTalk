@@ -132,7 +132,7 @@ export default function SettingsIndexScreen() {
   const pickAppearance = () => {
     showActionSheet({
       title: 'Appearance',
-      message: 'Choose how VocaLink looks.',
+      message: 'Choose how TapTalk looks.',
       options: [
         ...APPEARANCE_OPTIONS.map((o) => ({
           label: o.id === themeMode ? `• ${o.label}` : `   ${o.label}`,
@@ -169,7 +169,7 @@ export default function SettingsIndexScreen() {
     const current = profile?.speech_rate ?? 1.0;
     showActionSheet({
       title: 'Speaking Speed',
-      message: 'How fast VocaLink reads phrases aloud.',
+      message: 'How fast TapTalk reads phrases aloud.',
       options: [
         ...SPEECH_RATES.map((r) => ({
           label: r.id === current ? `• ${r.label}` : `   ${r.label}`,
@@ -206,7 +206,7 @@ export default function SettingsIndexScreen() {
   const signOut = () => {
     confirmDestructive({
       title: 'Sign Out',
-      message: 'You will need to sign in again to use VocaLink.',
+      message: 'You will need to sign in again to use TapTalk.',
       destructiveLabel: 'Sign Out',
       onConfirm: async () => {
         try {
@@ -579,7 +579,7 @@ export default function SettingsIndexScreen() {
             onPress={signOut}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel="Sign out of VocaLink"
+            accessibilityLabel="Sign out of TapTalk"
             accessibilityHint="Returns you to the welcome screen"
           >
             <Text style={[styles.signOutText, { color: colors.danger }]}>
@@ -593,7 +593,7 @@ export default function SettingsIndexScreen() {
           style={[styles.footer, { color: colors.textMuted }]}
           maxFontSizeMultiplier={MaxFontScale.compact}
         >
-          VocaLink · NDIS South Australia{'\n'}
+          TapTalk · NDIS South Australia{'\n'}
           Privacy Act 1988 · WCAG 2.2 AA
         </Text>
       </ScrollView>

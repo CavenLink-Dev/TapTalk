@@ -1,4 +1,4 @@
-// VocaLink SF Symbol Wrapper
+// TapTalk SF Symbol Wrapper
 // iOS: native SF Symbols via expo-symbols (hierarchical rendering when available).
 // Android/web: Ionicons fallback via the provided ionicon name.
 //

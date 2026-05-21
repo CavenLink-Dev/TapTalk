@@ -6,7 +6,7 @@ One-page context for helpers. **Skim once per session (~2 min), then work.** Det
 
 ## What this app is
 
-**CavenLink** (Expo project _TapTalk_ / VocaLink) is an **iOS-first AAC and daily-living** app for NDIS participants, support workers, and families. Ages 8+ through adults. Tone: **calm, friendly, polished** — not corporate, not childish, not flashy.
+**CavenLink** (Expo project _TapTalk_ / TapTalk) is an **iOS-first AAC and daily-living** app for NDIS participants, support workers, and families. Ages 8+ through adults. Tone: **calm, friendly, polished** — not corporate, not childish, not flashy.
 
 Core jobs: symbol/text **communication**, **My Plan** (routines), phrases/boards, NDIS/care tools (budget, evidence, meds, wellbeing, etc.).
 

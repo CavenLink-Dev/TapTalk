@@ -766,7 +766,7 @@ export default function VoiceSettingsScreen() {
                   <Text style={{ color: colors.textSecondary, fontSize: FontSize.sm, lineHeight: 18, marginTop: 2 }}
                     maxFontSizeMultiplier={MaxFontScale.body}>
                     iOS 17+ lets people with ALS, MS, or Parkinson’s save their voice before losing it.
-                    VocaLink will speak in your actual voice.
+                    TapTalk will speak in your actual voice.
                   </Text>
                 </View>
               </View>
@@ -823,7 +823,7 @@ export default function VoiceSettingsScreen() {
                       </View>
                       <TouchableOpacity
                         style={styles.previewBtn}
-                        onPress={() => handlePreview(pv.identifier, false, 'Hello, this is my personal voice speaking through VocaLink.')}
+                        onPress={() => handlePreview(pv.identifier, false, 'Hello, this is my personal voice speaking through TapTalk.')}
                         accessibilityRole="button"
                         accessibilityLabel={`Preview ${pv.name}`}
                       >
@@ -876,7 +876,7 @@ export default function VoiceSettingsScreen() {
               style={{ paddingVertical: 12, paddingHorizontal: 4 }}
               onPress={() => router.push("/(aac)/paywall")}
               accessibilityRole="button"
-              accessibilityLabel="Upgrade to VocaLink Pro to access AI voices"
+              accessibilityLabel="Upgrade to TapTalk Pro to access AI voices"
             >
               <Text
                 style={{

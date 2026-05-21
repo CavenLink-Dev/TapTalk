@@ -1,5 +1,5 @@
 /**
- * constants/motion.ts — VocaLink motion design tokens.
+ * constants/motion.ts — TapTalk motion design tokens.
  *
  * Centralised spring / timing / easing values so every animation in the
  * app breathes the same. Inspired by Apple's Spring presets in

@@ -1,4 +1,4 @@
-// VocaLink Design System — v4 "iOS Native"
+// TapTalk Design System — v4 "iOS Native"
 // Aligned to Apple Human Interface Guidelines system colors.
 // WCAG 2.1 AA compliant — all text/bg pairs ≥ 4.5:1.
 

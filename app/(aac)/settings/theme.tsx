@@ -1,7 +1,7 @@
 /**
  * app/(aac)/settings/theme.tsx - Theme Picker
  *
- * Full-screen iOS-style picker for all 8 VocaLink themes.
+ * Full-screen iOS-style picker for all 8 TapTalk themes.
  * Live-previews the palette as you tap - no need to hit save.
  */
 import {

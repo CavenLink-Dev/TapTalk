@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-// VocaLink — Supabase project: wxiiziibjfqupsfdqwgw (ap-southeast-2, Sydney)
+// TapTalk — Supabase project: wxiiziibjfqupsfdqwgw (ap-southeast-2, Sydney)
 const SUPABASE_URL     = process.env.EXPO_PUBLIC_SUPABASE_URL     ?? 'https://wxiiziibjfqupsfdqwgw.supabase.co';
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? 'sb_publishable_HaEwXgyLNUxgzgho4TP8Uw_IjPFJE88';
 

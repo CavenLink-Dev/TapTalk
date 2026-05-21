@@ -14,7 +14,7 @@ TapTalk/
 │   └── (practitioner)/ # Practitioner dashboard
 ├── web/              # Vite + React — web dashboard (same Supabase project)
 │   └── src/
-│       ├── pages/    # All VocaLink dashboard pages (shifts, roster, etc.)
+│       ├── pages/    # All TapTalk dashboard pages (shifts, roster, etc.)
 │       └── components/
 ├── store/            # Zustand — shared state (roles, session, AAC, TTS)
 ├── lib/              # Supabase client, theme, auth helpers

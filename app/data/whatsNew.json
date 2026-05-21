@@ -2,7 +2,7 @@
   {
     "version": "1.0.0",
     "date": "2025-06-01",
-    "headline": "Welcome to VocaLink",
+    "headline": "Welcome to TapTalk",
     "features": [
       { "icon": "chatbubble-ellipses", "title": "Symbol Board", "body": "Tap symbols to build sentences and speak with one touch." },
       { "icon": "keypad", "title": "Text Keyboard", "body": "Type anything and hear it read aloud with word prediction." },

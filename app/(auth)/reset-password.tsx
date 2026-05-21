@@ -1,5 +1,5 @@
 /**
- * (auth)/reset-password.tsx - VocaLink password reset.
+ * (auth)/reset-password.tsx - TapTalk password reset.
  *
  * Visual language matches the (2026-05) redesigned auth screens
  * (welcome / login / register). AuthBackground preserved.

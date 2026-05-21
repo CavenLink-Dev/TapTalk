@@ -297,7 +297,7 @@ export default function EmergencyScreen() {
             <Text style={styles.disclaimerBody}
             maxFontSizeMultiplier={MaxFontScale.body}
           >
-              VocaLink cannot dispatch emergency services. This app is a communication tool only.{"\n"}
+              TapTalk cannot dispatch emergency services. This app is a communication tool only.{"\n"}
               In a life-threatening emergency, always call 000 directly.{"\n\n"}
               NDIS Safeguarding: 1800 035 544 (NDIS Quality & Safeguards Commission)
             </Text>

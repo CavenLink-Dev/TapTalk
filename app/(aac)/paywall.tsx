@@ -1,7 +1,7 @@
 /**
  * app/(aac)/paywall.tsx
  *
- * VocaLink paywall — powered by RevenueCat.
+ * TapTalk paywall — powered by RevenueCat.
  *
  * Flow:
  *   1. App launches -> RevenueCatUI.presentPaywall() is called imperatively OR
@@ -173,7 +173,7 @@ export default function PaywallScreen() {
     if (result.success) {
       await refreshPremium();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.success("VocaLink Pro activated!", {
+      toast.success("TapTalk Pro activated!", {
         description: "Thank you. All premium features are now unlocked.",
       });
       router.back();
@@ -193,13 +193,13 @@ export default function PaywallScreen() {
       await refreshPremium();
       if (result.isPremium) {
         toast.success("Purchases restored!", {
-          description: "VocaLink Pro is active.",
+          description: "TapTalk Pro is active.",
         });
         router.back();
       } else {
         toast.success("No active subscription found", {
           description:
-            "No previous VocaLink Pro purchase was found on this Apple ID.",
+            "No previous TapTalk Pro purchase was found on this Apple ID.",
         });
       }
     } else {
@@ -218,7 +218,7 @@ export default function PaywallScreen() {
       result === PAYWALL_RESULT.RESTORED
     ) {
       await refreshPremium();
-      toast.success("VocaLink Pro activated!", {
+      toast.success("TapTalk Pro activated!", {
         description: "All premium features are now unlocked.",
       });
       router.back();
@@ -232,7 +232,7 @@ export default function PaywallScreen() {
         style={[styles.safe, { backgroundColor: colors.background }]}
         edges={["bottom"]}
       >
-        <NavBar title="VocaLink Pro" onBack={() => router.back()} />
+        <NavBar title="TapTalk Pro" onBack={() => router.back()} />
         <View style={styles.premiumContainer}>
           <View
             style={[
@@ -255,7 +255,7 @@ export default function PaywallScreen() {
               style={[styles.premiumSubtitle, { color: colors.textSecondary }]}
               maxFontSizeMultiplier={MaxFontScale.body}
             >
-              All VocaLink Pro features are active on this device.
+              All TapTalk Pro features are active on this device.
             </Text>
             <IOSButton
               title="Manage Subscription"
@@ -277,7 +277,7 @@ export default function PaywallScreen() {
         style={[styles.safe, { backgroundColor: colors.background }]}
         edges={["bottom"]}
       >
-        <NavBar title="VocaLink Pro" onBack={() => router.back()} />
+        <NavBar title="TapTalk Pro" onBack={() => router.back()} />
         <View style={styles.centred}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
@@ -294,7 +294,7 @@ export default function PaywallScreen() {
       style={[styles.safe, { backgroundColor: colors.background }]}
       edges={["bottom"]}
     >
-      <NavBar title="VocaLink Pro" onBack={() => router.back()} />
+      <NavBar title="TapTalk Pro" onBack={() => router.back()} />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
@@ -314,7 +314,7 @@ export default function PaywallScreen() {
             style={[styles.heroTitle, { color: colors.text }]}
             maxFontSizeMultiplier={MaxFontScale.display}
           >
-            Unlock VocaLink Pro
+            Unlock TapTalk Pro
           </Text>
           <Text
             style={[styles.heroSub, { color: colors.textSecondary }]}

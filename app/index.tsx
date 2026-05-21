@@ -15,25 +15,6 @@ export default function RootIndex() {
 
   if (!session) return <Redirect href="/(auth)/welcome" />;
 
-  // #region agent log
-  fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Debug-Session-Id": "aafa42",
-    },
-    body: JSON.stringify({
-      sessionId: "aafa42",
-      runId: "merge-audit-1",
-      hypothesisId: "H1",
-      location: "app/index.tsx:17",
-      message: "RootIndex role/surface evaluation",
-      data: { role, surface, hasSession: !!session },
-      timestamp: Date.now(),
-    }),
-  }).catch(() => {});
-  // #endregion
-
   switch (surface) {
     case "worker":
       return <Redirect href="/(worker)/" />;

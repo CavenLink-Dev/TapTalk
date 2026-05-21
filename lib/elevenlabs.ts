@@ -1,5 +1,5 @@
 /**
- * ElevenLabs TTS integration for VocaLink.
+ * ElevenLabs TTS integration for TapTalk.
  *
  * Voices/audio are fetched through Supabase Edge Functions so the ElevenLabs
  * API key stays server-side. Audio is returned as a Uint8Array (MP3 bytes)

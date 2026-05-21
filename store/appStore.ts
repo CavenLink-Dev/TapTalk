@@ -1,7 +1,7 @@
 /**
  * TapTalk — Unified App Store
  *
- * Merges CavenLink (AAC/NDIS) and VocaLink (dashboard/care) state into
+ * Merges CavenLink (AAC/NDIS) and TapTalk (dashboard/care) state into
  * one Zustand store. Role-based slice determines which UI surface is active.
  *
  * Roles → UI surface:

@@ -49,7 +49,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
           Something went wrong
         </Text>
         <Text style={styles.body} maxFontSizeMultiplier={MaxFontScale.body}>
-          VocaLink hit an unexpected error. Tap below to retry. Your data is safe.
+          TapTalk hit an unexpected error. Tap below to retry. Your data is safe.
         </Text>
         {this.state.error?.message ? (
           <Text style={styles.detail} maxFontSizeMultiplier={MaxFontScale.compact}>

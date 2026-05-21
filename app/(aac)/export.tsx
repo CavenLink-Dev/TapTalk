@@ -139,12 +139,12 @@ export default function ExportScreen() {
 
       const now = new Date().toISOString().slice(0, 10);
       const header = format === 'csv'
-        ? `# VocaLink Export - ${DATE_RANGE_LABELS[dateRange]} - ${now}\n# User ID: ${userId}\n\n`
-        : `// VocaLink Export - ${DATE_RANGE_LABELS[dateRange]} - ${now}\n// User ID: ${userId}\n\n`;
+        ? `# TapTalk Export - ${DATE_RANGE_LABELS[dateRange]} - ${now}\n# User ID: ${userId}\n\n`
+        : `// TapTalk Export - ${DATE_RANGE_LABELS[dateRange]} - ${now}\n// User ID: ${userId}\n\n`;
 
       const content = header + sections.join('\n\n');
       const ext = format === 'csv' ? 'csv' : 'json';
-      const filename = `VocaLink_Export_${now}.${ext}`;
+      const filename = `TapTalk_Export_${now}.${ext}`;
       const file = new File(Paths.document, filename);
       file.create({ overwrite: true });
       file.write(content);
@@ -153,7 +153,7 @@ export default function ExportScreen() {
       if (canShare) {
         await Sharing.shareAsync(file.uri, {
           mimeType: format === 'csv' ? 'text/csv' : 'application/json',
-          dialogTitle: 'Share VocaLink Export',
+          dialogTitle: 'Share TapTalk Export',
           UTI: format === 'csv' ? 'public.comma-separated-values-text' : 'public.json',
         });
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

@@ -16,7 +16,7 @@ const domain = process.env.EXPO_PUBLIC_AUTH0_DOMAIN?.trim() ?? "";
 const clientId = process.env.EXPO_PUBLIC_AUTH0_CLIENT_ID?.trim() ?? "";
 const audience = process.env.EXPO_PUBLIC_AUTH0_AUDIENCE?.trim() ?? "";
 const customScheme =
-  process.env.EXPO_PUBLIC_AUTH0_CUSTOM_SCHEME?.trim() ?? "vocalink";
+  process.env.EXPO_PUBLIC_AUTH0_CUSTOM_SCHEME?.trim() ?? "TapTalk";
 
 export function isAuth0Configured(): boolean {
   return domain.length > 0 && clientId.length > 0;

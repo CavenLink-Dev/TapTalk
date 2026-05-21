@@ -1,5 +1,5 @@
 /**
- * (auth)/register.tsx - VocaLink create-account screen (UPGRADED EDITION)
+ * (auth)/register.tsx - TapTalk create-account screen (UPGRADED EDITION)
  *
  * Upgrades:
  *  • Sparkles hero icon + warmer tagline

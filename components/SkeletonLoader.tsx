@@ -1,5 +1,5 @@
 /**
- * SkeletonLoader - reusable loading placeholders for VocaLink.
+ * SkeletonLoader - reusable loading placeholders for TapTalk.
  *
  * Three exported shapes:
  *   TileSkeleton     - 80×80 rounded square (symbol tile placeholder)

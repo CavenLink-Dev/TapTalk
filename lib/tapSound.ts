@@ -1,7 +1,7 @@
 /**
  * lib/tapSound.ts
  *
- * Subtle UI sound system for VocaLink.
+ * Subtle UI sound system for TapTalk.
  *
  * Usage:
  *   import { tapSound } from '@/lib/tapSound';

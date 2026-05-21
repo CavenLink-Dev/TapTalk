@@ -1,5 +1,5 @@
 /**
- * (auth)/welcome.tsx — VocaLink Welcome Screen (Premium Redesign)
+ * (auth)/welcome.tsx — TapTalk Welcome Screen (Premium Redesign)
  *
  * Ground-up rebuild. Design pillars:
  *   • Apple-level spacing, proportions, and fluid motion
@@ -568,7 +568,7 @@ export default function WelcomeScreen() {
               accessibilityRole="header"
               maxFontSizeMultiplier={MaxFontScale.display}
             >
-              VocaLink
+              TapTalk
             </Text>
           </Animated.View>
 
@@ -678,7 +678,7 @@ export default function WelcomeScreen() {
               size="lg"
               fullWidth
               iconRight="arrow-forward"
-              accessibilityLabel="Sign in to your VocaLink account"
+              accessibilityLabel="Sign in to your TapTalk account"
             />
             {!reduceMotion && (
               <Animated.View
@@ -697,7 +697,7 @@ export default function WelcomeScreen() {
             variant="tinted"
             size="lg"
             fullWidth
-            accessibilityLabel="Create a new VocaLink account"
+            accessibilityLabel="Create a new TapTalk account"
           />
 
           <View style={{ height: Spacing.xs + 2 }} />
@@ -710,7 +710,7 @@ export default function WelcomeScreen() {
             haptic="select"
             accessibilityRole="button"
             accessibilityLabel="Continue as guest"
-            accessibilityHint="Try VocaLink without creating an account"
+            accessibilityHint="Try TapTalk without creating an account"
             accessibilityState={{ busy: guestLoading }}
           >
             {guestLoading ? (

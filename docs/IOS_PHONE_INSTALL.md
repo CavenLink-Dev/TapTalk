@@ -1,4 +1,4 @@
-# Install VocaLink on your iPhone (SDK 54)
+# Install TapTalk on your iPhone (SDK 54)
 
 This project uses **Expo SDK 54** (`expo ~54.0.34`). Your phone does not need a different SDK — the build targets SDK 54 automatically.
 
@@ -26,7 +26,7 @@ When prompted:
 - Sign in with your **Apple Developer** Apple ID.
 - Select your **team** if asked.
 
-Build takes ~15–25 minutes. When it finishes, open the link in the terminal or on [expo.dev](https://expo.dev/accounts/cavenlink/projects/vocalink/builds) and install the `.ipa` on your iPhone (Safari → Install).
+Build takes ~15–25 minutes. When it finishes, open the link in the terminal or on [expo.dev](https://expo.dev/accounts/cavenlink/projects/TapTalk/builds) and install the `.ipa` on your iPhone (Safari → Install).
 
 ## After install
 

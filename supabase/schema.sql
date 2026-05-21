@@ -1,4 +1,4 @@
--- VocaLink Supabase Schema
+-- TapTalk Supabase Schema
 -- NDIS SA · Privacy Act 1988 · Data sovereignty: ap-southeast-2 (Sydney)
 -- Run in Supabase SQL Editor
 

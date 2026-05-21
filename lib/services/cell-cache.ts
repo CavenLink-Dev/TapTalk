@@ -1,4 +1,4 @@
-const CELL_CACHE_PREFIX = "vocalink-cells:";
+const CELL_CACHE_PREFIX = "TapTalk-cells:";
 
 export function buildCellCacheKey(boardId: string): string {
   return CELL_CACHE_PREFIX + boardId;

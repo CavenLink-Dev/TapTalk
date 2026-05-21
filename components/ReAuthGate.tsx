@@ -170,7 +170,7 @@ export default function ReAuthGate({
               <Text style={styles.sessionWarningText}
             maxFontSizeMultiplier={MaxFontScale.body}
           >
-                This account uses a sign-in provider, so VocaLink will rely on your current authenticated session and the server deletion check instead of asking for a password you may not have.
+                This account uses a sign-in provider, so TapTalk will rely on your current authenticated session and the server deletion check instead of asking for a password you may not have.
               </Text>
             </View>
           )}

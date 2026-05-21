@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * CI-friendly check: privacy-manifest.xcprivacy exists and declares Required Reason APIs.
- * Full ios/VocaLink/PrivacyInfo.xcprivacy is emitted on EAS iOS builds via plugins/withPrivacyManifest.js.
+ * Full ios/TapTalk/PrivacyInfo.xcprivacy is emitted on EAS iOS builds via plugins/withPrivacyManifest.js.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -31,7 +31,7 @@ if (missing.length) {
   process.exit(1);
 }
 
-const generated = path.join(root, "ios", "VocaLink", "PrivacyInfo.xcprivacy");
+const generated = path.join(root, "ios", "TapTalk", "PrivacyInfo.xcprivacy");
 if (fs.existsSync(generated)) {
   console.log("OK: generated", path.relative(root, generated));
 } else {

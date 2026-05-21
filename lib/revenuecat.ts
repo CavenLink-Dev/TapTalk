@@ -1,14 +1,14 @@
 /**
  * lib/revenuecat.ts
  *
- * RevenueCat integration for VocaLink.
+ * RevenueCat integration for TapTalk.
  *
  * Products configured in RevenueCat dashboard:
  *   - monthly   (PACKAGE_TYPE.MONTHLY)
  *   - yearly    (PACKAGE_TYPE.ANNUAL)
  *   - lifetime  (PACKAGE_TYPE.LIFETIME)
  *
- * Entitlement: "VocaLink Pro"
+ * Entitlement: "TapTalk Pro"
  */
 
 import Purchases, {
@@ -25,7 +25,7 @@ import { Platform } from "react-native";
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 /** RevenueCat entitlement identifier — must match the dashboard exactly. */
-export const ENTITLEMENT_PRO = "VocaLink Pro";
+export const ENTITLEMENT_PRO = "TapTalk Pro";
 
 /** RevenueCat package identifiers — must match the dashboard exactly. */
 export const PRODUCT_IDS = {
@@ -88,7 +88,7 @@ export async function configureRevenueCat(userId?: string): Promise<void> {
 
 // ─── Entitlement helpers ──────────────────────────────────────────────────────
 
-/** Returns true when customerInfo carries an active VocaLink Pro entitlement. */
+/** Returns true when customerInfo carries an active TapTalk Pro entitlement. */
 export function isPremiumFromInfo(info: CustomerInfo): boolean {
   return hasActiveEntitlement(info.entitlements.active, ENTITLEMENT_PRO);
 }

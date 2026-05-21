@@ -1,4 +1,4 @@
--- VocaLink — Functionality commit additive migration.
+-- TapTalk — Functionality commit additive migration.
 -- Adds tables that back: clinician share, account deletion (App Store 5.1.1
 -- + NDIS Privacy Act), push notifications, and biometric unlock preferences.
 -- Safe to re-run.

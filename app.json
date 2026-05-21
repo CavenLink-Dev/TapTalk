@@ -12,7 +12,7 @@
     "scheme": "taptalk",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.vocalink.app",
+      "bundleIdentifier": "com.TapTalk.app",
       "icon": {
         "light": "./assets/icon/icon.png",
         "dark": "./assets/icon/icon-dark.png",
@@ -33,7 +33,7 @@
         "foregroundImage": "./assets/icon/adaptive-icon.png",
         "backgroundColor": "#0A0A0F"
       },
-      "package": "com.vocalink.app",
+      "package": "com.TapTalk.app",
       "permissions": [
         "CAMERA",
         "READ_EXTERNAL_STORAGE",

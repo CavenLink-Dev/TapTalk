@@ -1,6 +1,6 @@
 // Caregiver biometric unlock via expo-local-authentication.
 //
-// VocaLink's caregiver / settings area is protected by a numeric PIN today
+// TapTalk's caregiver / settings area is protected by a numeric PIN today
 // (see SecureStore key `caregiver.pin`). For users whose device supports it,
 // we offer Face ID / Touch ID / Android biometrics as a faster unlock path,
 // while keeping the PIN as the irrevocable fallback when biometrics fail

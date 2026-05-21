@@ -1,5 +1,5 @@
 /**
- * (auth)/consent.tsx - VocaLink privacy & consent.
+ * (auth)/consent.tsx - TapTalk privacy & consent.
  *
  * Visual language matches the (2026-05) redesigned auth screens.
  * AuthBackground preserved.
@@ -77,7 +77,7 @@ const CONSENT_ITEMS: readonly ConsentItem[] = [
     id:    'data_collection',
     icon:  'cloud-outline',
     title: 'Saving your information',
-    easy:  'We save your name and settings so VocaLink works for you each time.',
+    easy:  'We save your name and settings so TapTalk works for you each time.',
     detail:
       'We store your profile data, symbol boards, and settings on secure servers located in Australia. This is required for the app to work. We handle your information under the Australian Privacy Act 1988.',
     required: true,
@@ -95,9 +95,9 @@ const CONSENT_ITEMS: readonly ConsentItem[] = [
     id:    'analytics',
     icon:  'stats-chart-outline',
     title: 'Improving the app',
-    easy:  'We collect some info about how people use VocaLink. We do NOT collect what you say.',
+    easy:  'We collect some info about how people use TapTalk. We do NOT collect what you say.',
     detail:
-      'Anonymous usage statistics help us improve VocaLink. No personal information or communication content is included. Data collected using PostHog (Australian region).',
+      'Anonymous usage statistics help us improve TapTalk. No personal information or communication content is included. Data collected using PostHog (Australian region).',
     required: false,
   },
   {
@@ -113,7 +113,7 @@ const CONSENT_ITEMS: readonly ConsentItem[] = [
     id:    'voice_ai',
     icon:  'mic-outline',
     title: 'AI Voice Synthesis (Premium)',
-    easy:  'VocaLink uses ElevenLabs AI to speak words for you. This needs internet and sends text to ElevenLabs servers.',
+    easy:  'TapTalk uses ElevenLabs AI to speak words for you. This needs internet and sends text to ElevenLabs servers.',
     detail:
       'ElevenLabs processes text to speech on servers in the European Union. Only the text you choose to speak aloud is sent. No personal profile data is included. ElevenLabs Terms of Service apply. You can use the built in device voice instead. Toggle off any time in Settings.',
     required: false,
@@ -122,7 +122,7 @@ const CONSENT_ITEMS: readonly ConsentItem[] = [
     id:    'health_data',
     icon:  'heart-outline',
     title: 'Health & Wellbeing Information',
-    easy:  'VocaLink can save information about your medications, mood, and health. This is private and only for you.',
+    easy:  'TapTalk can save information about your medications, mood, and health. This is private and only for you.',
     detail:
       'Medication records, mood checks, incident notes, and behaviour support logs are classified as sensitive health information under Australian Privacy Principle 3 (APP 3) and the Privacy Act 1988 (Cth). This data is stored securely in Australia and is never shared without your explicit consent. You have the right to access, correct, and delete this information at any time.',
     required: false,
@@ -131,9 +131,9 @@ const CONSENT_ITEMS: readonly ConsentItem[] = [
     id:    'biometric_auth',
     icon:  'finger-print-outline',
     title: 'Biometric Authentication (Face ID or Touch ID)',
-    easy:  'You can use your face or fingerprint to open VocaLink. This is kept safe on your phone only.',
+    easy:  'You can use your face or fingerprint to open TapTalk. This is kept safe on your phone only.',
     detail:
-      'Biometric data (Face ID or Touch ID) is processed entirely by your device operating system (Apple Secure Enclave, Android TEE). VocaLink never transmits, stores, or has access to your raw biometric data. Biometric authentication is optional. You can use a PIN or password instead. Toggle off any time in Settings › Security.',
+      'Biometric data (Face ID or Touch ID) is processed entirely by your device operating system (Apple Secure Enclave, Android TEE). TapTalk never transmits, stores, or has access to your raw biometric data. Biometric authentication is optional. You can use a PIN or password instead. Toggle off any time in Settings › Security.',
     required: false,
   },
 ] as const;
@@ -361,7 +361,7 @@ export default function ConsentScreen() {
       }).eq('id', session.user.id);
       if (profileError) throw profileError;
       toast.success('Saved', { description: 'Your privacy choices are recorded.' });
-      router.replace('/(auth)/appearance');
+      router.replace('/');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not save. Please try again.';
       toast.error('Could not save', { description: message });
@@ -411,7 +411,7 @@ export default function ConsentScreen() {
               style={[styles.tagline, { color: colors.textSecondary }]}
               maxFontSizeMultiplier={MaxFontScale.body}
             >
-              Your information belongs to you. Decide what VocaLink can do.
+              Your information belongs to you. Decide what TapTalk can do.
             </Text>
           </Animated.View>
 
@@ -424,7 +424,7 @@ export default function ConsentScreen() {
                 style={[styles.bannerText, { color: colors.text }]}
                 maxFontSizeMultiplier={MaxFontScale.body}
               >
-                VocaLink is for people with disability. We will always be clear about what we collect and why.
+                TapTalk is for people with disability. We will always be clear about what we collect and why.
               </Text>
             </View>
 
@@ -484,7 +484,7 @@ export default function ConsentScreen() {
             {/* Policy links */}
             <View style={styles.policyRow}>
               <IOSPressable
-                onPress={() => { void Linking.openURL('https://vocalink.app/privacy'); }}
+                onPress={() => { void Linking.openURL('https://TapTalk.app/privacy'); }}
                 haptic="select"
                 accessibilityRole="link"
                 accessibilityLabel="Open Privacy Policy"
@@ -498,7 +498,7 @@ export default function ConsentScreen() {
               </IOSPressable>
               <Text style={[styles.policyDot, { color: colors.textMuted }]}>·</Text>
               <IOSPressable
-                onPress={() => { void Linking.openURL('https://vocalink.app/terms'); }}
+                onPress={() => { void Linking.openURL('https://TapTalk.app/terms'); }}
                 haptic="select"
                 accessibilityRole="link"
                 accessibilityLabel="Open Terms of Service"

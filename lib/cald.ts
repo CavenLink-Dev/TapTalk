@@ -75,7 +75,7 @@ const STRINGS: Record<CaldLanguage, Record<TranslationKey, string>> = {
     'complaints.intro': 'You have a right to make a complaint. The NDIS Commission can investigate concerns about providers.',
     'bsp.title': 'Behaviour Support Plan',
     'bsp.intro': 'A BSP is a plan to support a participant who shows behaviours of concern. Restrictive practices must be reduced over time.',
-    acknowledgeOfCountry: 'VocaLink acknowledges the Traditional Custodians of the lands across Australia, and pays respects to Elders past, present and emerging.',
+    acknowledgeOfCountry: 'TapTalk acknowledges the Traditional Custodians of the lands across Australia, and pays respects to Elders past, present and emerging.',
   },
   plain: {
     'ndis.priceGuide.title': 'NDIS Prices',
@@ -97,7 +97,7 @@ const STRINGS: Record<CaldLanguage, Record<TranslationKey, string>> = {
     'complaints.intro': 'لديك الحق في تقديم شكوى. يمكن للجنة NDIS التحقيق في المخاوف.',
     'bsp.title': 'خطة دعم السلوك',
     'bsp.intro': 'خطة لدعم المشاركين الذين يظهرون سلوكيات مقلقة. يجب تقليل الممارسات التقييدية بمرور الوقت.',
-    acknowledgeOfCountry: 'يقر VocaLink بأصحاب الأرض الأصليين في جميع أنحاء أستراليا، ويقدم احترامه للشيوخ في الماضي والحاضر والمستقبل.',
+    acknowledgeOfCountry: 'يقر TapTalk بأصحاب الأرض الأصليين في جميع أنحاء أستراليا، ويقدم احترامه للشيوخ في الماضي والحاضر والمستقبل.',
   },
   vi: {
     'ndis.priceGuide.title': 'Bảng Giá NDIS',
@@ -108,7 +108,7 @@ const STRINGS: Record<CaldLanguage, Record<TranslationKey, string>> = {
     'complaints.intro': 'Bạn có quyền khiếu nại. Ủy ban NDIS có thể điều tra các mối quan ngại về nhà cung cấp.',
     'bsp.title': 'Kế Hoạch Hỗ Trợ Hành Vi',
     'bsp.intro': 'Kế hoạch hỗ trợ người tham gia có hành vi đáng lo ngại. Các biện pháp hạn chế phải được giảm dần theo thời gian.',
-    acknowledgeOfCountry: 'VocaLink ghi nhận những Người Giữ Đất Truyền Thống trên khắp nước Úc, và bày tỏ sự kính trọng đối với các Bậc Trưởng Lão trong quá khứ, hiện tại và tương lai.',
+    acknowledgeOfCountry: 'TapTalk ghi nhận những Người Giữ Đất Truyền Thống trên khắp nước Úc, và bày tỏ sự kính trọng đối với các Bậc Trưởng Lão trong quá khứ, hiện tại và tương lai.',
   },
   zh: {
     'ndis.priceGuide.title': 'NDIS 价格指南',
@@ -119,7 +119,7 @@ const STRINGS: Record<CaldLanguage, Record<TranslationKey, string>> = {
     'complaints.intro': '您有权提出投诉。NDIS 委员会可以调查对服务提供者的担忧。',
     'bsp.title': '行为支持计划',
     'bsp.intro': '帮助有令人担忧行为的参与者的计划。限制性做法必须随时间减少。',
-    acknowledgeOfCountry: 'VocaLink 致敬澳大利亚各地土地的传统守护者，并向过去、现在和未来的长老致以敬意。',
+    acknowledgeOfCountry: 'TapTalk 致敬澳大利亚各地土地的传统守护者，并向过去、现在和未来的长老致以敬意。',
   },
 };
 

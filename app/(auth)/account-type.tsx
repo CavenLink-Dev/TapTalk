@@ -56,31 +56,38 @@ interface AccountTypeOption {
 
 const OPTIONS: AccountTypeOption[] = [
   {
-    id: 'self',
-    label: 'For myself',
-    description: 'I will be the main person using VocaLink.',
+    id: 'participant',
+    label: 'Client',
+    description: 'I use AAC tools for communication and daily planning.',
     icon: 'person',
     tint: '#2541E6',
   },
   {
-    id: 'child',
-    label: 'For my child',
-    description: 'I am a parent setting this up for my child.',
+    id: 'guardian',
+    label: 'Guardian',
+    description: 'I support a client and help manage their care routines.',
     icon: 'heart',
     tint: '#FF375F',
   },
   {
-    id: 'support',
-    label: 'For someone I support',
-    description: 'I am a carer, therapist, or support worker.',
+    id: 'support_worker',
+    label: 'Support Worker',
+    description: 'I support clients during shifts and document care.',
     icon: 'people',
     tint: '#FF9F0A',
   },
   {
-    id: 'explore',
-    label: 'Just exploring',
-    description: 'I want to see what VocaLink offers.',
-    icon: 'compass',
+    id: 'practitioner',
+    label: 'Practitioner',
+    description: 'I review client progress and manage practitioner tools.',
+    icon: 'medkit',
+    tint: '#7C3AED',
+  },
+  {
+    id: 'owner',
+    label: 'Business Owner',
+    description: 'I manage workers, clients, roster, and compliance.',
+    icon: 'business',
     tint: '#30D158',
   },
 ];
@@ -92,7 +99,7 @@ export default function AccountTypeScreen() {
   const isDark = scheme === 'dark';
   const session = useAppStore((s) => s.session);
 
-  const [selected, setSelected] = useState<string>('self');
+  const [selected, setSelected] = useState<string>('participant');
   const [saving, setSaving] = useState(false);
 
   // Entrance.
@@ -140,14 +147,7 @@ export default function AccountTypeScreen() {
     setSaving(true);
     try {
       if (session?.user.id) {
-        // Map mobile account-type selection to canonical role (migration 011)
-        const roleMap: Record<string, string> = {
-          self:    'participant',
-          child:   'guardian',
-          support: 'support_worker',
-          explore: 'participant',
-        };
-        const canonicalRole = roleMap[selected] ?? 'participant';
+        const canonicalRole = selected;
 
         const { error } = await supabase
           .from('profiles')
@@ -202,7 +202,7 @@ export default function AccountTypeScreen() {
               style={[styles.tagline, { color: colors.textSecondary }]}
               maxFontSizeMultiplier={MaxFontScale.body}
             >
-              Your choice helps us tailor VocaLink to the right experience.
+              Your choice helps us tailor TapTalk to the right experience.
             </Text>
           </Animated.View>
 

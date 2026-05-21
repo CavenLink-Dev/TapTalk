@@ -4,7 +4,7 @@ import { buildCellCacheKey, parseCachedCells } from "./cell-cache";
 
 describe("cell cache helpers", () => {
   it("builds a deterministic cache key", () => {
-    expect(buildCellCacheKey("board-123")).toBe("vocalink-cells:board-123");
+    expect(buildCellCacheKey("board-123")).toBe("TapTalk-cells:board-123");
   });
 
   it("parses array payloads", () => {

@@ -130,7 +130,7 @@ export default function NotificationsScreen() {
       return;
     }
     if (!areNotificationsAvailableInCurrentRuntime()) {
-      toast.error('Development build needed', { description: 'Expo Go cannot register VocaLink push notifications. Use a development build or installed app.' });
+      toast.error('Development build needed', { description: 'Expo Go cannot register TapTalk push notifications. Use a development build or installed app.' });
       return;
     }
     const Notifications = await import('expo-notifications');
@@ -144,7 +144,7 @@ export default function NotificationsScreen() {
     } else {
       showActionSheet({
         title: 'Notifications Disabled',
-        message: 'To receive reminders, enable notifications for VocaLink in your device Settings.',
+        message: 'To receive reminders, enable notifications for TapTalk in your device Settings.',
         options: [
           { label: 'Open Settings', onPress: () => Linking.openSettings() },
           { label: 'Cancel', style: 'cancel' },
@@ -215,7 +215,7 @@ export default function NotificationsScreen() {
           >{permissionStatus === 'development-build-required' ? 'Development Build Needed' : 'Enable Notifications'}</Text>
               <Text style={[styles.permissionBody, themed.permissionBody]}
             maxFontSizeMultiplier={MaxFontScale.body}
-          >{permissionStatus === 'development-build-required' ? 'Expo Go cannot register VocaLink push notifications. Use a development build or installed app.' : 'Tap to allow VocaLink to send reminders and updates.'}</Text>
+          >{permissionStatus === 'development-build-required' ? 'Expo Go cannot register TapTalk push notifications. Use a development build or installed app.' : 'Tap to allow TapTalk to send reminders and updates.'}</Text>
             </View>
             <Text style={[styles.permissionArrow, themed.permissionArrow]}
             maxFontSizeMultiplier={MaxFontScale.body}

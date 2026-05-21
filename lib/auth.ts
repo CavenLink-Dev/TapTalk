@@ -6,7 +6,7 @@
 // next to the email/password screens at all times.
 //
 // Google Sign In uses Supabase's web OAuth flow opened via `expo-web-browser`
-// and `vocalink://` deep-link return URL. This avoids the need for native
+// and `TapTalk://` deep-link return URL. This avoids the need for native
 // Google Sign-In SDK + GoogleService-Info.plist on iOS, at the cost of one
 // extra browser hop.
 //
@@ -75,14 +75,14 @@ export async function signInWithApple(): Promise<{ error: Error | null }> {
 // Native Google sign-in is wired through Supabase's OAuth web flow:
 // 1. Supabase generates a provider URL targeting Google.
 // 2. We open it in an in-app browser tab.
-// 3. Google redirects to `vocalink://auth-callback` with code/state.
+// 3. Google redirects to `TapTalk://auth-callback` with code/state.
 // 4. The Supabase JS client picks up the session via the URL.
 export async function signInWithGoogle(): Promise<{ error: Error | null }> {
   try {
     const redirectTo =
       Platform.OS === 'web'
         ? globalThis.location?.origin ?? 'http://localhost:8081'
-        : 'vocalink://auth-callback';
+        : 'TapTalk://auth-callback';
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',

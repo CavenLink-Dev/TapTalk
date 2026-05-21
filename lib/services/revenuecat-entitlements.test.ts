@@ -17,11 +17,11 @@ describe("revenuecat entitlement helpers", () => {
 
   it("resolves entitlement activity correctly", () => {
     expect(
-      hasActiveEntitlement({ "VocaLink Pro": { id: "ent1" } }, "VocaLink Pro"),
+      hasActiveEntitlement({ "TapTalk Pro": { id: "ent1" } }, "TapTalk Pro"),
     ).toBe(true);
     expect(
-      hasActiveEntitlement({ other: { id: "ent2" } }, "VocaLink Pro"),
+      hasActiveEntitlement({ other: { id: "ent2" } }, "TapTalk Pro"),
     ).toBe(false);
-    expect(hasActiveEntitlement(undefined, "VocaLink Pro")).toBe(false);
+    expect(hasActiveEntitlement(undefined, "TapTalk Pro")).toBe(false);
   });
 });

@@ -1,19 +1,19 @@
 /**
- * lib/base44.ts
+ * lib/exported prototype.ts
  *
- * VocaLink ↔ Base44 integration.
+ * TapTalk ↔ exported prototype integration.
  * Covers all three entities (Feature, DeployLog, User) and both
  * backend functions (githubProxy, generateCode).
  *
  * Usage:
- *   import { Feature, DeployLog, B44User, functions } from '@/lib/base44';
+ *   import { Feature, DeployLog, B44User, functions } from '@/lib/exported prototype';
  *   await Feature.create({ title: 'Grid size', status: 'deployed', batch: '1' });
  *   await DeployLog.create({ commit_message: 'Batch1', status: 'live' });
  */
 
-const APP_ID  = process.env.EXPO_PUBLIC_BASE44_APP_ID  ?? '6a0b2349768d60f6e073403c';
-const API_KEY = process.env.EXPO_PUBLIC_BASE44_API_KEY ?? 'ce030a5be2054a41ab9858e3536ed3de';
-const BASE_URL = `https://api.base44.com/apps/${APP_ID}`;
+const APP_ID  = process.env.EXPO_PUBLIC_exported prototype_APP_ID  ?? '6a0b2349768d60f6e073403c';
+const API_KEY = process.env.EXPO_PUBLIC_exported prototype_API_KEY ?? 'ce030a5be2054a41ab9858e3536ed3de';
+const BASE_URL = `https://api.exported prototype.com/apps/${APP_ID}`;
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -91,7 +91,7 @@ async function req<T>(
   });
   if (!res.ok) {
     const text = await res.text().catch(() => res.statusText);
-    throw new Error(`Base44 ${method} ${path} → ${res.status}: ${text}`);
+    throw new Error(`exported prototype ${method} ${path} → ${res.status}: ${text}`);
   }
   return res.json() as Promise<T>;
 }
@@ -152,21 +152,21 @@ export const B44User   = makeEntity<B44User>('User');
 // ── Backend functions ─────────────────────────────────────────────────────────
 
 export const functions = {
-  /** Proxy a GitHub API call through Base44 backend */
+  /** Proxy a GitHub API call through exported prototype backend */
   githubProxy(payload: { endpoint: string; method?: string; body?: object }) {
     return req<unknown>('POST', '/functions/githubProxy', payload);
   },
 
-  /** Generate code via Base44 AI backend function */
+  /** Generate code via exported prototype AI backend function */
   generateCode(payload: { prompt: string; context?: string }) {
     return req<{ code: string; explanation?: string }>('POST', '/functions/generateCode', payload);
   },
 };
 
-// ── Convenience helpers for VocaLink dev workflow ─────────────────────────────
+// ── Convenience helpers for TapTalk dev workflow ─────────────────────────────
 
 /**
- * Log a completed EAS deploy to Base44 automatically.
+ * Log a completed EAS deploy to exported prototype automatically.
  * Call this after every `eas update` in your deploy scripts.
  */
 export async function logDeploy(opts: {
@@ -185,14 +185,14 @@ export async function logDeploy(opts: {
       status:         'live',
       notes:          opts.notes,
     });
-    if (__DEV__) console.log('[base44] Deploy logged:', opts.commitSha);
+    if (__DEV__) console.log('[exported prototype] Deploy logged:', opts.commitSha);
   } catch (e) {
-    if (__DEV__) console.warn('[base44] Deploy log failed (non-fatal):', e);
+    if (__DEV__) console.warn('[exported prototype] Deploy log failed (non-fatal):', e);
   }
 }
 
 /**
- * Mark a feature as deployed in Base44.
+ * Mark a feature as deployed in exported prototype.
  * Pass the feature title and the EAS update ID.
  */
 export async function markFeatureDeployed(
@@ -213,8 +213,8 @@ export async function markFeatureDeployed(
         eas_update_id: easUpdateId,
       });
     }
-    if (__DEV__) console.log('[base44] Feature marked deployed:', title);
+    if (__DEV__) console.log('[exported prototype] Feature marked deployed:', title);
   } catch (e) {
-    if (__DEV__) console.warn('[base44] Feature update failed (non-fatal):', e);
+    if (__DEV__) console.warn('[exported prototype] Feature update failed (non-fatal):', e);
   }
 }

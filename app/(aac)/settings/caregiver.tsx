@@ -57,9 +57,9 @@ function ClientModeToggle() {
   );
 }
 
-const CAREGIVER_PIN_KEY = 'vocalink_caregiver_pin';
-const CAREGIVER_ENABLED_KEY = 'vocalink_caregiver_enabled';
-const CAREGIVER_BIOMETRIC_KEY = 'vocalink_caregiver_biometric';
+const CAREGIVER_PIN_KEY = 'TapTalk_caregiver_pin';
+const CAREGIVER_ENABLED_KEY = 'TapTalk_caregiver_enabled';
+const CAREGIVER_BIOMETRIC_KEY = 'TapTalk_caregiver_biometric';
 
 const getStoredItem = (key: string) => (
   Platform.OS === 'web'
