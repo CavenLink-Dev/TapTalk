@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "TapTalk",
-    "slug": "taptalk-prev",
+    "slug": "taptalk",
     "version": "1.0.0",
     "updates": {
       "url": "https://u.expo.dev/13f03582-195c-4fc0-acd4-10ae774d83ca"
@@ -12,7 +12,7 @@
     "scheme": "taptalk",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.TapTalk.app",
+      "bundleIdentifier": "com.taptalk.app",
       "icon": {
         "light": "./assets/icon/icon.png",
         "dark": "./assets/icon/icon-dark.png",
@@ -33,7 +33,7 @@
         "foregroundImage": "./assets/icon/adaptive-icon.png",
         "backgroundColor": "#0A0A0F"
       },
-      "package": "com.TapTalk.app",
+      "package": "com.taptalk.app",
       "permissions": [
         "CAMERA",
         "READ_EXTERNAL_STORAGE",

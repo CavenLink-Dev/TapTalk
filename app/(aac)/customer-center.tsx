@@ -24,6 +24,10 @@ import NavBar from "@/components/NavBar";
 import { toast } from "@/lib/toast";
 import { ENTITLEMENT_PRO } from "@/lib/revenuecat";
 
+type CustomerCenterInfo = {
+  entitlements: { active: Record<string, unknown> };
+};
+
 export default function CustomerCenterScreen() {
   const { colors } = useTheme();
   const refreshPremium = useAppStore((s) => s.refreshPremium);
@@ -35,7 +39,7 @@ export default function CustomerCenterScreen() {
         <RevenueCatUI.CustomerCenterView
           style={styles.view}
           onDismiss={() => router.back()}
-          onRestoreCompleted={async ({ customerInfo }) => {
+          onRestoreCompleted={async ({ customerInfo }: { customerInfo: CustomerCenterInfo }) => {
             await refreshPremium();
             if (customerInfo.entitlements.active[ENTITLEMENT_PRO]) {
               toast.success("Purchases restored", {
@@ -43,7 +47,7 @@ export default function CustomerCenterScreen() {
               });
             }
           }}
-          onRestoreFailed={({ error }) => {
+          onRestoreFailed={({ error }: { error: Error }) => {
             toast.error("Restore failed", { description: error.message });
           }}
           shouldShowCloseButton={false}

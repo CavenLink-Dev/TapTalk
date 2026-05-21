@@ -110,27 +110,6 @@ export default function AACLayout() {
   if (surface === "business") return <Redirect href="/(business)/" />;
 
   useEffect(() => {
-    // #region agent log
-    fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Debug-Session-Id": "aafa42",
-      },
-      body: JSON.stringify({
-        sessionId: "aafa42",
-        runId: "merge-audit-1",
-        hypothesisId: "H2-H3",
-        location: "app/(aac)/_layout.tsx:74",
-        message: "AAC layout gate/tabs state",
-        data: { role, surface, pathname, tabNames: tabs.map((t) => t.name) },
-        timestamp: Date.now(),
-      }),
-    }).catch(() => {});
-    // #endregion
-  }, [role, surface, pathname, tabs]);
-
-  useEffect(() => {
     recordRoute(pathname);
   }, [pathname]);
 

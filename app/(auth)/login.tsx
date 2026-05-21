@@ -1,52 +1,23 @@
 /**
- * (auth)/login.tsx - TapTalk sign-in (UPGRADED EDITION)
- *
- * Upgrades:
- *   • Time-of-day greeting (Good morning / afternoon / evening)
- *   • Returning user avatar circle (deterministic colour from name hash)
- *   • Biometric-ready green dot badge on hero icon
- *   • Left-edge accent bar on focused fields
- *   • Email format checkmark (valid) / cross (invalid) indicator
- *   • Shake animation + danger flash on validation error
- *   • Biometric pill button extracted below the form (more prominent)
- *   • Pulse ring around biometric button
- *   • Vertical OAuth stack with proper Apple black / Google styled buttons
- *   • Brand-coloured "or continue with" divider
- *   • Success overlay on sign-in (green circle expand)
+ * TapTalk unified auth screen.
+ * Native Expo port of the exported login/create-account design.
  */
-
 import AuthBackground from '@/components/AuthBackground';
 import IOSButton from '@/components/IOSButton';
-import IOSPressable from '@/components/IOSPressable';
-import {
-  ChipColors,
-  Fonts,
-  FontSize,
-  MaxFontScale,
-  MIN_TOUCH_TARGET,
-  Radius,
-  Shadow,
-  Spacing,
-} from '@/constants/theme';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useReduceTransparency } from '@/hooks/useReduceTransparency';
-import { isAppleAvailable, signInWithApple, signInWithGoogle } from '@/lib/auth';
-import { getBiometricCapability, describeBiometric } from '@/lib/biometric';
+import { Fonts, FontSize, Radius, Shadow, Spacing } from '@/constants/theme';
+import { ensureProfileExists } from '@/lib/profiles';
 import { supabase } from '@/lib/supabase';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/lib/theme';
-import { useAppStore } from '@/store/appStore';
+import { useAppStore, type AppRole } from '@/store/appStore';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import * as LocalAuthentication from 'expo-local-authentication';
-import * as SecureStore from 'expo-secure-store';
 import { BlurView } from 'expo-blur';
-import { router } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Animated,
-  Dimensions,
-  Easing,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -56,1084 +27,520 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+type Mode = 'signin' | 'signup';
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
-const { width: SCREEN_W } = Dimensions.get('window');
+type AuthFormScreenProps = {
+  initialMode?: Mode;
+  lockedMode?: boolean;
+};
 
-// SecureStore keys
-const LAST_EMAIL_KEY = 'TapTalk.lastEmail';
-const LAST_NAME_KEY  = 'TapTalk.lastName';
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-function getGreeting(): string {
-  const h = new Date().getHours();
-  if (h >= 5 && h < 12)  return 'Good morning';
-  if (h >= 12 && h < 17) return 'Good afternoon';
-  if (h >= 17 && h < 21) return 'Good evening';
-  return 'Welcome back';
-}
-
-function avatarColorFromName(name: string): string {
-  if (!name) return ChipColors[0];
-  const code = name.charCodeAt(0);
-  return ChipColors[code % ChipColors.length];
-}
-
-function isEmailValid(v: string): boolean {
-  return /\S+@\S+\.\S+/.test(v);
-}
-
-// ─── Inline Auth Field with left accent + valid indicator ────────────────────
-interface FieldProps {
+type RoleOption = {
+  value: AppRole;
+  label: string;
+  desc: string;
   icon: IoniconName;
+};
+
+const ROLE_OPTIONS: RoleOption[] = [
+  { value: 'participant', label: 'Participant', desc: 'I receive AAC or NDIS support', icon: 'heart-circle-outline' },
+  { value: 'guardian', label: 'Guardian', desc: 'I manage care for a loved one', icon: 'people-outline' },
+  { value: 'support_worker', label: 'Support Worker', desc: 'I provide care services', icon: 'person-outline' },
+  { value: 'owner', label: 'Business Owner', desc: 'I run a care business', icon: 'business-outline' },
+  { value: 'practitioner', label: 'Practitioner', desc: 'Allied health or therapist', icon: 'medkit-outline' },
+];
+
+const PRACTITIONER_TYPES = [
+  { value: 'behaviour_practitioner', label: 'Behaviour Practitioner' },
+  { value: 'speech_pathologist', label: 'Speech Pathologist' },
+  { value: 'occupational_therapist', label: 'Occupational Therapist' },
+  { value: 'psychologist', label: 'Psychologist' },
+  { value: 'physiotherapist', label: 'Physiotherapist' },
+  { value: 'other', label: 'Other Allied Health' },
+];
+
+function isEmailValid(value: string) {
+  return /\S+@\S+\.\S+/.test(value);
+}
+
+function Field({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  secureTextEntry,
+  keyboardType,
+  rightSlot,
+}: {
   label: string;
   value: string;
-  onChangeText: (v: string) => void;
-  error?: string;
+  onChangeText: (value: string) => void;
+  placeholder?: string;
   secureTextEntry?: boolean;
-  showToggle?: boolean;
-  toggleOn?: boolean;
-  onToggle?: () => void;
-  validIndicator?: 'valid' | 'invalid' | null;
-  autoComplete?: TextInput['props']['autoComplete'];
-  textContentType?: TextInput['props']['textContentType'];
-  keyboardType?: TextInput['props']['keyboardType'];
-  returnKeyType?: TextInput['props']['returnKeyType'];
-  onSubmitEditing?: () => void;
-  isLast?: boolean;
-  colors: ReturnType<typeof useTheme>['colors'];
-  isDark: boolean;
-  errorFlash: Animated.Value;
-}
-
-function InlineField(props: Readonly<FieldProps>) {
+  keyboardType?: 'default' | 'email-address' | 'number-pad' | 'phone-pad';
+  rightSlot?: React.ReactNode;
+}) {
+  const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
-  const accentAnim = useRef(new Animated.Value(0)).current;
-  const validScale = useRef(new Animated.Value(props.validIndicator ? 1 : 0)).current;
-
-  const onFocus = () => {
-    setFocused(true);
-    Animated.spring(accentAnim, {
-      toValue: 1,
-      damping: 14,
-      stiffness: 220,
-      useNativeDriver: false,
-    }).start();
-  };
-  const onBlur = () => {
-    setFocused(false);
-    Animated.spring(accentAnim, {
-      toValue: 0,
-      damping: 14,
-      stiffness: 220,
-      useNativeDriver: false,
-    }).start();
-  };
-
-  // Valid indicator scale animation
-  useEffect(() => {
-    Animated.spring(validScale, {
-      toValue: props.validIndicator ? 1 : 0,
-      damping: 12,
-      stiffness: 220,
-      useNativeDriver: true,
-    }).start();
-  }, [props.validIndicator, validScale]);
-
-  const accentH = accentAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
-  const iconColor = focused ? props.colors.primary : props.colors.textMuted;
-
-  // Error flash background
-  const flashBg = props.errorFlash.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['transparent', props.isDark ? 'rgba(255,69,58,0.14)' : 'rgba(255,59,48,0.08)'],
-  });
 
   return (
-    <View style={f.wrap}>
-      <Animated.View style={[f.rowAbs, { backgroundColor: flashBg }]}>
-        <View style={f.row}>
-          {/* Left accent bar */}
-          <Animated.View
-            style={[
-              f.leftAccent,
-              {
-                backgroundColor: props.colors.primary,
-                height: accentH,
-              },
-            ]}
-          />
-
-          <Ionicons name={props.icon} size={20} color={iconColor} style={f.icon} />
-          <TextInput
-            style={[f.input, { color: props.colors.text }]}
-            value={props.value}
-            onChangeText={props.onChangeText}
-            onFocus={onFocus}
-            onBlur={onBlur}
-            placeholder={props.label}
-            placeholderTextColor={props.colors.textMuted}
-            secureTextEntry={props.secureTextEntry && !props.toggleOn}
-            autoComplete={props.autoComplete}
-            textContentType={props.textContentType}
-            keyboardType={props.keyboardType}
-            autoCapitalize="none"
-            returnKeyType={props.returnKeyType ?? (props.isLast ? 'done' : 'next')}
-            onSubmitEditing={props.onSubmitEditing}
-            accessibilityLabel={props.label}
-            maxFontSizeMultiplier={MaxFontScale.body}
-          />
-
-          {/* Valid indicator */}
-          {props.validIndicator && (
-            <Animated.View style={{ transform: [{ scale: validScale }], marginRight: 6 }}>
-              <Ionicons
-                name={props.validIndicator === 'valid' ? 'checkmark-circle' : 'close-circle'}
-                size={18}
-                color={
-                  props.validIndicator === 'valid'
-                    ? props.colors.success
-                    : props.colors.danger
-                }
-              />
-            </Animated.View>
-          )}
-
-          {/* Password toggle */}
-          {props.showToggle && (
-            <TouchableOpacity
-              onPress={props.onToggle}
-              style={f.toggle}
-              accessibilityRole="button"
-              accessibilityLabel={props.toggleOn ? 'Hide password' : 'Show password'}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Ionicons
-                name={props.toggleOn ? 'eye-off-outline' : 'eye-outline'}
-                size={20}
-                color={props.colors.textMuted}
-              />
-            </TouchableOpacity>
-          )}
-        </View>
-      </Animated.View>
-
-      {/* Bottom separator (only between fields) */}
-      {!props.isLast && (
-        <View
-          style={[
-            f.divider,
-            { backgroundColor: props.isDark ? 'rgba(255,255,255,0.10)' : 'rgba(60,60,67,0.16)' },
-          ]}
+    <View style={{ marginBottom: Spacing.md }}>
+      <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{label}</Text>
+      <View
+        style={[
+          styles.fieldShell,
+          {
+            backgroundColor: 'rgba(20,20,25,0.80)',
+            borderColor: focused ? 'rgba(255,255,255,0.50)' : 'rgba(255,255,255,0.08)',
+          },
+        ]}
+      >
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder ?? label}
+          placeholderTextColor="rgba(235,235,245,0.38)"
+          secureTextEntry={secureTextEntry}
+          keyboardType={keyboardType}
+          autoCapitalize="none"
+          autoCorrect={false}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={styles.fieldInput}
         />
-      )}
-
-      {props.error ? (
-        <Text
-          style={[f.error, { color: props.colors.danger }]}
-          accessibilityLiveRegion="polite"
-          maxFontSizeMultiplier={1.2}
-        >
-          {props.error}
-        </Text>
-      ) : null}
+        {rightSlot ? <View style={styles.rightSlot}>{rightSlot}</View> : null}
+      </View>
     </View>
   );
 }
 
-const f = StyleSheet.create({
-  wrap: { },
-  rowAbs: { },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: MIN_TOUCH_TARGET + 4,
-    paddingHorizontal: Spacing.md,
-    position: 'relative',
-  },
-  leftAccent: {
-    position: 'absolute',
-    left: 0,
-    top: 8,
-    width: 3,
-    borderRadius: 2,
-  },
-  icon: { marginRight: Spacing.sm, width: 22 },
-  input: { flex: 1, fontSize: FontSize.md, fontFamily: Fonts.regular, paddingVertical: 14 },
-  toggle: { paddingLeft: Spacing.xs, minWidth: 36, alignItems: 'center' },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: Spacing.md + 22 + Spacing.sm,
-  },
-  error: {
-    fontSize: FontSize.xs,
-    fontFamily: Fonts.regular,
-    paddingHorizontal: Spacing.md,
-    paddingTop: 4,
-    paddingBottom: 6,
-  },
-});
-
-// ─── Login screen ─────────────────────────────────────────────────────────────
-export default function LoginScreen() {
-  const { colors, scheme } = useTheme();
-  const insets = useSafeAreaInsets();
-  const reduceMotion = useReduceMotion();
-  const reduceTransparency = useReduceTransparency();
-  const isDark = scheme === 'dark';
-
-  const [email, setEmail]       = useState('');
-  const [password, setPassword] = useState('');
-  const [showPw, setShowPw]     = useState(false);
-  const [loading, setLoading]   = useState(false);
-  const [oauth, setOauth]       = useState<'apple' | 'google' | null>(null);
-  const [errors, setErrors]     = useState<{ email?: string; password?: string }>({});
-  const [appleAvailable, setAppleAvailable]   = useState(false);
-  const [savedName, setSavedName]             = useState<string | null>(null);
-  const [biometricIcon, setBiometricIcon]     = useState<IoniconName>('finger-print');
-  const [biometricLabel, setBiometricLabel]   = useState('');
-  const [biometricAvail, setBiometricAvail]   = useState(false);
-  const [showSuccess, setShowSuccess]         = useState(false);
-
-  const greeting = useMemo(getGreeting, []);
-  const firstName = savedName ? savedName.split(' ')[0] : null;
-  const avatarColor = useMemo(() => avatarColorFromName(savedName ?? ''), [savedName]);
-
-  // Email valid state for inline indicator
-  const emailValidIndicator: 'valid' | 'invalid' | null = email.length === 0
-    ? null
-    : (isEmailValid(email) ? 'valid' : (email.length > 5 ? 'invalid' : null));
-
-  // ── Entrance anims ──
-  const heroOpacity = useRef(new Animated.Value(0)).current;
-  const heroY       = useRef(new Animated.Value(20)).current;
-  const formOpacity = useRef(new Animated.Value(0)).current;
-  const formY       = useRef(new Animated.Value(24)).current;
-  const dockOpacity = useRef(new Animated.Value(0)).current;
-  const dockY       = useRef(new Animated.Value(20)).current;
-  const avatarScale = useRef(new Animated.Value(0)).current;
-
-  // ── Continuous + reactive anims ──
-  const formShake = useRef(new Animated.Value(0)).current;
-  const emailFlash = useRef(new Animated.Value(0)).current;
-  const passwordFlash = useRef(new Animated.Value(0)).current;
-  const biometricPulse = useRef(new Animated.Value(1)).current;
-  const biometricPulseOpacity = useRef(new Animated.Value(0)).current;
-
-  // ── Success overlay anims ──
-  const successScale = useRef(new Animated.Value(0)).current;
-  const successOpacity = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    // Load saved name + email
-    Promise.all([
-      SecureStore.getItemAsync(LAST_NAME_KEY),
-      SecureStore.getItemAsync(LAST_EMAIL_KEY),
-    ]).then(([name, lastEmail]) => {
-      if (name) setSavedName(name);
-      if (lastEmail) setEmail(lastEmail);
-    });
-
-    // Check biometrics
-    isAppleAvailable().then(setAppleAvailable);
-    getBiometricCapability().then((cap) => {
-      if (cap.available && cap.enrolled) {
-        setBiometricAvail(true);
-        const desc = describeBiometric(cap);
-        setBiometricLabel(desc);
-        setBiometricIcon(cap.faceId ? 'scan' : 'finger-print');
-      }
-    });
-
-    // Entrance
-    if (reduceMotion) {
-      heroOpacity.setValue(1); heroY.setValue(0);
-      formOpacity.setValue(1); formY.setValue(0);
-      dockOpacity.setValue(1); dockY.setValue(0);
-      avatarScale.setValue(1);
-    } else {
-      Animated.parallel([
-        Animated.sequence([
-          Animated.parallel([
-            Animated.spring(heroY,       { toValue: 0, useNativeDriver: true, damping: 16, stiffness: 200 }),
-            Animated.timing(heroOpacity, { toValue: 1, duration: 340, useNativeDriver: true }),
-          ]),
-          Animated.spring(avatarScale, { toValue: 1, useNativeDriver: true, damping: 11, stiffness: 200 }),
-        ]),
-        Animated.sequence([
-          Animated.delay(120),
-          Animated.parallel([
-            Animated.spring(formY,       { toValue: 0, useNativeDriver: true, damping: 18, stiffness: 170 }),
-            Animated.timing(formOpacity, { toValue: 1, duration: 380, useNativeDriver: true }),
-          ]),
-        ]),
-        Animated.sequence([
-          Animated.delay(220),
-          Animated.parallel([
-            Animated.spring(dockY,       { toValue: 0, useNativeDriver: true, damping: 18, stiffness: 170 }),
-            Animated.timing(dockOpacity, { toValue: 1, duration: 380, useNativeDriver: true }),
-          ]),
-        ]),
-      ]).start();
-    }
-
-    // Auto-trigger biometric 400ms after mount
-    const bio = setTimeout(async () => {
-      const cap = await getBiometricCapability();
-      if (!cap.available || !cap.enrolled) return;
-      const lastEmail = await SecureStore.getItemAsync(LAST_EMAIL_KEY);
-      if (!lastEmail) return;
-      triggerBiometric();
-    }, 400);
-
-    return () => clearTimeout(bio);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Biometric pulse ring loop (only when available + not reduce motion)
-  useEffect(() => {
-    if (!biometricAvail || reduceMotion) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.parallel([
-          Animated.timing(biometricPulse, {
-            toValue: 1.18,
-            duration: 1200,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }),
-          Animated.sequence([
-            Animated.timing(biometricPulseOpacity, {
-              toValue: 0.45,
-              duration: 200,
-              useNativeDriver: true,
-            }),
-            Animated.timing(biometricPulseOpacity, {
-              toValue: 0,
-              duration: 1000,
-              useNativeDriver: true,
-            }),
-          ]),
-        ]),
-        Animated.timing(biometricPulse, {
-          toValue: 1,
-          duration: 0,
-          useNativeDriver: true,
-        }),
-        Animated.delay(900),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [biometricAvail, reduceMotion, biometricPulse, biometricPulseOpacity]);
-
-  const runShake = () => {
-    if (reduceMotion) return;
-    Animated.sequence([
-      Animated.timing(formShake, { toValue: -12, duration: 60, useNativeDriver: true }),
-      Animated.timing(formShake, { toValue:  12, duration: 60, useNativeDriver: true }),
-      Animated.timing(formShake, { toValue:  -9, duration: 55, useNativeDriver: true }),
-      Animated.timing(formShake, { toValue:   9, duration: 55, useNativeDriver: true }),
-      Animated.timing(formShake, { toValue:  -5, duration: 50, useNativeDriver: true }),
-      Animated.timing(formShake, { toValue:   5, duration: 50, useNativeDriver: true }),
-      Animated.timing(formShake, { toValue:   0, duration: 50, useNativeDriver: true }),
-    ]).start();
-  };
-
-  const flashField = (anim: Animated.Value) => {
-    if (reduceMotion) return;
-    Animated.sequence([
-      Animated.timing(anim, { toValue: 1, duration: 120, useNativeDriver: false }),
-      Animated.delay(180),
-      Animated.timing(anim, { toValue: 0, duration: 300, useNativeDriver: false }),
-    ]).start();
-  };
-
-  const triggerBiometric = async () => {
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Sign in to TapTalk',
-      fallbackLabel: 'Use password instead',
-      disableDeviceFallback: false,
-      cancelLabel: 'Cancel',
-    });
-    if (result.success) {
-      const { data: { session: activeSession } } = await supabase.auth.getSession();
-      if (!activeSession) {
-        toast.error('Session expired', { description: 'Please sign in with your email and password.' });
-        return;
-      }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      playSuccessAndNavigate();
-    }
-  };
-
-  const playSuccessAndNavigate = () => {
-    if (reduceMotion) {
-      router.replace('/');
-      return;
-    }
-    setShowSuccess(true);
-    Animated.parallel([
-      Animated.timing(successScale, {
-        toValue: 14,
-        duration: 380,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(successOpacity, {
-        toValue: 1,
-        duration: 120,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setTimeout(() => router.replace('/'), 180);
-    });
-  };
-
-  const validate = (): boolean => {
-    const e: typeof errors = {};
-    if (!email.trim()) e.email = 'Email is required.';
-    else if (!isEmailValid(email)) e.email = 'Enter a valid email.';
-    if (!password) e.password = 'Password is required.';
-    setErrors(e);
-    if (e.email) flashField(emailFlash);
-    if (e.password) flashField(passwordFlash);
-    return Object.keys(e).length === 0;
-  };
-
-  const handleSignIn = async () => {
-    if (!validate()) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      runShake();
-      return;
-    }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        toast.error('Sign in failed', { description: error.message });
-        runShake();
-      } else {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        await SecureStore.setItemAsync(LAST_EMAIL_KEY, email);
-        const fullName = data.user?.user_metadata?.full_name as string | undefined;
-        if (fullName) await SecureStore.setItemAsync(LAST_NAME_KEY, fullName);
-        playSuccessAndNavigate();
-      }
-    } catch {
-      toast.error('Something went wrong', { description: 'Please try again.' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleForgot = async () => {
-    Haptics.selectionAsync();
-    if (!email.trim()) { toast.error('Enter your email first'); return; }
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: 'TapTalk://reset-password',
-      });
-      if (error) toast.error('Error', { description: error.message });
-      else toast.success('Check your email', { description: `Reset link sent to ${email}` });
-    } catch {
-      toast.error('Something went wrong', { description: 'Please try again.' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleApple = async () => {
-    if (oauth) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setOauth('apple');
-    const { error } = await signInWithApple();
-    setOauth(null);
-    if (error) toast.error('Apple sign in failed', { description: error.message });
-  };
-
-  const handleGoogle = async () => {
-    if (oauth) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setOauth('google');
-    const { error } = await signInWithGoogle();
-    setOauth(null);
-    if (error) toast.error('Google sign in failed', { description: error.message });
-  };
-
-  const goBack     = () => { Haptics.selectionAsync(); if (router.canGoBack()) router.back(); else router.replace('/(auth)/welcome'); };
-  const goRegister = () => { Haptics.selectionAsync(); router.push('/(auth)/register'); };
-
-  // ── Surfaces ──
-  const separator = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(60,60,67,0.14)';
-  const dockBg    = isDark ? 'rgba(10,10,15,0.94)'    : 'rgba(248,248,250,0.96)';
-  const formBg    = isDark ? 'rgba(22,22,28,0.72)'    : 'rgba(255,255,255,0.78)';
-  const formBorder = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(60,60,67,0.10)';
-  const useBlur = Platform.OS === 'ios' && !reduceTransparency;
+function RolePicker({ value, onChange }: { value: AppRole; onChange: (role: AppRole) => void }) {
+  const { colors } = useTheme();
+  const selected = ROLE_OPTIONS.find((role) => role.value === value) ?? ROLE_OPTIONS[0];
 
   return (
-    <View style={l.root}>
-      <AuthBackground variant={useAppStore.getState().authBackgroundVariant} />
-
-      <SafeAreaView style={l.safe} edges={['top', 'left', 'right']}>
-        <KeyboardAvoidingView style={l.kav} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-
-          {/* Back */}
-          <View style={l.topBar}>
-            <IOSPressable
-              onPress={goBack}
-              style={l.backChip}
-              haptic="select"
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Ionicons name="chevron-back" size={22} color={colors.primary} />
-              <Text style={[l.backLabel, { color: colors.primary }]} maxFontSizeMultiplier={MaxFontScale.compact}>Back</Text>
-            </IOSPressable>
-          </View>
-
-          <ScrollView
-            style={l.scrollView}
-            contentContainerStyle={[l.scroll, { paddingBottom: Spacing.xl }]}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {/* HERO */}
-            <Animated.View
-              style={[l.hero, { opacity: heroOpacity, transform: [{ translateY: heroY }] }]}
-            >
-              {/* Returning-user avatar (only if name saved) */}
-              {firstName ? (
-                <Animated.View
-                  style={[
-                    l.avatar,
-                    {
-                      backgroundColor: avatarColor,
-                      transform: [{ scale: avatarScale }],
-                    },
-                    Shadow.md,
-                  ]}
-                >
-                  <Text style={l.avatarLetter} maxFontSizeMultiplier={1.2}>
-                    {firstName.charAt(0).toUpperCase()}
-                  </Text>
-                </Animated.View>
-              ) : null}
-
-              {/* Connector line (only if avatar shown) */}
-              {firstName ? (
-                <View style={[l.connectorLine, { backgroundColor: separator }]} />
-              ) : null}
-
-              {/* App icon with biometric-ready badge */}
-              <View style={[l.heroIcon, { backgroundColor: colors.primary }, Shadow.lg]}>
-                <Ionicons name="chatbubble-ellipses" size={44} color="#fff" />
-                {biometricAvail ? (
-                  <View
-                    style={[
-                      l.biometricBadge,
-                      {
-                        backgroundColor: colors.success,
-                        borderColor: isDark ? '#1C1C1E' : '#FFFFFF',
-                      },
-                    ]}
-                  >
-                    <Ionicons name="checkmark" size={9} color="#fff" />
-                  </View>
-                ) : null}
-              </View>
-
-              <Text
-                style={[l.greeting, { color: colors.text }]}
-                accessibilityRole="header"
-                maxFontSizeMultiplier={MaxFontScale.display}
-              >
-                {firstName ? `${greeting},\n${firstName}.` : `${greeting}.`}
-              </Text>
-              <Text style={[l.sub, { color: colors.textSecondary }]} maxFontSizeMultiplier={MaxFontScale.body}>
-                Sign in to access your boards, routines and NDIS support tools.
-              </Text>
-            </Animated.View>
-
-            {/* FORM CARD */}
-            <Animated.View
+    <View style={{ marginBottom: Spacing.md }}>
+      <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Role</Text>
+      <View style={styles.roleGrid}>
+        {ROLE_OPTIONS.map((role) => {
+          const active = role.value === value;
+          return (
+            <TouchableOpacity
+              key={role.value}
+              activeOpacity={0.86}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onChange(role.value);
+              }}
               style={[
-                l.form,
+                styles.roleCard,
                 {
-                  opacity: formOpacity,
-                  transform: [{ translateY: formY }, { translateX: formShake }],
-                  backgroundColor: formBg,
-                  borderColor: formBorder,
+                  borderColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.08)',
+                  backgroundColor: active ? 'rgba(255,255,255,0.18)' : 'rgba(20,20,25,0.62)',
                 },
               ]}
             >
-              {useBlur && (
-                <BlurView
-                  intensity={58}
-                  tint={isDark ? 'systemThickMaterialDark' : 'systemThickMaterial'}
-                  style={StyleSheet.absoluteFill}
-                />
-              )}
-
-              {/* Form section header */}
-              <View style={l.formHeader}>
-                <Ionicons name="lock-closed" size={12} color={colors.textMuted} />
-                <Text
-                  style={[l.formHeaderText, { color: colors.textMuted }]}
-                  maxFontSizeMultiplier={MaxFontScale.compact}
-                >
-                  Account details
-                </Text>
+              <Ionicons name={role.icon} size={18} color={active ? '#FFFFFF' : 'rgba(235,235,245,0.62)'} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.roleLabel}>{role.label}</Text>
+                <Text style={styles.roleDesc} numberOfLines={1}>{role.desc}</Text>
               </View>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      <Text style={styles.selectedRoleCopy}>Selected: {selected.label}</Text>
+    </View>
+  );
+}
 
-              <InlineField
-                icon="mail-outline"
-                label="Email"
-                value={email}
-                onChangeText={(v) => { setEmail(v); if (errors.email) setErrors({ ...errors, email: undefined }); }}
-                error={errors.email}
-                validIndicator={emailValidIndicator}
-                autoComplete="email"
-                textContentType="emailAddress"
-                keyboardType="email-address"
-                returnKeyType="next"
-                colors={colors}
-                isDark={isDark}
-                errorFlash={emailFlash}
-              />
-              <InlineField
-                icon="lock-closed-outline"
+function PractitionerTypePicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <View style={styles.pillWrap}>
+      {PRACTITIONER_TYPES.map((type) => {
+        const active = type.value === value;
+        return (
+          <TouchableOpacity
+            key={type.value}
+            onPress={() => onChange(type.value)}
+            style={[styles.pill, { backgroundColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.08)' }]}
+          >
+            <Text style={[styles.pillText, { color: active ? '#111318' : '#FFFFFF' }]}>{type.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+function LiquidGlassBackdrop() {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <LinearGradient colors={['#050506', '#111318', '#050506']} style={StyleSheet.absoluteFill} />
+      <View style={[styles.orb, styles.orbOne]} />
+      <View style={[styles.orb, styles.orbTwo]} />
+      <View style={[styles.orb, styles.orbThree]} />
+      {Platform.OS === 'ios' ? <BlurView intensity={70} tint="dark" style={StyleSheet.absoluteFill} /> : null}
+    </View>
+  );
+}
+
+export function AuthFormScreen({ initialMode, lockedMode = false }: AuthFormScreenProps = {}) {
+  const { colors } = useTheme();
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const setSession = useAppStore((s) => s.setSession);
+  const loadProfile = useAppStore((s) => s.loadProfile);
+
+  const [mode, setMode] = useState<Mode>(initialMode ?? (params.mode === 'signup' ? 'signup' : 'signin'));
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [role, setRole] = useState<AppRole>('participant');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const [businessName, setBusinessName] = useState('');
+  const [businessId, setBusinessId] = useState('');
+  const [abn, setAbn] = useState('');
+  const [guardianRelationship, setGuardianRelationship] = useState('');
+  const [dependentName, setDependentName] = useState('');
+  const [dependentNdisNumber, setDependentNdisNumber] = useState('');
+  const [supportWorkerBusinessId, setSupportWorkerBusinessId] = useState('');
+  const [workerScreeningNumber, setWorkerScreeningNumber] = useState('');
+  const [practitionerType, setPractitionerType] = useState('behaviour_practitioner');
+  const [practitionerNdis, setPractitionerNdis] = useState('');
+  const [participantNdis, setParticipantNdis] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
+
+  useEffect(() => {
+    if (initialMode) {
+      setMode(initialMode);
+      return;
+    }
+    if (params.mode === 'signup') setMode('signup');
+  }, [initialMode, params.mode]);
+
+  const passwordChecks = useMemo(() => ({
+    length: password.length >= 8,
+    number: /\d/.test(password),
+    special: /[!@#$%^&*(),.?":{}|<>]/.test(password),
+  }), [password]);
+
+  const passwordReady = passwordChecks.length && passwordChecks.number && passwordChecks.special;
+  const selectedRole = ROLE_OPTIONS.find((item) => item.value === role) ?? ROLE_OPTIONS[0];
+
+  const switchMode = (next: Mode) => {
+    if (lockedMode) return;
+    Haptics.selectionAsync();
+    setMode(next);
+  };
+
+  async function updateProfileForRole(userId: string) {
+    await ensureProfileExists(userId);
+    const updates: Record<string, unknown> = {
+      full_name: fullName || null,
+      display_name: fullName || null,
+      role,
+      user_role: role,
+      user_type: role,
+      ndis_number: role === 'participant' ? participantNdis || null : null,
+      date_of_birth: role === 'participant' ? dateOfBirth || null : null,
+      support_worker_business_id: role === 'support_worker' ? supportWorkerBusinessId || null : null,
+      worker_screening_number: role === 'support_worker' ? workerScreeningNumber || null : null,
+      business_id: role === 'owner' ? businessId || null : undefined,
+      business_name: role === 'owner' ? businessName || null : undefined,
+      abn: role === 'owner' ? abn || null : undefined,
+      guardian_relationship: role === 'guardian' ? guardianRelationship || null : undefined,
+      dependent_name: role === 'guardian' ? dependentName || null : undefined,
+      dependent_ndis_number: role === 'guardian' ? dependentNdisNumber || null : undefined,
+      practitioner_type: role === 'practitioner' ? practitionerType : undefined,
+      practitioner_ndis_number: role === 'practitioner' ? practitionerNdis || null : undefined,
+    };
+
+    Object.keys(updates).forEach((key) => updates[key] === undefined && delete updates[key]);
+    const { error } = await supabase.from('profiles').update(updates as any).eq('id', userId);
+    if (error) throw error;
+  }
+
+  async function handleSignIn() {
+    if (!isEmailValid(email)) {
+      toast.error('Enter a valid email');
+      return;
+    }
+    if (!password) {
+      toast.error('Enter your password');
+      return;
+    }
+
+    setLoading(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    setLoading(false);
+
+    if (error) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      toast.error('Sign in failed', { description: error.message });
+      return;
+    }
+
+    if (data.session) setSession(data.session as any);
+    if (data.user?.id) await loadProfile(data.user.id);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    router.replace('/');
+  }
+
+  async function handleSignUp() {
+    if (!fullName.trim()) {
+      toast.error('Enter your full name');
+      return;
+    }
+    if (!isEmailValid(email)) {
+      toast.error('Enter a valid email');
+      return;
+    }
+    if (!passwordReady) {
+      toast.error('Use a stronger password', { description: 'Use at least 8 characters, a number, and a symbol.' });
+      return;
+    }
+    if (password !== confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+
+    setLoading(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          role,
+          user_role: role,
+        },
+      },
+    });
+
+    if (error) {
+      setLoading(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      toast.error('Could not create account', { description: error.message });
+      return;
+    }
+
+    try {
+      if (data.session) setSession(data.session as any);
+      if (data.user?.id && data.session) {
+        await updateProfileForRole(data.user.id);
+        await loadProfile(data.user.id);
+      }
+    } catch (profileError) {
+      const message = profileError instanceof Error ? profileError.message : 'Profile setup failed.';
+      toast.error('Account created', { description: message });
+    } finally {
+      setLoading(false);
+    }
+
+    if (data.session) {
+      router.replace('/(auth)/consent');
+    } else {
+      router.replace({ pathname: '/(auth)/verify-email', params: { email } });
+    }
+  }
+
+  async function handleForgotPassword() {
+    if (!isEmailValid(email)) {
+      toast.error('Enter your email first');
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: 'taptalk://reset-password' });
+    setLoading(false);
+    if (error) toast.error('Reset failed', { description: error.message });
+    else toast.success('Check your email', { description: `Reset link sent to ${email}` });
+  }
+
+  return (
+    <View style={styles.root}>
+      <AuthBackground />
+      <LiquidGlassBackdrop />
+      <SafeAreaView style={styles.safe}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <TouchableOpacity onPress={() => router.replace('/(auth)/welcome')} style={styles.backButton} accessibilityLabel="Back to welcome">
+              <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
+            </TouchableOpacity>
+
+            <View style={styles.brandBlock}>
+              <View style={[styles.brandMark, Shadow.lg]}>
+                <Ionicons name="chatbubbles" size={34} color="#111318" />
+              </View>
+              <Text style={styles.title}>TapTalk</Text>
+              <Text style={styles.subtitle}>AAC, care, and support in one secure app.</Text>
+            </View>
+
+            <View style={styles.segmented}>
+              {(['signin', 'signup'] as Mode[]).map((item) => {
+                const active = mode === item;
+                return (
+                  <TouchableOpacity
+                    key={item}
+                    onPress={() => switchMode(item)}
+                    style={[styles.segment, active && styles.segmentActive]}
+                    disabled={lockedMode}
+                  >
+                    <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{item === 'signin' ? 'Sign In' : 'Create Account'}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>{mode === 'signin' ? `Welcome back as ${selectedRole.label}` : 'Create your account'}</Text>
+              <Text style={styles.cardCopy}>{mode === 'signin' ? 'Choose your role and sign in securely.' : 'Tell us who you are so TapTalk opens the right experience.'}</Text>
+
+              <RolePicker value={role} onChange={setRole} />
+
+              {mode === 'signup' ? (
+                <Field label="Full name" value={fullName} onChangeText={setFullName} placeholder="Jane Smith" />
+              ) : null}
+
+              <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" />
+              <Field
                 label="Password"
                 value={password}
-                onChangeText={(v) => { setPassword(v); if (errors.password) setErrors({ ...errors, password: undefined }); }}
-                error={errors.password}
-                secureTextEntry
-                showToggle
-                toggleOn={showPw}
-                onToggle={() => setShowPw((v) => !v)}
-                autoComplete="current-password"
-                textContentType="password"
-                returnKeyType="done"
-                onSubmitEditing={handleSignIn}
-                isLast
-                colors={colors}
-                isDark={isDark}
-                errorFlash={passwordFlash}
+                onChangeText={setPassword}
+                placeholder="Password"
+                secureTextEntry={!showPassword}
+                rightSlot={
+                  <TouchableOpacity onPress={() => setShowPassword((value) => !value)}>
+                    <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color="rgba(235,235,245,0.70)" />
+                  </TouchableOpacity>
+                }
               />
-            </Animated.View>
 
-            {/* Forgot password (outside card, centered) */}
-            <IOSPressable
-              onPress={handleForgot}
-              style={l.forgotBtn}
-              haptic="select"
-              accessibilityRole="button"
-              accessibilityLabel="Forgot password"
-            >
-              <Text style={[l.forgotLabel, { color: colors.primary }]} maxFontSizeMultiplier={MaxFontScale.compact}>
-                Forgot password?
-              </Text>
-            </IOSPressable>
+              {mode === 'signup' ? (
+                <>
+                  <View style={styles.passwordChecks}>
+                    <CheckRow ok={passwordChecks.length} label="8+ characters" />
+                    <CheckRow ok={passwordChecks.number} label="A number" />
+                    <CheckRow ok={passwordChecks.special} label="A symbol" />
+                  </View>
+                  <Field label="Confirm password" value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Confirm password" secureTextEntry={!showPassword} />
+                </>
+              ) : null}
 
-            {/* Biometric pill button (extracted, prominent) */}
-            {biometricAvail && (
-              <View style={l.bioPillWrap}>
-                {!reduceMotion && (
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[
-                      l.bioPillPulse,
-                      {
-                        borderColor: colors.primary,
-                        transform: [{ scale: biometricPulse }],
-                        opacity: biometricPulseOpacity,
-                      },
-                    ]}
-                  />
-                )}
-                <TouchableOpacity
-                  style={[l.bioPill, { borderColor: colors.primary }]}
-                  onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); triggerBiometric(); }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Sign in with ${biometricLabel}`}
-                  activeOpacity={0.85}
-                >
-                  <Ionicons name={biometricIcon} size={20} color={colors.primary} />
-                  <Text
-                    style={[l.bioPillLabel, { color: colors.primary }]}
-                    maxFontSizeMultiplier={MaxFontScale.compact}
-                  >
-                    Use {biometricLabel}
-                  </Text>
+              {role === 'participant' && mode === 'signup' ? (
+                <>
+                  <Field label="NDIS number" value={participantNdis} onChangeText={setParticipantNdis} placeholder="Optional" />
+                  <Field label="Date of birth" value={dateOfBirth} onChangeText={setDateOfBirth} placeholder="DD/MM/YYYY" />
+                </>
+              ) : null}
+
+              {role === 'guardian' ? (
+                <>
+                  <Field label="Relationship" value={guardianRelationship} onChangeText={setGuardianRelationship} placeholder="Parent, guardian, nominee" />
+                  <Field label="Client name" value={dependentName} onChangeText={setDependentName} placeholder="Person you support" />
+                  <Field label="Client NDIS number" value={dependentNdisNumber} onChangeText={setDependentNdisNumber} placeholder="Optional" />
+                </>
+              ) : null}
+
+              {role === 'support_worker' ? (
+                <>
+                  <Field label="Business ID" value={supportWorkerBusinessId} onChangeText={setSupportWorkerBusinessId} placeholder="Provided by your business" />
+                  {mode === 'signup' ? <Field label="Worker screening number" value={workerScreeningNumber} onChangeText={setWorkerScreeningNumber} placeholder="Optional" /> : null}
+                </>
+              ) : null}
+
+              {role === 'owner' && mode === 'signup' ? (
+                <>
+                  <Field label="Business name" value={businessName} onChangeText={setBusinessName} placeholder="Business trading name" />
+                  <Field label="Business ID" value={businessId} onChangeText={setBusinessId} placeholder="Internal code or provider ID" />
+                  <Field label="ABN" value={abn} onChangeText={setAbn} placeholder="Optional" keyboardType="number-pad" />
+                </>
+              ) : null}
+
+              {role === 'practitioner' ? (
+                <>
+                  {mode === 'signup' ? <PractitionerTypePicker value={practitionerType} onChange={setPractitionerType} /> : null}
+                  <Field label="Practitioner reference" value={practitionerNdis} onChangeText={setPractitionerNdis} placeholder="NDIS or professional reference" />
+                </>
+              ) : null}
+
+              {mode === 'signin' ? (
+                <TouchableOpacity onPress={handleForgotPassword} style={styles.forgotButton}>
+                  <Text style={styles.forgotText}>Forgot password?</Text>
                 </TouchableOpacity>
-              </View>
-            )}
+              ) : null}
+
+              <IOSButton
+                title={loading ? (mode === 'signin' ? 'Signing in' : 'Creating account') : (mode === 'signin' ? 'Sign In' : 'Create Account')}
+                onPress={mode === 'signin' ? handleSignIn : handleSignUp}
+                disabled={loading}
+                icon={loading ? undefined : mode === 'signin' ? 'log-in-outline' : 'person-add-outline'}
+              />
+
+              {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: Spacing.md }} /> : null}
+            </View>
           </ScrollView>
-
-          {/* DOCK */}
-          <Animated.View
-            style={[
-              l.dock,
-              {
-                paddingBottom: insets.bottom + Spacing.sm,
-                borderTopColor: separator,
-                opacity: dockOpacity,
-                transform: [{ translateY: dockY }],
-              },
-            ]}
-          >
-            {useBlur ? (
-              <BlurView
-                intensity={76}
-                tint={isDark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'}
-                style={StyleSheet.absoluteFill}
-              />
-            ) : (
-              <View style={[StyleSheet.absoluteFill, { backgroundColor: dockBg }]} />
-            )}
-
-            <IOSButton
-              title={loading ? 'Signing in…' : 'Sign In'}
-              onPress={handleSignIn}
-              variant="filled"
-              size="lg"
-              fullWidth
-              loading={loading}
-              iconRight={loading ? undefined : 'arrow-forward'}
-              accessibilityLabel="Sign in to TapTalk"
-            />
-
-            {/* Or continue with divider */}
-            <View style={l.orRow}>
-              <View style={[l.orLine, { backgroundColor: separator }]} />
-              <Text
-                style={[l.orText, { color: colors.textMuted }]}
-                maxFontSizeMultiplier={MaxFontScale.compact}
-              >
-                or continue with
-              </Text>
-              <View style={[l.orLine, { backgroundColor: separator }]} />
-            </View>
-
-            {/* Vertical OAuth stack */}
-            <View style={l.oauthStack}>
-              {appleAvailable && (
-                <AppleBtn
-                  loading={oauth === 'apple'}
-                  onPress={handleApple}
-                  isDark={isDark}
-                />
-              )}
-              <GoogleBtn
-                loading={oauth === 'google'}
-                onPress={handleGoogle}
-                colors={colors}
-                isDark={isDark}
-              />
-            </View>
-
-            {/* Register prompt */}
-            <View style={l.signupRow}>
-              <Text
-                style={[l.signupPrompt, { color: colors.textSecondary }]}
-                maxFontSizeMultiplier={MaxFontScale.compact}
-              >
-                New to TapTalk?{' '}
-              </Text>
-              <IOSPressable
-                onPress={goRegister}
-                style={l.signupBtn}
-                haptic="select"
-                accessibilityRole="button"
-                accessibilityLabel="Create a new account"
-              >
-                <Text
-                  style={[l.signupLink, { color: colors.primary }]}
-                  maxFontSizeMultiplier={MaxFontScale.compact}
-                >
-                  Create account
-                </Text>
-              </IOSPressable>
-            </View>
-          </Animated.View>
         </KeyboardAvoidingView>
-
-        {/* Success overlay */}
-        {showSuccess && (
-          <View style={l.successOverlay} pointerEvents="none">
-            <Animated.View
-              style={[
-                l.successCircle,
-                {
-                  backgroundColor: colors.success,
-                  opacity: successOpacity,
-                  transform: [{ scale: successScale }],
-                },
-              ]}
-            />
-            <Animated.View style={[l.successCheck, { opacity: successOpacity }]}>
-              <Ionicons name="checkmark" size={56} color="#fff" />
-            </Animated.View>
-          </View>
-        )}
       </SafeAreaView>
     </View>
   );
 }
 
-// ─── Apple OAuth button (black brand pill) ───────────────────────────────────
-function AppleBtn({ loading, onPress, isDark }: Readonly<{
-  loading: boolean; onPress: () => void; isDark: boolean;
-}>) {
+function CheckRow({ ok, label }: { ok: boolean; label: string }) {
   return (
-    <TouchableOpacity
-      style={[
-        l.oauthBtn,
-        {
-          backgroundColor: isDark ? '#FFFFFF' : '#000000',
-          borderColor: isDark ? '#FFFFFF' : '#000000',
-        },
-        Shadow.sm,
-      ]}
-      onPress={onPress}
-      disabled={loading}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel="Continue with Apple"
-    >
-      <Ionicons name="logo-apple" size={20} color={isDark ? '#000' : '#fff'} />
-      <Text
-        style={[l.oauthLabel, { color: isDark ? '#000' : '#fff' }]}
-        maxFontSizeMultiplier={1.2}
-      >
-        {loading ? 'Signing in…' : 'Continue with Apple'}
-      </Text>
-    </TouchableOpacity>
+    <View style={styles.checkRow}>
+      <Ionicons name={ok ? 'checkmark-circle' : 'ellipse-outline'} size={16} color={ok ? '#30D158' : 'rgba(235,235,245,0.35)'} />
+      <Text style={styles.checkText}>{label}</Text>
+    </View>
   );
 }
 
-// ─── Google OAuth button (white surface with colour G) ───────────────────────
-function GoogleBtn({ loading, onPress, colors, isDark }: Readonly<{
-  loading: boolean; onPress: () => void;
-  colors: ReturnType<typeof useTheme>['colors']; isDark: boolean;
-}>) {
-  return (
-    <TouchableOpacity
-      style={[
-        l.oauthBtn,
-        {
-          backgroundColor: isDark ? '#FFFFFF' : '#FFFFFF',
-          borderColor: isDark ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.16)',
-        },
-        Shadow.sm,
-      ]}
-      onPress={onPress}
-      disabled={loading}
-      activeOpacity={0.85}
-      accessibilityRole="button"
-      accessibilityLabel="Continue with Google"
-    >
-      <View style={l.googleG}>
-        <Text style={l.googleGText} maxFontSizeMultiplier={1}>G</Text>
-      </View>
-      <Text style={[l.oauthLabel, { color: '#1F1F1F' }]} maxFontSizeMultiplier={1.2}>
-        {loading ? 'Signing in…' : 'Continue with Google'}
-      </Text>
-    </TouchableOpacity>
-  );
+export default function LoginScreen() {
+  return <AuthFormScreen />;
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
-const l = StyleSheet.create({
-  root: { flex: 1 },
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#050506' },
   safe: { flex: 1 },
-  kav:  { flex: 1 },
-
-  topBar:    { flexDirection: 'row', paddingHorizontal: Spacing.md, paddingTop: Spacing.xs },
-  backChip:  { flexDirection: 'row', alignItems: 'center', padding: Spacing.xs },
-  backLabel: { fontSize: FontSize.md, fontFamily: Fonts.regular, marginLeft: 2 },
-
-  scrollView: { flex: 1 },
-  scroll: { paddingTop: Spacing.lg, flexGrow: 1 },
-
-  // Hero
-  hero: { alignItems: 'center', paddingHorizontal: Spacing.xl, marginBottom: Spacing.lg },
-  avatar: {
-    width: 52, height: 52, borderRadius: 26,
-    alignItems: 'center', justifyContent: 'center',
-    marginBottom: 6,
-  },
-  avatarLetter: {
-    color: '#fff',
-    fontFamily: Fonts.heavy,
-    fontSize: FontSize.title2,
-    letterSpacing: -0.5,
-  },
-  connectorLine: {
-    width: 1.5,
-    height: 14,
-    marginBottom: 6,
-  },
-  heroIcon: {
-    width: 72, height: 72, borderRadius: 22,
-    alignItems: 'center', justifyContent: 'center',
-    marginBottom: Spacing.md,
-  },
-  biometricBadge: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  greeting: {
-    fontSize: FontSize.display, fontFamily: Fonts.heavy,
-    letterSpacing: -0.8, textAlign: 'center',
-    marginBottom: Spacing.xs, lineHeight: 38,
-  },
-  sub: { fontSize: FontSize.callout, fontFamily: Fonts.regular, textAlign: 'center', lineHeight: 22 },
-
-  // Form
-  form: {
-    marginHorizontal: Spacing.md,
-    marginBottom: Spacing.sm,
-    borderRadius: Radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-    ...Shadow.md,
-  },
-  formHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.xs + 2,
-  },
-  formHeaderText: {
-    fontSize: FontSize.caption1,
-    fontFamily: Fonts.semibold,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-
-  // Forgot
-  forgotBtn: {
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-    minHeight: MIN_TOUCH_TARGET - 8,
-    justifyContent: 'center',
-    marginTop: Spacing.xs,
-  },
-  forgotLabel: { fontSize: FontSize.callout, fontFamily: Fonts.semibold },
-
-  // Biometric pill
-  bioPillWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing.md,
-    marginBottom: Spacing.sm,
-  },
-  bioPillPulse: {
-    position: 'absolute',
-    width: '60%',
-    height: 54,
-    borderRadius: 27,
-    borderWidth: 2,
-  },
-  bioPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: 12,
-    borderWidth: 2,
-    borderRadius: Radius.full,
-    minHeight: 50,
-  },
-  bioPillLabel: { fontSize: FontSize.callout, fontFamily: Fonts.semibold },
-
-  // Dock
-  dock: {
-    paddingHorizontal: Spacing.lg, paddingTop: Spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth, overflow: 'hidden',
-  },
-
-  orRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    marginTop: Spacing.md,
-    marginBottom: Spacing.sm,
-  },
-  orLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  orText: { fontSize: FontSize.caption1, fontFamily: Fonts.regular },
-
-  oauthStack: {
-    gap: 10,
-  },
-  oauthBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingVertical: 13,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    minHeight: 50,
-  },
-  oauthLabel: { fontSize: FontSize.callout, fontFamily: Fonts.semibold },
-
-  googleG: {
-    width: 20, height: 20, borderRadius: 4,
-    backgroundColor: '#4285F4',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  googleGText: {
-    color: '#fff',
-    fontFamily: Fonts.heavy,
-    fontSize: 13,
-    lineHeight: 16,
-  },
-
-  signupRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing.sm + 2,
-  },
-  signupPrompt: { fontSize: FontSize.subheadline, fontFamily: Fonts.regular },
-  signupBtn: { paddingHorizontal: 4, paddingVertical: 4 },
-  signupLink: { fontSize: FontSize.subheadline, fontFamily: Fonts.semibold },
-
-  // Success overlay
-  successOverlay: {
-    position: 'absolute',
-    top: 0, left: 0, right: 0, bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 999,
-  },
-  successCircle: {
-    position: 'absolute',
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-  },
-  successCheck: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  scroll: { flexGrow: 1, padding: Spacing.lg, paddingBottom: 48 },
+  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
+  brandBlock: { alignItems: 'center', paddingTop: 8, paddingBottom: Spacing.lg },
+  brandMark: { width: 74, height: 74, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  title: { marginTop: Spacing.md, fontSize: 34, fontFamily: Fonts.bold, color: '#FFFFFF', letterSpacing: -0.8 },
+  subtitle: { marginTop: 6, maxWidth: 270, textAlign: 'center', color: 'rgba(235,235,245,0.62)', fontFamily: Fonts.regular, fontSize: FontSize.sm, lineHeight: 20 },
+  segmented: { flexDirection: 'row', backgroundColor: 'rgba(20,20,25,0.64)', borderRadius: 16, padding: 4, marginBottom: Spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  segment: { flex: 1, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  segmentActive: { backgroundColor: '#FFFFFF' },
+  segmentText: { color: 'rgba(235,235,245,0.62)', fontFamily: Fonts.semibold, fontSize: FontSize.sm },
+  segmentTextActive: { color: '#111318' },
+  card: { borderRadius: 26, padding: Spacing.lg, backgroundColor: 'rgba(10,10,15,0.84)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  cardTitle: { color: '#FFFFFF', fontFamily: Fonts.bold, fontSize: FontSize.xl, letterSpacing: -0.4 },
+  cardCopy: { color: 'rgba(235,235,245,0.60)', fontFamily: Fonts.regular, fontSize: FontSize.sm, lineHeight: 20, marginTop: 4, marginBottom: Spacing.lg },
+  fieldLabel: { fontSize: 13, fontFamily: Fonts.semibold, marginBottom: 6 },
+  fieldShell: { minHeight: 50, borderRadius: 14, borderWidth: 1, flexDirection: 'row', alignItems: 'center' },
+  fieldInput: { flex: 1, height: 50, paddingHorizontal: 14, color: '#FFFFFF', fontSize: 17, fontFamily: Fonts.regular },
+  rightSlot: { paddingRight: 12 },
+  roleGrid: { gap: 8 },
+  roleCard: { minHeight: 58, borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  roleLabel: { color: '#FFFFFF', fontFamily: Fonts.semibold, fontSize: FontSize.sm },
+  roleDesc: { color: 'rgba(235,235,245,0.54)', fontFamily: Fonts.regular, fontSize: 12, marginTop: 2 },
+  selectedRoleCopy: { color: 'rgba(235,235,245,0.44)', fontFamily: Fonts.medium, fontSize: 12, marginTop: 8 },
+  passwordChecks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: -4, marginBottom: Spacing.md },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  checkText: { color: 'rgba(235,235,245,0.58)', fontFamily: Fonts.medium, fontSize: 12 },
+  forgotButton: { alignSelf: 'flex-end', paddingVertical: Spacing.sm },
+  forgotText: { color: '#FFFFFF', fontFamily: Fonts.semibold, fontSize: FontSize.sm },
+  pillWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: Spacing.md },
+  pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  pillText: { fontFamily: Fonts.semibold, fontSize: 12 },
+  orb: { position: 'absolute', borderRadius: 999, opacity: 0.32 },
+  orbOne: { width: 220, height: 220, backgroundColor: '#FFFFFF', top: 82, left: -82 },
+  orbTwo: { width: 190, height: 190, backgroundColor: '#30D158', top: 220, right: -70 },
+  orbThree: { width: 180, height: 180, backgroundColor: '#7C3AED', bottom: 90, left: 28 },
 });

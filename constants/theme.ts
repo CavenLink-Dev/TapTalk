@@ -728,6 +728,13 @@ const shadow = <T extends Record<string, unknown>>(native: T, boxShadow: string)
 );
 
 export const Shadow = {
+  xs: shadow({
+    shadowColor: '#007AFF',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 2,
+    elevation: 1,
+  }, '0 1px 2px rgba(0,122,255,0.06)'),
   sm: shadow({
     shadowColor: '#007AFF',
     shadowOffset: { width: 0, height: 1 },
@@ -771,6 +778,13 @@ export const Shadow = {
 export function makeShadow(scheme: 'light' | 'dark' = 'light') {
   if (scheme === 'light') return Shadow;
   return {
+    xs: shadow({
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.35,
+      shadowRadius: 2,
+      elevation: 1,
+    }, '0 1px 2px rgba(0,0,0,0.35)'),
     sm: shadow({
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 1 },
@@ -819,4 +833,5 @@ export const Fonts = {
   bold:       'SFProRounded-Bold',
   heavy:      'SFProRounded-Heavy',
   black:      'SFProRounded-Black',
+  mono:       'SFProRounded-Regular',
 } as const;

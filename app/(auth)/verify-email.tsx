@@ -134,7 +134,7 @@ export default function VerifyEmailScreen() {
 
   const handleChangeEmail = (): void => {
     Haptics.selectionAsync();
-    router.replace('/(auth)/register');
+    router.replace('/(auth)/login?mode=signup');
   };
 
   // Surfaces.

@@ -62,25 +62,6 @@ export default function BusinessLayout() {
   const surface = useAppStore((s) => s.surface);
   const insets = useSafeAreaInsets();
 
-  // #region agent log
-  fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Debug-Session-Id": "aafa42",
-    },
-    body: JSON.stringify({
-      sessionId: "aafa42",
-      runId: "merge-audit-1",
-      hypothesisId: "H4",
-      location: "app/(business)/_layout.tsx:33",
-      message: "Business layout guard state",
-      data: { hasSession: !!session, surface },
-      timestamp: Date.now(),
-    }),
-  }).catch(() => {});
-  // #endregion
-
   if (!session) return <Redirect href="/(auth)/welcome" />;
   if (surface === "aac") return <Redirect href="/(aac)/" />;
   if (surface === "worker") return <Redirect href="/(worker)/" />;

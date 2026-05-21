@@ -7,6 +7,7 @@ const ALLOW_AFTER_ONBOARD = [
   'reset-password',
   'verify-email',
   'account-type',
+  'welcome-aboard',
 ];
 
 export default function AuthLayout() {

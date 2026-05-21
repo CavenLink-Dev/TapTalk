@@ -4,7 +4,7 @@
 
 | Source path | TapTalk path | Status | Notes |
 | --- | --- | --- | --- |
-| `C:\Users\louie\ndis_app_link\src\pages\` | `C:\Users\louie\TapTalk\web\src\pages\` | copied | 52 files vs 52 files with matching filenames (including `VocaLogin.jsx`, `VocaShiftNotes.jsx`) |
+| `C:\Users\louie\ndis_app_link\src\pages\` | Native TapTalk care/auth routes | reference only | The exported web source remains outside the runtime path; native routes own the final app behavior |
 | `C:\Users\louie\ndis_app\app\(app)\` | `C:\Users\louie\TapTalk\app\(aac)\` | copied + wired | 51 source screens present in `(aac)` with one TapTalk-only route (`care.tsx`) for practitioner handoff |
 | `C:\Users\louie\ndis_app\lib\` | `C:\Users\louie\TapTalk\lib\` | copied | 45 files vs 45 files with matching filenames |
 | `C:\Users\louie\ndis_app\store\` | `C:\Users\louie\TapTalk\store\` | copied | `appStore.ts` present in both projects |
@@ -14,7 +14,7 @@
 ## Runtime integration rule
 
 - TapTalk is the only runtime app for Expo Go.
-- `TapTalk/web` remains a parity reference for exported prototype behavior and copy.
+- `C:\Users\louie\ndis_app_link\src` remains the visual/source reference for exported auth and care screens.
 - No WebView dependency for care role runtime; use native stacks in `app/(worker)`, `app/(business)`, and `app/(practitioner)`.
 
 ## Current integration focus

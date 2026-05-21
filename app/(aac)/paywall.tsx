@@ -149,7 +149,7 @@ export default function PaywallScreen() {
   const priceFor = (id: string): string => {
     const pkg = findPackage(id);
     if (!pkg) return "...";
-    return pkg.product.priceString;
+    return pkg.product.priceString ?? "...";
   };
 
   // ── Purchase handler ───────────────────────────────────────────────────────

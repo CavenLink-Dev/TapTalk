@@ -18,6 +18,7 @@ import {
 } from '@/lib/elevenlabs';
 import { normalizePreviewSpeakText, normalizeSpeakText } from '@/lib/speakNormalize';
 import { ensureProfileExists } from '@/lib/profiles';
+import { checkIsPremium } from '@/lib/revenuecat';
 import { supabase } from '@/lib/supabase';
 import { Board, Cell, Profile } from '@/types/database';
 import { type CellSortMode } from '@/lib/services/cell-sorting';
@@ -140,6 +141,8 @@ interface TTSState {
 }
 
 interface SettingsState {
+  isPremium: boolean;
+  refreshPremium: () => Promise<boolean>;
   symbolPickerResult: string | null;
   setSymbolPickerResult: (id: string | null) => void;
   symbolPickerMultiResult: string[] | null;
@@ -354,8 +357,8 @@ export const useAppStore = create<AppStore>()(
           if (!mp3Bytes) {
             Speech.speak(normalized, {
               language: 'en-AU', rate: effectiveRate, pitch: profile?.speech_pitch ?? 1.0,
-              onDone: () => set({ isSpeaking: false }),
-              onError: () => set({ isSpeaking: false }),
+              onDone: () => { set({ isSpeaking: false }); },
+              onError: () => { set({ isSpeaking: false }); },
             });
             return;
           }
@@ -382,8 +385,8 @@ export const useAppStore = create<AppStore>()(
           Speech.speak(normalized, {
             language: 'en-AU', rate: effectiveRate, pitch: profile?.speech_pitch ?? 1.0,
             voice: preferredVoice ?? undefined,
-            onDone: () => set({ isSpeaking: false }),
-            onError: () => set({ isSpeaking: false }),
+            onDone: () => { set({ isSpeaking: false }); },
+            onError: () => { set({ isSpeaking: false }); },
           });
         }
       },
@@ -423,6 +426,17 @@ export const useAppStore = create<AppStore>()(
       },
 
       // ── Settings ───────────────────────────────────────────────────────────
+      isPremium: false,
+      refreshPremium: async () => {
+        try {
+          const { isPremium } = await checkIsPremium();
+          set({ isPremium });
+          return isPremium;
+        } catch {
+          set({ isPremium: false });
+          return false;
+        }
+      },
       caregiverLocked: false,
       selectOnReleaseEnabled: false,
       gridColumns: 5,

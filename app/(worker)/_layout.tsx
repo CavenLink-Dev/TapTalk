@@ -62,25 +62,6 @@ export default function WorkerLayout() {
   const surface = useAppStore((s) => s.surface);
   const insets = useSafeAreaInsets();
 
-  // #region agent log
-  fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Debug-Session-Id": "aafa42",
-    },
-    body: JSON.stringify({
-      sessionId: "aafa42",
-      runId: "merge-audit-1",
-      hypothesisId: "H4",
-      location: "app/(worker)/_layout.tsx:42",
-      message: "Worker layout guard state",
-      data: { hasSession: !!session, surface },
-      timestamp: Date.now(),
-    }),
-  }).catch(() => {});
-  // #endregion
-
   if (!session) return <Redirect href="/(auth)/welcome" />;
   if (surface === "aac") return <Redirect href="/(aac)/" />;
   if (surface === "business") return <Redirect href="/(business)/" />;
@@ -99,9 +80,13 @@ export default function WorkerLayout() {
       <Tabs.Screen name="shift-detail" options={{ href: null }} />
       <Tabs.Screen name="shift-notes" options={{ href: null }} />
       <Tabs.Screen name="participant-detail" options={{ href: null }} />
+      <Tabs.Screen name="participant-docs" options={{ href: null }} />
+      <Tabs.Screen name="documentations" options={{ href: null }} />
       <Tabs.Screen name="incidents" options={{ href: null }} />
       <Tabs.Screen name="goals" options={{ href: null }} />
       <Tabs.Screen name="communications" options={{ href: null }} />
+      <Tabs.Screen name="reports" options={{ href: null }} />
+      <Tabs.Screen name="settings" options={{ href: null }} />
     </Tabs>
   );
 }

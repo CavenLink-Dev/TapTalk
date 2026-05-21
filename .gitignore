@@ -42,7 +42,7 @@ yarn-error.*
 /ios
 /android
 
-# Accidental RN CLI scaffolds (VocaLink uses Expo at repo root)
+# Accidental RN CLI scaffolds (TapTalk uses Expo at repo root)
 /CommuLink/
 supabase/.temp/
 
@@ -56,51 +56,10 @@ supabase/.temp/
 # CLIO (managed automatically)
 .clio/*
 !.clio/instructions.md
--e
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
 
 # Cursor local runtime state (keep out of git noise)
 .cursor/hooks/state/*.json
--e
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
--e
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
--e
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
--e
-# Environment and credential files
-.env
-.env.*
-*.env
-credentials.json
-*.pem
-*.key
-.credentials
+
+# Exported design references only; never compile or ship in Expo runtime
+web/
+use_these_*/

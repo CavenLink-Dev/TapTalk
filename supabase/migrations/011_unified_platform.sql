@@ -4,7 +4,7 @@
 -- Fixes:
 --   1. Extend profiles with role/web-app columns
 --   2. Create audit_logs table
---   3. Create shifts, workers, business_clients (migrate from exported prototype)
+--   3. Create shifts, workers, business_clients (migrate from web export)
 --   4. Create participant_references, practitioner_submissions
 --   5. Create participant_worker_links (cross-role RLS bridge)
 --   6. Create goals alias view → ndis_goals
@@ -101,7 +101,7 @@ create policy "audit_logs_insert_own" on public.audit_logs
   for insert with check (carer_id = auth.uid() or participant_id = auth.uid());
 
 -- ─────────────────────────────────────────────────────────────
--- 3. SHIFTS (replaces exported prototype Shift entity)
+-- 3. SHIFTS (replaces web export Shift entity)
 -- ─────────────────────────────────────────────────────────────
 
 create table if not exists public.shifts (
@@ -166,7 +166,7 @@ create policy "shifts_participant_read" on public.shifts
   for select using (participant_id = auth.uid());
 
 -- ─────────────────────────────────────────────────────────────
--- 4. WORKERS (replaces exported prototype Worker entity)
+-- 4. WORKERS (replaces web export Worker entity)
 -- ─────────────────────────────────────────────────────────────
 
 create table if not exists public.workers (
@@ -227,7 +227,7 @@ create policy "workers_self_read" on public.workers
   for select using (profile_id = auth.uid());
 
 -- ─────────────────────────────────────────────────────────────
--- 5. BUSINESS CLIENTS (replaces exported prototype BusinessClient entity)
+-- 5. BUSINESS CLIENTS (replaces web export BusinessClient entity)
 -- ─────────────────────────────────────────────────────────────
 
 create table if not exists public.business_clients (
@@ -291,7 +291,7 @@ create policy "business_clients_worker_read" on public.business_clients
   );
 
 -- ─────────────────────────────────────────────────────────────
--- 6. PARTICIPANT REFERENCES (replaces exported prototype ParticipantReference)
+-- 6. PARTICIPANT REFERENCES (replaces web export ParticipantReference)
 -- ─────────────────────────────────────────────────────────────
 
 create table if not exists public.participant_references (
@@ -327,7 +327,7 @@ create policy "participant_refs_practitioner_read" on public.participant_referen
   for select using (claimed_by_practitioner_id = auth.uid() or participant_id = auth.uid());
 
 -- ─────────────────────────────────────────────────────────────
--- 7. PRACTITIONER SUBMISSIONS (replaces exported prototype PractitionerSubmission)
+-- 7. PRACTITIONER SUBMISSIONS (replaces web export PractitionerSubmission)
 -- ─────────────────────────────────────────────────────────────
 
 create table if not exists public.practitioner_submissions (

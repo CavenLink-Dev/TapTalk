@@ -361,7 +361,7 @@ export default function ConsentScreen() {
       }).eq('id', session.user.id);
       if (profileError) throw profileError;
       toast.success('Saved', { description: 'Your privacy choices are recorded.' });
-      router.replace('/');
+      router.replace('/(auth)/welcome-aboard');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not save. Please try again.';
       toast.error('Could not save', { description: message });

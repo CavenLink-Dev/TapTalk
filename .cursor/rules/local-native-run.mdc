@@ -1,5 +1,5 @@
 ---
-description: Prefer local native builds over Expo Go for running VocaLink
+description: Prefer local native builds over Expo Go for running TapTalk
 alwaysApply: true
 ---
 

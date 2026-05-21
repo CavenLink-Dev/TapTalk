@@ -16,6 +16,7 @@ export default function PractitionerLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="submissions" />
+      <Stack.Screen name="aap" />
       <Stack.Screen name="participant-detail" />
     </Stack>
   );

@@ -1,0 +1,169 @@
+/**
+ * TapTalk onboarding completion screen.
+ * Styled to match the exported auth flow while keeping native routing.
+ */
+import AuthBackground from '@/components/AuthBackground';
+import IOSButton from '@/components/IOSButton';
+import { Fonts, FontSize, Radius, Shadow, Spacing } from '@/constants/theme';
+import { useTheme } from '@/lib/theme';
+import { useAppStore } from '@/store/appStore';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const ROLE_LABELS: Record<string, string> = {
+  participant: 'AAC home',
+  guardian: 'AAC home',
+  support_worker: 'worker dashboard',
+  owner: 'business dashboard',
+  practitioner: 'practitioner dashboard',
+};
+
+export default function WelcomeAboardScreen() {
+  const { colors, scheme } = useTheme();
+  const role = useAppStore((s) => s.role);
+  const surface = useAppStore((s) => s.surface);
+  const isDark = scheme === 'dark';
+  const destination = ROLE_LABELS[role] ?? (surface ? `${surface} dashboard` : 'TapTalk');
+
+  const continueToApp = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    router.replace('/');
+  };
+
+  return (
+    <View style={styles.root}>
+      <AuthBackground variant="mesh" />
+      <View style={styles.blackVeil} />
+
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.content}>
+          <View style={[styles.iconWrap, Shadow.lg]}>
+            <Ionicons name="checkmark" size={44} color="#111318" />
+          </View>
+
+          <Text style={styles.title} accessibilityRole="header">
+            Welcome aboard
+          </Text>
+          <Text style={styles.subtitle}>
+            TapTalk is ready. We will open your {destination} based on the role
+            selected during setup.
+          </Text>
+
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.82)',
+                borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(60,60,67,0.18)',
+              },
+            ]}
+          >
+            <InfoRow icon="shield-checkmark-outline" label="Consent saved" />
+            <InfoRow icon="person-circle-outline" label="Role-based home selected" />
+            <InfoRow icon="lock-closed-outline" label="Privacy controls enabled" />
+          </View>
+        </View>
+
+        <View style={styles.dock}>
+          <IOSButton
+            title="Continue to TapTalk"
+            onPress={continueToApp}
+            variant="filled"
+            size="lg"
+            fullWidth
+            iconRight="arrow-forward"
+          />
+          <Text style={[styles.legal, { color: colors.textMuted }]}>
+            You can update profile, consent, and privacy settings later.
+          </Text>
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+function InfoRow({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
+  return (
+    <View style={styles.infoRow}>
+      <Ionicons name={icon} size={20} color="#30D158" />
+      <Text style={styles.infoText}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#000000' },
+  blackVeil: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.64)',
+  },
+  safe: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.xxl,
+    paddingBottom: Spacing.lg,
+  },
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.md,
+  },
+  iconWrap: {
+    width: 86,
+    height: 86,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.sm,
+  },
+  title: {
+    color: '#FFFFFF',
+    fontFamily: Fonts.heavy,
+    fontSize: 42,
+    letterSpacing: -1.2,
+    textAlign: 'center',
+  },
+  subtitle: {
+    color: 'rgba(235,235,245,0.68)',
+    fontFamily: Fonts.regular,
+    fontSize: FontSize.md,
+    lineHeight: 22,
+    textAlign: 'center',
+    maxWidth: 330,
+  },
+  card: {
+    width: '100%',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    minHeight: 34,
+  },
+  infoText: {
+    color: '#FFFFFF',
+    fontFamily: Fonts.semibold,
+    fontSize: FontSize.md,
+  },
+  dock: {
+    gap: Spacing.sm,
+  },
+  legal: {
+    textAlign: 'center',
+    fontFamily: Fonts.regular,
+    fontSize: FontSize.xs,
+    lineHeight: 17,
+  },
+});
