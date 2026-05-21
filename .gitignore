@@ -56,7 +56,7 @@ supabase/.temp/
 # CLIO (managed automatically)
 .clio/*
 !.clio/instructions.md
--e 
+-e
 # Environment and credential files
 .env
 .env.*
@@ -65,7 +65,10 @@ credentials.json
 *.pem
 *.key
 .credentials
--e 
+
+# Cursor local runtime state (keep out of git noise)
+.cursor/hooks/state/*.json
+-e
 # Environment and credential files
 .env
 .env.*
@@ -74,7 +77,7 @@ credentials.json
 *.pem
 *.key
 .credentials
--e 
+-e
 # Environment and credential files
 .env
 .env.*
@@ -83,7 +86,7 @@ credentials.json
 *.pem
 *.key
 .credentials
--e 
+-e
 # Environment and credential files
 .env
 .env.*
@@ -92,7 +95,7 @@ credentials.json
 *.pem
 *.key
 .credentials
--e 
+-e
 # Environment and credential files
 .env
 .env.*
