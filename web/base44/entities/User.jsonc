@@ -1,0 +1,105 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "The role of the user in the app",
+      "enum": [
+        "admin",
+        "user"
+      ]
+    },
+    "user_role": {
+      "type": "string",
+      "description": "The functional role chosen at signup",
+      "enum": [
+        "participant",
+        "guardian",
+        "support_worker",
+        "owner"
+      ]
+    },
+    "abn": {
+      "type": "string",
+      "description": "Australian Business Number (Business Owners only)"
+    },
+    "acn": {
+      "type": "string",
+      "description": "Australian Company Number (if registered as Pty Ltd)"
+    },
+    "business_name": {
+      "type": "string",
+      "description": "Trading / business name (Business Owners only)"
+    },
+    "legal_entity_name": {
+      "type": "string",
+      "description": "Legal entity name as registered with ASIC (Business Owners only)"
+    },
+    "business_entity_type": {
+      "type": "string",
+      "description": "Business structure (sole_trader, partnership, company, trust)"
+    },
+    "ndis_provider_number": {
+      "type": "string",
+      "description": "NDIS registered provider number (Business Owners only)"
+    },
+    "ndis_registered": {
+      "type": "boolean",
+      "description": "Whether the business is a registered NDIS provider"
+    },
+    "business_address": {
+      "type": "string",
+      "description": "Registered business address (Business Owners only)"
+    },
+    "business_phone": {
+      "type": "string",
+      "description": "Business contact phone (Business Owners only)"
+    },
+    "business_id": {
+      "type": "string",
+      "description": "Internal Business ID used to link Support Workers to a Business Owner"
+    },
+    "ndis_number": {
+      "type": "string",
+      "description": "NDIS participant number (Participants only)"
+    },
+    "date_of_birth": {
+      "type": "string",
+      "format": "date",
+      "description": "Participant date of birth"
+    },
+    "guardian_relationship": {
+      "type": "string",
+      "description": "Relationship to the person they care for (Guardians only)"
+    },
+    "dependent_name": {
+      "type": "string",
+      "description": "Name of the person being cared for (Guardians only)"
+    },
+    "dependent_ndis_number": {
+      "type": "string",
+      "description": "NDIS number of the dependent (Guardians only, required to link)"
+    },
+    "guardian_dob": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of birth of the participant the guardian supports"
+    },
+    "guardian_authority_confirmed": {
+      "type": "boolean",
+      "description": "Guardian has confirmed legal authority to act on behalf of the participant"
+    },
+    "support_worker_business_id": {
+      "type": "string",
+      "description": "Business ID of the employing Business Owner (Support Workers only)"
+    },
+    "worker_screening_number": {
+      "type": "string",
+      "description": "NDIS Worker Screening Check number (Support Workers only)"
+    }
+  },
+  "required": [
+    "role"
+  ]
+}

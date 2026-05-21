@@ -1,0 +1,591 @@
+import SymbolImage from '@/components/SymbolImage';
+import SpeechRateButton from '@/components/SpeechRateButton';
+import { Fonts, FontSize, MIN_TOUCH_TARGET, Radius, Shadow, Spacing, MaxFontScale } from '@/constants/theme';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { supabase } from '@/lib/supabase';
+import { useTheme } from '@/lib/theme';
+import { useAppStore } from '@/store/appStore';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Animated,
+  Keyboard,
+  KeyboardAvoidingView, Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput, TouchableOpacity,
+  TouchableWithoutFeedback,
+  View
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const WORD_SUGGESTIONS: Record<string, string[]> = {
+  I: ['want', 'need', 'feel', 'would', 'am', 'like', 'do'],
+  want: ['to', 'some', 'more', 'help', 'this'],
+  need: ['help', 'water', 'food', 'rest', 'support', 'my'],
+  please: ['help', 'wait', 'stop', 'come', 'call'],
+  feel: ['sick', 'tired', 'happy', 'sad', 'anxious', 'calm'],
+  thank: ['you'],
+  can: ['you', 'we', 'I'],
+};
+
+type IoniconName = keyof typeof Ionicons.glyphMap;
+
+const QUICK_PHRASES: { text: string; icon: IoniconName }[] = [
+  { text: 'I need help', icon: 'hand-right' },
+  { text: 'Please wait', icon: 'time' },
+  { text: 'Yes please', icon: 'checkmark-circle' },
+  { text: 'No thank you', icon: 'close-circle' },
+  { text: 'I feel sick', icon: 'thermometer' },
+  { text: 'Call my carer', icon: 'call' },
+  { text: 'I need a break', icon: 'pause-circle' },
+  { text: 'I am in pain', icon: 'medkit' },
+];
+
+// ─── ActionPill - shared premium pill button (Clear / Speak / Stop) ────────────
+
+function ActionPill({
+  label,
+  iconName,
+  variant,
+  disabled,
+  onPress,
+  skipAnim,
+  colors,
+  glowOpacity,
+  glowScale,
+  showGlow,
+}: {
+  label: string;
+  iconName: keyof typeof Ionicons.glyphMap;
+  variant: 'clear' | 'speak' | 'stop';
+  disabled?: boolean;
+  onPress: () => void;
+  skipAnim: boolean;
+  colors: ReturnType<typeof useTheme>['colors'];
+  glowOpacity?: Animated.AnimatedInterpolation<number>;
+  glowScale?: Animated.AnimatedInterpolation<number>;
+  showGlow?: boolean;
+}) {
+  const pressAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+
+  const handleIn = () => {
+    if (disabled) return;
+    if (skipAnim) { pressAnim.setValue(1); scaleAnim.setValue(0.96); return; }
+    Animated.parallel([
+      Animated.timing(pressAnim, { toValue: 1, duration: 90, useNativeDriver: false }),
+      Animated.spring(scaleAnim, { toValue: 0.96, useNativeDriver: true, damping: 14, stiffness: 320 }),
+    ]).start();
+  };
+  const handleOut = () => {
+    if (skipAnim) { pressAnim.setValue(0); scaleAnim.setValue(1); return; }
+    Animated.parallel([
+      Animated.timing(pressAnim, { toValue: 0, duration: 220, useNativeDriver: false }),
+      Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, damping: 14, stiffness: 320 }),
+    ]).start();
+  };
+
+  // Visual config by variant
+  const RED = '#FF3B30';
+  const ACTION = colors.primary;       // main CTA = primary brand colour
+  const ACTION_DARK = colors.primaryDark;
+
+  let bg: Animated.AnimatedInterpolation<string> | string;
+  let borderColor: string;
+  let restColor: string;
+  let pressedColor: string;
+  let useShadow = true;
+
+  if (variant === 'clear') {
+    const restBg = 'rgba(255,59,48,0.14)';
+    bg = pressAnim.interpolate({ inputRange: [0, 1], outputRange: [restBg, RED] });
+    borderColor = disabled ? colors.border : RED;
+    restColor = disabled ? colors.textMuted : RED;
+    pressedColor = '#ffffff';
+    useShadow = false;
+  } else if (variant === 'speak') {
+    bg = pressAnim.interpolate({ inputRange: [0, 1], outputRange: [ACTION, ACTION_DARK] });
+    borderColor = 'transparent';
+    restColor = '#ffffff';
+    pressedColor = '#ffffff';
+  } else {
+    bg = pressAnim.interpolate({ inputRange: [0, 1], outputRange: [RED, '#D32A22'] });
+    borderColor = 'transparent';
+    restColor = '#ffffff';
+    pressedColor = '#ffffff';
+  }
+
+  const contentColor = pressAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [restColor, pressedColor],
+  });
+
+  return (
+    <Animated.View style={[styles.pillWrap, { transform: [{ scale: scaleAnim }] }]}>
+      {showGlow && glowOpacity && glowScale && (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: -10, bottom: -10, left: -10, right: -10,
+            borderRadius: 999,
+            backgroundColor: RED,
+            opacity: glowOpacity,
+            transform: [{ scale: glowScale }],
+          }}
+        />
+      )}
+      <Animated.View
+        style={[
+          styles.pill,
+          useShadow && Shadow.md,
+          { backgroundColor: bg, borderColor },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={onPress}
+          onPressIn={handleIn}
+          onPressOut={handleOut}
+          disabled={disabled}
+          activeOpacity={1}
+          style={styles.pillInner}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+        >
+          <View style={styles.pillContent}>
+            <Ionicons name={iconName} size={20} color={restColor} />
+            <Animated.Text style={[styles.pillText, { color: contentColor }]}>
+              {label}
+            </Animated.Text>
+          </View>
+        </TouchableOpacity>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+export default function KeyboardScreen() {
+  const [text, setText] = useState('');
+  const [history, setHistory] = useState<string[]>([]);
+  const [scanMode, setScanMode] = useState(false);
+  // #12 Personal phrase history from communication_logs
+  const [personalPhrases, setPersonalPhrases] = useState<string[]>([]);
+  const inputRef = useRef<TextInput>(null);
+  const speakScale = useRef(new Animated.Value(1)).current;
+  const speakGlow = useRef(new Animated.Value(0)).current;
+  const glowAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+
+  const speak = useAppStore((s) => s.speak);
+  const isSpeaking = useAppStore((s) => s.isSpeaking);
+  const stop = useAppStore((s) => s.stop);
+  const append = useAppStore((s) => s.append);
+  const session = useAppStore((s) => s.session);
+  const logEnabled = useAppStore((s) => s.communicationLoggingEnabled);
+  const userReduceMotion = useAppStore((s) => s.reduceMotionEnabled);
+  const osReduceMotion = useReduceMotion();
+  const skipAnim = osReduceMotion || userReduceMotion;
+  const { colors } = useTheme();
+
+  // #12 Load personal phrases from the last 30 days of communication history
+  const loadPersonalPhrases = useCallback(async () => {
+    if (!session?.user.id || !logEnabled) return;
+    try {
+      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const { data } = await supabase
+        .from('communication_logs')
+        .select('utterance')
+        .eq('user_id', session.user.id)
+        .gte('timestamp', since)
+        .order('timestamp', { ascending: false })
+        .limit(300);
+      if (!data) return;
+      // Count multi-word phrase frequencies (single words handled by WORD_SUGGESTIONS)
+      const freq: Record<string, number> = {};
+      for (const { utterance } of data) {
+        const trimmed = utterance.trim();
+        if (trimmed.split(/\s+/).length >= 2) {
+          freq[trimmed] = (freq[trimmed] ?? 0) + 1;
+        }
+      }
+      const top = Object.entries(freq)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12)
+        .map(([phrase]) => phrase);
+      setPersonalPhrases(top);
+    } catch { /* non-fatal */ }
+  }, [session?.user.id, logEnabled]);
+
+  useEffect(() => { loadPersonalPhrases(); }, [loadPersonalPhrases]);
+
+  // Pulsing glow ring while speaking - kid-friendly cue, mirrors home screen.
+  useEffect(() => {
+    if (skipAnim || !isSpeaking) {
+      glowAnimRef.current?.stop();
+      speakGlow.setValue(0);
+      return;
+    }
+    glowAnimRef.current = Animated.loop(
+      Animated.sequence([
+        Animated.timing(speakGlow, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(speakGlow, { toValue: 0, duration: 700, useNativeDriver: true }),
+      ])
+    );
+    glowAnimRef.current.start();
+    return () => { glowAnimRef.current?.stop(); speakGlow.setValue(0); };
+  }, [isSpeaking, skipAnim]);
+  const speakGlowOpacity = speakGlow.interpolate({ inputRange: [0, 1], outputRange: [0.0, 0.35] });
+  const speakGlowScale = speakGlow.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.06] });
+
+  const themed = useMemo(() => StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    largeTitle: { color: colors.text },
+    inputCard: { backgroundColor: colors.surface },
+    textInput: { color: colors.text },
+    suggestChip: { backgroundColor: colors.primaryLight },
+    suggestText: { color: colors.primary },
+    clearBtnText: { color: '#FF3B30' },
+    clearBtnTextDisabled: { color: colors.textMuted },
+    speakBtn: { backgroundColor: colors.secondary },
+    speakBtnStop: { backgroundColor: colors.danger },
+    speakBtnText: { color: colors.white },
+    sectionHeader: { color: colors.textSecondary },
+    phraseBtn: { backgroundColor: colors.surface },
+    phraseText: { color: colors.text },
+    scanRow: { backgroundColor: colors.surface },
+    scanLabel: { color: colors.text },
+    historyChip: { backgroundColor: colors.surface },
+    historyText: { color: colors.textSecondary },
+  }), [colors]);
+
+  const lastWord = text.trim().split(' ').at(-1) ?? '';
+  const suggestions = WORD_SUGGESTIONS[lastWord] ?? [];
+
+  const handleSpeak = async () => {
+    if (!text.trim()) return;
+    if (!skipAnim) {
+      Animated.sequence([
+        Animated.spring(speakScale, { toValue: 0.93, useNativeDriver: true, damping: 8 }),
+        Animated.spring(speakScale, { toValue: 1, useNativeDriver: true, damping: 8 }),
+      ]).start();
+    }
+    if (isSpeaking) { stop(); return; }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    speak(text);
+    if (!history.includes(text.trim())) setHistory((h) => [text.trim(), ...h].slice(0, 20));
+    if (logEnabled && session?.user.id) {
+      supabase.from('communication_logs').insert({
+        user_id: session.user.id, utterance: text, input_type: 'keyboard',
+      }).then(({ error }) => {
+        if (error && __DEV__) console.warn('[comms-log] insert failed:', error.message);
+      });
+    }
+  };
+
+  const appendWord = (word: string) => {
+    setText((t) => t.trim() ? `${t.trim()} ${word}` : word);
+    append(word);
+  };
+
+  const insertQuick = (phrase: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setText(phrase);
+    speak(phrase);
+  };
+
+  return (
+    <SafeAreaView style={[styles.container, themed.container]}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <ScrollView
+            style={{ flex: 1 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: Spacing.xxl, paddingTop: 5 }}
+          >
+            {/* Text Input Card */}
+            <View style={[styles.inputCard, themed.inputCard]}>
+              <TextInput
+                ref={inputRef}
+                style={[styles.textInput, themed.textInput]}
+                value={text}
+                onChangeText={setText}
+                multiline
+                placeholder="Type here to speak…"
+                placeholderTextColor={colors.textMuted}
+                returnKeyType="default"
+                maxFontSizeMultiplier={1.4}
+                accessibilityLabel="Text input"
+                accessibilityHint="Type text then press Speak"
+                accessibilityLiveRegion="polite"
+              />
+              {/* Word suggestions */}
+              {suggestions.length > 0 && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}
+                  style={styles.suggestBar} contentContainerStyle={styles.suggestList}>
+                  {suggestions.map((word) => (
+                    <TouchableOpacity key={word} style={[styles.suggestChip, themed.suggestChip]}
+                      onPress={() => appendWord(word)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Add word: ${word}`}
+                      accessibilityHint="Appends this word to your typed text">
+                      <Text style={[styles.suggestText, themed.suggestText]}
+            maxFontSizeMultiplier={MaxFontScale.body}
+          >{word}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+              {/* Action row */}
+              <View style={styles.inputActions}>
+                <ActionPill
+                  variant="clear"
+                  label="Clear"
+                  iconName="close-circle"
+                  disabled={!text}
+                  onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setText(''); }}
+                  skipAnim={skipAnim}
+                  colors={colors}
+                />
+                {/* Speech rate — tap to cycle 1× / 1.5× / 0.5× */}
+                <SpeechRateButton size={56} />
+                <ActionPill
+                  variant={isSpeaking ? 'stop' : 'speak'}
+                  label={isSpeaking ? 'Stop' : 'Speak'}
+                  iconName={isSpeaking ? 'stop-circle' : 'volume-high'}
+                  onPress={handleSpeak}
+                  skipAnim={skipAnim}
+                  colors={colors}
+                  glowOpacity={speakGlowOpacity}
+                  glowScale={speakGlowScale}
+                  showGlow={isSpeaking}
+                />
+              </View>
+            </View>
+
+            {/* Quick Phrase Grid */}
+            <View style={styles.section}>
+              <Text style={[styles.sectionHeader, themed.sectionHeader]}
+            maxFontSizeMultiplier={MaxFontScale.body}
+          >QUICK PHRASES</Text>
+              <View style={styles.phraseGrid}>
+                {QUICK_PHRASES.map((item) => (
+                  <TouchableOpacity key={item.text} style={[styles.phraseBtn, themed.phraseBtn]}
+                    onPress={() => insertQuick(item.text)}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.text}
+                    accessibilityHint="Tap to speak this phrase immediately">
+                    <SymbolImage word={item.text} fallbackIcon={item.icon} fallbackColor={colors.primary} size={56} />
+                    <Text style={[styles.phraseText, themed.phraseText]}
+            maxFontSizeMultiplier={MaxFontScale.body}
+          >{item.text}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            {/* Scan Mode */}
+            <View style={[styles.scanRow, themed.scanRow]}>
+              <Ionicons name="scan" size={25} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
+              <Text style={[styles.scanLabel, themed.scanLabel]}
+            maxFontSizeMultiplier={MaxFontScale.body}
+          >Switch Access (Scan Mode)</Text>
+              <View style={{
+                marginBottom: 1,
+              }}>
+                <Switch
+                  value={scanMode}
+                  onValueChange={setScanMode}
+                  thumbColor={colors.white}
+                  trackColor={{ false: colors.border, true: colors.primary }}
+                  ios_backgroundColor={colors.border}
+                  accessibilityRole="switch"
+                  accessibilityLabel="Toggle scan mode for switch access"
+                  accessibilityHint="Enables row-by-column scanning of the keyboard"
+                  accessibilityState={{ checked: scanMode }}
+                />
+              </View>
+            </View>
+
+            {/* Recent history */}
+            {history.length > 0 && (
+              <View style={styles.section}>
+                <Text style={[styles.sectionHeader, themed.sectionHeader]}
+            maxFontSizeMultiplier={MaxFontScale.body}
+          >RECENT</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: Spacing.sm, paddingHorizontal: Spacing.md }}>
+                  {history.slice(0, 6).map((item) => (
+                    <TouchableOpacity key={item} style={[styles.historyChip, themed.historyChip]}
+                      onPress={() => setText(item)}
+                      accessibilityRole="button" accessibilityLabel={`Reuse: ${item}`}>
+                      <Text style={[styles.historyText, themed.historyText]} numberOfLines={1}
+            maxFontSizeMultiplier={MaxFontScale.body}
+          >{item}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+
+            {/* #12 Personal phrases from communication history */}
+            {personalPhrases.length > 0 && (
+              <View style={styles.section}>
+                <Text style={[styles.sectionHeader, themed.sectionHeader]}
+                  maxFontSizeMultiplier={MaxFontScale.body}>
+                  MY PHRASES
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: Spacing.sm, paddingHorizontal: Spacing.md }}
+                >
+                  {personalPhrases.map((phrase) => (
+                    <TouchableOpacity
+                      key={phrase}
+                      style={[
+                        styles.historyChip,
+                        themed.historyChip,
+                        { backgroundColor: colors.primaryLight, borderWidth: 1, borderColor: colors.primary + '40' },
+                      ]}
+                      onPress={() => insertQuick(phrase)}
+                      accessibilityRole="button"
+                      accessibilityLabel={phrase}
+                      accessibilityHint="Tap to speak this phrase"
+                    >
+                      <Ionicons
+                        name="star"
+                        size={11}
+                        color={colors.primary}
+                        style={{ marginRight: 4 }}
+                        accessible={false}
+                      />
+                      <Text
+                        style={[styles.historyText, { color: colors.primary, fontFamily: Fonts.semibold }]}
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={MaxFontScale.body}
+                      >
+                        {phrase}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+          </ScrollView>
+        </TouchableWithoutFeedback>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  largeTitle: {
+    fontSize: FontSize.display, fontFamily: Fonts.bold,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.sm, paddingBottom: Spacing.sm,
+  },
+
+  // Input card
+  inputCard: {
+    borderRadius: Radius.card,
+    marginHorizontal: Spacing.md, marginBottom: Spacing.md,
+    padding: Spacing.md, ...Shadow.sm,
+  },
+  textInput: {
+    minHeight: 100, maxHeight: 180,
+    fontSize: FontSize.xl,
+    fontFamily: Fonts.regular, lineHeight: 28, textAlignVertical: 'top',
+  },
+  suggestBar: { maxHeight: 44, marginTop: Spacing.xs },
+  suggestList: { gap: Spacing.xs, alignItems: 'center' },
+  suggestChip: {
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.md, height: 34, justifyContent: 'center',
+  },
+  suggestText: { fontFamily: Fonts.semibold, fontSize: FontSize.sm },
+  inputActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    marginTop: Spacing.sm,
+  },
+  pillWrap: {
+    flex: 1,
+    height: 56,
+  },
+  pill: {
+    flex: 1,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 1.5,
+    overflow: 'hidden',
+  },
+  pillInner: {
+    flex: 1,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.md,
+  },
+  pillContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  pillText: {
+    fontFamily: Fonts.bold,
+    fontSize: FontSize.md,
+    letterSpacing: 0.2,
+    textAlignVertical: 'center',
+    includeFontPadding: false,
+  },
+
+  // Sections
+  section: { marginBottom: Spacing.md },
+  sectionHeader: {
+    fontSize: FontSize.xs, fontFamily: Fonts.semibold,
+    paddingHorizontal: Spacing.md + 4,
+    paddingBottom: 10, letterSpacing: 1,
+  },
+  phraseGrid: {
+    flexDirection: 'row', flexWrap: 'wrap',
+    paddingHorizontal: Spacing.md, gap: Spacing.sm,
+  },
+  phraseBtn: {
+    width: '47%',
+    borderRadius: Radius.lg, padding: Spacing.sm,
+    minHeight: MIN_TOUCH_TARGET + 4, alignItems: 'center',
+    justifyContent: 'center', gap: 4, ...Shadow.sm,
+  },
+  phraseEmoji: { fontSize: 28, lineHeight: 36 },
+  phraseText: { fontSize: FontSize.sm, fontFamily: Fonts.semibold, textAlign: 'center' },
+
+  // Scan
+  scanRow: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
+    borderRadius: Radius.card,
+    marginHorizontal: Spacing.md, marginBottom: Spacing.md,
+    paddingHorizontal: Spacing.md, minHeight: MIN_TOUCH_TARGET,
+    ...Shadow.sm,
+  },
+  scanLabel: { flex: 1, fontSize: FontSize.md, fontFamily: Fonts.medium },
+
+  // History
+  historyChip: {
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.md, minHeight: 40,
+    justifyContent: 'center', maxWidth: 200, ...Shadow.sm,
+    flexDirection: 'row', alignItems: 'center',
+  },
+  historyText: { fontSize: FontSize.sm, fontFamily: Fonts.regular },
+});

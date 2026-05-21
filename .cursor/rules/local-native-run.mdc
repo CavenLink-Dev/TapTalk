@@ -1,0 +1,12 @@
+---
+description: Prefer local native builds over Expo Go for running VocaLink
+alwaysApply: true
+---
+
+# Local Run Workflow
+
+- Do not use Expo Go for this app (`expo start --go` or QR-to-Expo-Go flows) unless the user explicitly asks.
+- The app includes native modules that are not available in Expo Go, so local runs should use a native development build.
+- On Windows, prefer Android local builds: `npx expo run:android`.
+- On macOS, prefer iOS local builds: `npx expo run:ios`.
+- If a Metro server is needed after a native dev build is installed, use the dev-client flow (`npx expo start --dev-client`) rather than Expo Go.

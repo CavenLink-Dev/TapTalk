@@ -1,0 +1,124 @@
+// Budget Burn-rate calculator for NDIS plans.
+// Local-only persistence in AsyncStorage (no schema dependency).
+//
+// Helps participants understand whether their plan spend is on track,
+// projects when funds will run out at current rate, and surfaces the
+// daily / weekly burn rate for plan-review discussions.
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const KEY = 'ndisBudget.v1';
+
+export interface NdisBudgetState {
+  totalBudget: number;           // dollars
+  spentToDate: number;           // dollars
+  periodStart: string;           // ISO date (plan start)
+  periodEnd: string;             // ISO date (plan end)
+  updatedAt: string;             // ISO timestamp
+}
+
+export interface BurnRateSummary {
+  totalBudget: number;
+  spentToDate: number;
+  remaining: number;
+  periodStart: Date;
+  periodEnd: Date;
+  daysElapsed: number;
+  daysTotal: number;
+  daysRemaining: number;
+  percentSpent: number;          // 0..1
+  percentElapsed: number;        // 0..1
+  dailyBurn: number;             // $/day actual
+  weeklyBurn: number;            // $/week actual
+  expectedSpend: number;         // $ that *should* have been spent by now if even
+  variance: number;              // spentToDate - expectedSpend (positive = overspending)
+  status: 'on-track' | 'under' | 'over' | 'depleted';
+  projectedRunoutDate: Date | null; // null if no spend or never depletes within plan
+  projectedSurplus: number;      // $ left at plan end if rate continues (can be negative)
+}
+
+export async function loadNdisBudget(): Promise<NdisBudgetState | null> {
+  try {
+    const raw = await AsyncStorage.getItem(KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as NdisBudgetState;
+    if (typeof parsed?.totalBudget !== 'number') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveNdisBudget(state: NdisBudgetState): Promise<void> {
+  await AsyncStorage.setItem(KEY, JSON.stringify(state));
+}
+
+export async function clearNdisBudget(): Promise<void> {
+  await AsyncStorage.removeItem(KEY);
+}
+
+function diffDays(later: Date, earlier: Date): number {
+  return Math.max(0, Math.round((later.getTime() - earlier.getTime()) / 86_400_000));
+}
+
+export function computeBurnRate(state: NdisBudgetState, now: Date = new Date()): BurnRateSummary {
+  const periodStart = new Date(state.periodStart);
+  const periodEnd = new Date(state.periodEnd);
+  const totalBudget = Math.max(0, state.totalBudget);
+  const spentToDate = Math.max(0, state.spentToDate);
+  const remaining = Math.max(0, totalBudget - spentToDate);
+
+  const daysTotal = Math.max(1, diffDays(periodEnd, periodStart));
+  const daysElapsed = Math.min(daysTotal, diffDays(now, periodStart));
+  const daysRemaining = Math.max(0, daysTotal - daysElapsed);
+
+  const percentSpent = totalBudget > 0 ? Math.min(1, spentToDate / totalBudget) : 0;
+  const percentElapsed = daysElapsed / daysTotal;
+
+  const dailyBurn = daysElapsed > 0 ? spentToDate / daysElapsed : 0;
+  const weeklyBurn = dailyBurn * 7;
+  const expectedSpend = totalBudget * percentElapsed;
+  const variance = spentToDate - expectedSpend;
+
+  let status: BurnRateSummary['status'] = 'on-track';
+  if (remaining <= 0) status = 'depleted';
+  else if (variance > totalBudget * 0.05) status = 'over';
+  else if (variance < -totalBudget * 0.05) status = 'under';
+
+  // Project run-out at current daily burn
+  let projectedRunoutDate: Date | null = null;
+  if (dailyBurn > 0 && remaining > 0) {
+    const daysToRunout = remaining / dailyBurn;
+    const runout = new Date(now.getTime() + daysToRunout * 86_400_000);
+    projectedRunoutDate = runout;
+  }
+
+  const projectedTotalSpend = dailyBurn * daysTotal;
+  const projectedSurplus = totalBudget - projectedTotalSpend;
+
+  return {
+    totalBudget,
+    spentToDate,
+    remaining,
+    periodStart,
+    periodEnd,
+    daysElapsed,
+    daysTotal,
+    daysRemaining,
+    percentSpent,
+    percentElapsed,
+    dailyBurn,
+    weeklyBurn,
+    expectedSpend,
+    variance,
+    status,
+    projectedRunoutDate,
+    projectedSurplus,
+  };
+}
+
+export function formatAud(n: number): string {
+  const sign = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  return sign + '$' + abs.toLocaleString('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}

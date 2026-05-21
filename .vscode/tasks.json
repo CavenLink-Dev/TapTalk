@@ -1,0 +1,61 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start Expo (LAN)",
+      "type": "shell",
+      "command": "npx expo start --lan --clear",
+      "isBackground": true,
+      "problemMatcher": [],
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "expo"
+      }
+    },
+    {
+      "label": "Start Expo (Tunnel)",
+      "type": "shell",
+      "command": "npx expo start --tunnel --clear --port 8082",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "expo"
+      }
+    },
+    {
+      "label": "Type Check",
+      "type": "shell",
+      "command": "npx tsc --noEmit",
+      "problemMatcher": ["$tsc"],
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Expo Doctor",
+      "type": "shell",
+      "command": "npx expo-doctor",
+      "problemMatcher": [],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Project Health Check",
+      "dependsOn": ["Type Check", "Expo Doctor"],
+      "dependsOrder": "sequence",
+      "problemMatcher": [],
+      "group": "test"
+    }
+  ]
+}

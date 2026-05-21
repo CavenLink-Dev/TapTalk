@@ -1,0 +1,13 @@
+---
+description: Automatically apply and stage agent-made changes
+alwaysApply: true
+---
+
+# Auto-Accept Agent Changes
+
+- Apply agent edits directly to files rather than leaving them as suggestions for manual acceptance.
+- Treat agent-made edits as accepted once written; do not ask the user to review before applying them.
+- After making file edits, stage all changes by the agent straight away with `git add`.
+- Staging is not committing; still only create commits when the user explicitly asks.
+- Do not stage obvious secrets, credentials, `.env` files, private keys, or token-like files unless the user explicitly confirms.
+- If generated files are created as part of a command, stage only the files that belong to the requested work.

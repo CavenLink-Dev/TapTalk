@@ -1,0 +1,54 @@
+{
+  "name": "Feature",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "idea",
+        "planned",
+        "in_progress",
+        "ready_to_deploy",
+        "deployed"
+      ],
+      "default": "idea"
+    },
+    "batch": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low"
+      ],
+      "default": "medium"
+    },
+    "files_affected": {
+      "type": "string"
+    },
+    "generated_code": {
+      "type": "string"
+    },
+    "commit_message": {
+      "type": "string"
+    },
+    "eas_update_id": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ]
+}

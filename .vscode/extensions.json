@@ -1,0 +1,32 @@
+{
+  "recommendations": [
+    "expo.vscode-expo-tools",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "usernamehw.errorlens",
+    "msjsdiag.vscode-react-native",
+    "mikestead.dotenv",
+    "humao.rest-client",
+    "rangav.vscode-thunder-client",
+    "ms-vscode.powershell",
+    "yoavbls.pretty-ts-errors",
+    "ms-vscode.vscode-typescript-next",
+    "supabase.postgrestools",
+    "serkan-ozal.browser-devtools-mcp-vscode",
+    "eamodio.gitlens",
+    "github.vscode-pull-request-github",
+    "github.vscode-github-actions",
+    "christian-kohler.npm-intellisense",
+    "davidanson.vscode-markdownlint",
+    "redhat.vscode-yaml"
+  ],
+  "unwantedRecommendations": [
+    "actboy168.lua-debug",
+    "sumneko.lua",
+    "johnnymorganz.luau-lsp",
+    "devsense.composer-php-vscode",
+    "cweijan.vscode-office",
+    "phu1237.vs-browser",
+    "weiskopfsodefa.vercel-vscode-by-sodefa"
+  ]
+}

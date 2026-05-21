@@ -1,0 +1,55 @@
+{
+  "plugins": {
+    "create-plugin": {
+      "enabled": true
+    },
+    "supabase": {
+      "enabled": true
+    },
+    "browse": {
+      "enabled": true
+    },
+    "compound-engineering": {
+      "enabled": true
+    },
+    "coding-tutor": {
+      "enabled": true
+    },
+    "superpowers": {
+      "enabled": true
+    },
+    "continual-learning": {
+      "enabled": true
+    },
+    "tavily": {
+      "enabled": true
+    },
+    "agent-compatibility": {
+      "enabled": true
+    },
+    "cli-for-agent": {
+      "enabled": true
+    },
+    "auth0": {
+      "enabled": true
+    },
+    "orchestrate": {
+      "enabled": true
+    },
+    "encore": {
+      "enabled": true
+    },
+    "zapier": {
+      "enabled": true
+    },
+    "shadcn": {
+      "enabled": true
+    },
+    "figma": {
+      "enabled": true
+    },
+    "linear": {
+      "enabled": true
+    }
+  }
+}

@@ -1,0 +1,62 @@
+name: Lint
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  lint:
+    name: TypeScript + Expo Doctor + Emoji Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript — strict type-check
+        run: npx tsc --noEmit
+
+      - name: Expo Doctor
+        run: npx expo-doctor
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Emoji audit (must be 0 in UI source files)
+        run: |
+          python3 - <<'EOF'
+          import re, sys, pathlib, json
+          pattern = re.compile(r'[\U0001F000-\U0001FFFF\u2600-\u27BF\u2300-\u23FF]')
+          files = list(pathlib.Path('.').rglob('*.tsx')) + list(pathlib.Path('.').rglob('*.ts'))
+          ignore = {'node_modules', '.expo', 'dist', 'mcp-server', '.git'}
+          hits = []
+          for f in files:
+              if any(p in f.parts for p in ignore):
+                  continue
+              try:
+                  text = f.read_text(encoding='utf-8')
+                  count = len(pattern.findall(text))
+                  if count:
+                      hits.append(f'{f}: {count} emoji')
+              except Exception:
+                  pass
+          if hits:
+              print('Emoji found in source files (project convention: zero emoji in UI source):')
+              for h in hits:
+                  print(' ', h)
+              sys.exit(1)
+          else:
+              print('Emoji audit: clean.')
+          EOF
+
+      - name: Symbol URL coverage check
+        run: node scripts/check-symbol-urls.mjs
+        continue-on-error: true

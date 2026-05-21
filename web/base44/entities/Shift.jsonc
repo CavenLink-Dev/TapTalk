@@ -1,0 +1,145 @@
+{
+  "name": "Shift",
+  "type": "object",
+  "properties": {
+    "business_id": {
+      "type": "string"
+    },
+    "participant_id": {
+      "type": "string"
+    },
+    "participant_name": {
+      "type": "string"
+    },
+    "carer_id": {
+      "type": "string"
+    },
+    "carer_name": {
+      "type": "string"
+    },
+    "start_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "clock_in_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "clock_out_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "location": {
+      "type": "string"
+    },
+    "service_type": {
+      "type": "string",
+      "enum": [
+        "personal_care",
+        "community_access",
+        "domestic",
+        "transport",
+        "respite",
+        "therapy",
+        "other"
+      ],
+      "default": "personal_care"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "in_progress",
+        "completed",
+        "cancelled"
+      ],
+      "default": "scheduled"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "color": {
+      "type": "string"
+    },
+    "care_plan": {
+      "type": "string"
+    },
+    "behaviour_support": {
+      "type": "string"
+    },
+    "ndis_safety": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "allergies": {
+      "type": "string"
+    },
+    "signature_data": {
+      "type": "string"
+    },
+    "shift_notes": {
+      "type": "string"
+    },
+    "km_start": {
+      "type": "number"
+    },
+    "km_end": {
+      "type": "number"
+    },
+    "km_total": {
+      "type": "number"
+    },
+    "km_route": {
+      "type": "string"
+    },
+    "recurrence_id": {
+      "type": "string",
+      "description": "Shared ID for all shifts in a recurring series"
+    },
+    "recurrence_rule": {
+      "type": "object",
+      "description": "Recurrence definition for the series",
+      "properties": {
+        "frequency": {
+          "type": "string",
+          "enum": [
+            "weekly",
+            "fortnightly"
+          ]
+        },
+        "days_of_week": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "0=Sun \u2026 6=Sat"
+        },
+        "until": {
+          "type": "string",
+          "format": "date",
+          "description": "Optional end date \u2014 if absent, runs forever"
+        },
+        "stopped_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Set when the owner stops the series"
+        }
+      }
+    },
+    "is_recurring_master": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "participant_name",
+    "start_time",
+    "end_time"
+  ]
+}

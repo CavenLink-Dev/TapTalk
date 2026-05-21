@@ -1,0 +1,52 @@
+{
+  "name": "ShiftDocumentation",
+  "type": "object",
+  "description": "An individual documentation entry against a shift or participant \u2014 captures who wrote it and when via built-in fields.",
+  "properties": {
+    "business_id": {
+      "type": "string"
+    },
+    "shift_id": {
+      "type": "string"
+    },
+    "participant_id": {
+      "type": "string"
+    },
+    "participant_name": {
+      "type": "string"
+    },
+    "worker_id": {
+      "type": "string"
+    },
+    "worker_name": {
+      "type": "string"
+    },
+    "doc_type": {
+      "type": "string",
+      "enum": [
+        "case_note",
+        "behaviour_incident",
+        "abc_report",
+        "nutrition_log",
+        "general_note",
+        "shift_handover"
+      ],
+      "default": "case_note"
+    },
+    "title": {
+      "type": "string"
+    },
+    "content": {
+      "type": "string",
+      "description": "Body of the note"
+    },
+    "data": {
+      "type": "object",
+      "description": "Structured fields specific to the doc_type"
+    }
+  },
+  "required": [
+    "doc_type",
+    "content"
+  ]
+}

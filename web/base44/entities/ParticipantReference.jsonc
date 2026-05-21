@@ -1,0 +1,62 @@
+{
+  "name": "ParticipantReference",
+  "type": "object",
+  "description": "A reference code issued by a Participant or Parental Supervision account that authorises a Practitioner to access that participant's data. Single source of truth for practitioner \u2194 participant linking.",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Shareable code given to the practitioner"
+    },
+    "participant_id": {
+      "type": "string"
+    },
+    "participant_ndis": {
+      "type": "string"
+    },
+    "participant_name": {
+      "type": "string"
+    },
+    "issued_by_role": {
+      "type": "string",
+      "enum": [
+        "participant",
+        "guardian"
+      ],
+      "default": "guardian"
+    },
+    "issued_by_email": {
+      "type": "string"
+    },
+    "business_id": {
+      "type": "string",
+      "description": "Business owner the participant is currently with (for routing notifications)"
+    },
+    "support_worker_id": {
+      "type": "string",
+      "description": "Optional \u2014 bound support worker"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "revoked": {
+      "type": "boolean",
+      "default": false
+    },
+    "claimed_by_practitioner_id": {
+      "type": "string"
+    },
+    "claimed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "participant_ndis",
+    "issued_by_role"
+  ]
+}

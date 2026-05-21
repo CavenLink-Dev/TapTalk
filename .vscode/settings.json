@@ -1,0 +1,94 @@
+{
+  // ── MCP servers ─────────────────────────────────────────────────────
+  "mcp": {
+    "servers": {
+      "supabase": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@supabase/mcp-server-supabase@latest",
+          "--supabase-url",
+          "${env:EXPO_PUBLIC_SUPABASE_URL}",
+          "--supabase-key",
+          "${env:EXPO_PUBLIC_SUPABASE_ANON_KEY}"
+        ]
+      }
+    }
+  },
+
+  // ── Terminal ────────────────────────────────────────────────────────
+  "terminal.explorerKind": "both",
+  "terminal.integrated.accessibleViewFocusOnCommandExecution": false,
+  "terminal.integrated.accessibleViewPreserveCursorPosition": false,
+  "terminal.integrated.allowInUntrustedWorkspace": true,
+  "terminal.integrated.automationProfile.windows": null,
+  "terminal.integrated.defaultProfile.windows": "PowerShell",
+  "terminal.integrated.cwd": "${workspaceFolder}",
+  "terminal.integrated.tabs.enabled": true,
+  "terminal.integrated.scrollback": 10000,
+
+  // ── TypeScript / editor quality ─────────────────────────────────────
+  "js/ts.preferences.includePackageJsonAutoImports": "auto",
+  "js/ts.suggest.autoImports": true,
+  "js/ts.updateImportsOnFileMove.enabled": "always",
+  "typescript.tsserver.maxTsServerMemory": 4096,
+  "typescript.inlayHints.parameterNames.enabled": "literals",
+  "typescript.inlayHints.variableTypes.enabled": true,
+  "typescript.inlayHints.functionLikeReturnTypes.enabled": true,
+  "typescript.inlayHints.propertyDeclarationTypes.enabled": true,
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.organizeImports": "explicit",
+    "source.fixAll": "explicit"
+  },
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.bracketPairColorization.enabled": true,
+  "editor.guides.bracketPairs": "active",
+  "editor.inlayHints.enabled": "onUnlessPressed",
+  "editor.minimap.enabled": false,
+  "editor.stickyScroll.enabled": true,
+  "editor.smoothScrolling": true,
+  "editor.tabSize": 2,
+  "editor.renderWhitespace": "selection",
+  "editor.quickSuggestionsDelay": 0,
+  "editor.inlineSuggest.enabled": true,
+  "editor.suggest.preview": true,
+
+  // ── Files / search performance ──────────────────────────────────────
+  "files.autoSave": "afterDelay",
+  "files.autoSaveDelay": 1200,
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "files.exclude": {
+    "**/.git": true,
+    "**/.expo": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/node_modules": true
+  },
+  "search.exclude": {
+    "**/.git": true,
+    "**/.expo": true,
+    "**/.next": true,
+    "**/dist": true,
+    "**/node_modules": true
+  },
+  "files.watcherExclude": {
+    "**/.git/**": true,
+    "**/.expo/**": true,
+    "**/.next/**": true,
+    "**/dist/**": true,
+    "**/node_modules/**": true
+  },
+
+  // ── Git / DX quality of life ────────────────────────────────────────
+  "git.autofetch": true,
+  "git.confirmSync": false,
+  "projectManager.git.baseFolders": ["C:\\Users\\louie\\TapTalk"],
+  "terminal.integrated.gpuAcceleration": "on",
+  "workbench.editor.enablePreview": false,
+  "workbench.experimental.cloudChanges.partialMatches.enabled": true,
+  "git.alwaysShowStagedChangesResourceGroup": true,
+  "eslint.enable": false,
+  "projectManager.projectsLocation": "C:\\Users\\louie\\TapTalk"
+}

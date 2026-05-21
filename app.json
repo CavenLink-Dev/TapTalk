@@ -1,0 +1,97 @@
+{
+  "expo": {
+    "name": "TapTalk",
+    "slug": "taptalk-prev",
+    "version": "1.0.0",
+    "updates": {
+      "url": "https://u.expo.dev/13f03582-195c-4fc0-acd4-10ae774d83ca"
+    },
+    "orientation": "portrait",
+    "icon": "./assets/icon/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "taptalk",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.vocalink.app",
+      "icon": {
+        "light": "./assets/icon/icon.png",
+        "dark": "./assets/icon/icon-dark.png",
+        "tinted": "./assets/icon/icon-tinted.png"
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "Used to take photos for custom communication symbols.",
+        "NSMicrophoneUsageDescription": "Used for voice input and speech recognition.",
+        "NSLocationWhenInUseUsageDescription": "Used to find accessible venues and NDIS providers near you.",
+        "NSPhotoLibraryUsageDescription": "Used to pick photos for custom communication symbols.",
+        "NSFaceIDUsageDescription": "Used to unlock TapTalk with Face ID for quick, secure access.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPrivacyTrackingDomains": []
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/adaptive-icon.png",
+        "backgroundColor": "#0A0A0F"
+      },
+      "package": "com.vocalink.app",
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "ACCESS_FINE_LOCATION",
+        "RECORD_AUDIO",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/icon/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      "expo-notifications",
+      "expo-camera",
+      "expo-audio",
+      "expo-asset",
+      "expo-web-browser",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "privacyManifestAggregationEnabled": true
+          }
+        }
+      ],
+      "./plugins/withPrivacyManifest.js",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A0A0F",
+          "dark": {
+            "image": "./assets/icon/splash-icon.png",
+            "backgroundColor": "#0A0A0F"
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "13f03582-195c-4fc0-acd4-10ae774d83ca"
+      }
+    },
+    "owner": "taptalk",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
+  }
+}

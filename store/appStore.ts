@@ -1,0 +1,499 @@
+/**
+ * TapTalk — Unified App Store
+ *
+ * Merges CavenLink (AAC/NDIS) and VocaLink (dashboard/care) state into
+ * one Zustand store. Role-based slice determines which UI surface is active.
+ *
+ * Roles → UI surface:
+ *   participant, guardian  → AAC tabs (Talk, Type, My Words, My Plan, More)
+ *   support_worker         → Worker dashboard (Shifts, Participants, Docs, …)
+ *   owner                  → Business dashboard (Roster, Workers, Clients, …)
+ *   practitioner           → Practitioner dashboard (Submissions, Goals, …)
+ */
+
+import {
+  elevenLabsSpeak,
+  isElevenLabsVoice,
+  toRawVoiceId,
+} from '@/lib/elevenlabs';
+import { normalizePreviewSpeakText, normalizeSpeakText } from '@/lib/speakNormalize';
+import { ensureProfileExists } from '@/lib/profiles';
+import { supabase } from '@/lib/supabase';
+import { Board, Cell, Profile } from '@/types/database';
+import { type CellSortMode } from '@/lib/services/cell-sorting';
+import type { ThemeKey } from '@/constants/theme';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { File, Paths } from 'expo-file-system';
+import * as Speech from 'expo-speech';
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+type Session = { user: { id: string; email?: string }; access_token?: string } | null;
+
+// ─── Role helpers ─────────────────────────────────────────────────────────────
+
+export type AppRole =
+  | 'participant'
+  | 'guardian'
+  | 'support_worker'
+  | 'owner'
+  | 'practitioner';
+
+export type UISurface = 'aac' | 'worker' | 'business' | 'practitioner';
+
+export function roleToSurface(role: AppRole | string | null | undefined): UISurface {
+  switch (role) {
+    case 'participant':
+    case 'guardian':
+      return 'aac';
+    case 'support_worker':
+      return 'worker';
+    case 'owner':
+      return 'business';
+    case 'practitioner':
+      return 'aac';
+    default:
+      return 'aac';
+  }
+}
+
+/** Derive canonical role from profile, checking all fields in priority order. */
+export function resolveRole(profile: Profile | null): AppRole {
+  if (!profile) return 'participant';
+  const r = (profile as any).role || (profile as any).user_role;
+  if (r) return r as AppRole;
+  // Legacy user_type fallback
+  const map: Record<string, AppRole> = {
+    participant: 'participant',
+    caregiver: 'guardian',
+    worker: 'support_worker',
+  };
+  return map[profile.user_type] ?? 'participant';
+}
+
+// ─── TTS helpers ──────────────────────────────────────────────────────────────
+
+const AAC_SPEECH_RATE_BASELINE = 0.85;
+function toHumanAacRate(rate: number): number {
+  return Math.min(1.6, Math.max(0.35, rate * AAC_SPEECH_RATE_BASELINE));
+}
+
+let previewSpeechQueue: Promise<void> = Promise.resolve();
+let previewSpeechToken = 0;
+function cancelQueuedPreviewSpeech(): void {
+  previewSpeechToken += 1;
+  previewSpeechQueue = Promise.resolve();
+}
+
+// ─── Slice interfaces ─────────────────────────────────────────────────────────
+
+interface UserState {
+  session: Session | null;
+  profile: Profile | null;
+  role: AppRole;
+  surface: UISurface;
+  setSession: (s: Session | null) => void;
+  setProfile: (p: Profile | null) => void;
+  loadProfile: (userId: string) => Promise<void>;
+  updateProfile: (updates: Partial<Profile>) => Promise<void>;
+}
+
+interface BoardState {
+  currentBoardId: string | null;
+  defaultBoardId: string | null;
+  cells: Cell[];
+  boards: Board[];
+  activeCategory: string;
+  editMode: boolean;
+  boardHistory: string[];
+  cellSortMode: CellSortMode;
+  setCells: (cells: Cell[]) => void;
+  setBoards: (boards: Board[]) => void;
+  setCurrentBoardId: (id: string) => void;
+  setDefaultBoardId: (id: string | null) => void;
+  setActiveCategory: (cat: string) => void;
+  setEditMode: (on: boolean) => void;
+  setCellSortMode: (mode: CellSortMode) => void;
+  pushBoardHistory: (id: string) => void;
+  popBoardHistory: () => string | undefined;
+  hideCell: (cellId: string) => Promise<Cell | null>;
+  reorderCell: (fromIndex: number, toIndex: number) => Promise<void>;
+}
+
+interface SpeechBarState {
+  words: string[];
+  append: (word: string) => void;
+  removeLastWord: () => void;
+  removeWordAt: (index: number) => void;
+  clear: () => void;
+}
+
+interface TTSState {
+  isSpeaking: boolean;
+  _elevenLabsPlayer: AudioPlayer | null;
+  speechRateMultiplier: 0.5 | 1.0 | 1.5;
+  speak: (text: string) => Promise<void>;
+  previewSpeak: (text: string) => Promise<void>;
+  stop: () => void;
+  cycleSpeechRate: () => 0.5 | 1.0 | 1.5;
+}
+
+interface SettingsState {
+  symbolPickerResult: string | null;
+  setSymbolPickerResult: (id: string | null) => void;
+  symbolPickerMultiResult: string[] | null;
+  setSymbolPickerMultiResult: (ids: string[] | null) => void;
+  favouriteSymbolIds: string[];
+  setFavouriteSymbolIds: (ids: string[]) => void;
+  caregiverLocked: boolean;
+  selectOnReleaseEnabled: boolean;
+  setSelectOnReleaseEnabled: (enabled: boolean) => void;
+  gridColumns: 3 | 4 | 5;
+  setGridColumns: (cols: 3 | 4 | 5) => void;
+  dwellTimeEnabled: boolean;
+  dwellTimeMs: number;
+  setDwellTimeEnabled: (enabled: boolean) => void;
+  setDwellTimeMs: (ms: number) => void;
+  scanModeEnabled: boolean;
+  scanIntervalMs: number;
+  setScanModeEnabled: (v: boolean) => void;
+  setScanIntervalMs: (ms: number) => void;
+  communicationLoggingEnabled: boolean;
+  hapticsEnabled: boolean;
+  reduceMotionEnabled: boolean;
+  highContrastEnabled: boolean;
+  notificationsEnabled: boolean;
+  medicationRemindersEnabled: boolean;
+  checkinRemindersEnabled: boolean;
+  soundEffectsEnabled: boolean;
+  biometricUnlockEnabled: boolean;
+  themeMode: ThemeKey;
+  customAccent: string | null;
+  authBackgroundVariant: 'mesh' | 'symbols' | 'timeOfDay';
+  pendingTour: boolean;
+  setPendingTour: (v: boolean) => void;
+  setCaregiverLocked: (locked: boolean) => void;
+  setCommunicationLogging: (enabled: boolean) => void;
+  setHapticsEnabled: (enabled: boolean) => void;
+  setReduceMotionEnabled: (enabled: boolean) => void;
+  setHighContrastEnabled: (enabled: boolean) => void;
+  setNotificationsEnabled: (enabled: boolean) => void;
+  setMedicationRemindersEnabled: (enabled: boolean) => void;
+  setCheckinRemindersEnabled: (enabled: boolean) => void;
+  setSoundEffectsEnabled: (enabled: boolean) => void;
+  setBiometricUnlockEnabled: (enabled: boolean) => void;
+  setThemeMode: (mode: ThemeKey) => void;
+  setCustomAccent: (hex: string | null) => void;
+  setAuthBackgroundVariant: (variant: 'mesh' | 'symbols' | 'timeOfDay') => void;
+  clearStore: () => void;
+}
+
+type AppStore = UserState & BoardState & SpeechBarState & TTSState & SettingsState;
+
+const PERSIST_EXCLUDE = new Set<keyof AppStore>([
+  'session', 'profile', 'cells', 'boards', 'words',
+  'boardHistory', 'isSpeaking', '_elevenLabsPlayer',
+]);
+
+// ─── Store ────────────────────────────────────────────────────────────────────
+
+export const useAppStore = create<AppStore>()(
+  persist(
+    (set, get) => ({
+      // ── User ───────────────────────────────────────────────────────────────
+      session: null,
+      profile: null,
+      role: 'participant',
+      surface: 'aac',
+
+      setSession: (session) => set({ session }),
+      setProfile: (profile) => {
+        const role = resolveRole(profile);
+        set({ profile, role, surface: roleToSurface(role) });
+      },
+
+      loadProfile: async (userId: string) => {
+        await ensureProfileExists(userId);
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', userId)
+          .single();
+        if (error || !data) {
+          set({ profile: null, role: 'participant', surface: 'aac' });
+          return;
+        }
+        const role = resolveRole(data as Profile);
+        set({
+          profile: data as Profile,
+          role,
+          surface: roleToSurface(role),
+          communicationLoggingEnabled: (data as any).consent_given ?? false,
+          highContrastEnabled: get().highContrastEnabled || (data as any).theme === 'high_contrast',
+        });
+      },
+
+      updateProfile: async (updates: Partial<Profile>) => {
+        const userId = get().session?.user.id;
+        if (!userId) return;
+        const { data, error } = await supabase
+          .from('profiles')
+          .update(updates)
+          .eq('id', userId)
+          .select()
+          .single();
+        if (error) throw error;
+        if (data) {
+          const role = resolveRole(data as Profile);
+          set({ profile: data as Profile, role, surface: roleToSurface(role) });
+        }
+      },
+
+      // ── Board ──────────────────────────────────────────────────────────────
+      currentBoardId: null,
+      defaultBoardId: null,
+      cells: [],
+      boards: [],
+      activeCategory: 'all',
+      editMode: false,
+      boardHistory: [],
+      cellSortMode: 'custom',
+
+      setCellSortMode: (mode) => set({ cellSortMode: mode }),
+      setCells: (cells) => set({ cells }),
+      setBoards: (boards) => set({ boards }),
+      setCurrentBoardId: (id) => set({ currentBoardId: id }),
+      setDefaultBoardId: (id) => set({ defaultBoardId: id }),
+      setActiveCategory: (cat) => set({ activeCategory: cat }),
+      setEditMode: (on) => set({ editMode: on }),
+
+      pushBoardHistory: (id) =>
+        set((s) => ({ boardHistory: [...s.boardHistory, id] })),
+
+      popBoardHistory: () => {
+        const { boardHistory } = get();
+        if (boardHistory.length === 0) return undefined;
+        const prev = boardHistory[boardHistory.length - 1];
+        set({ boardHistory: boardHistory.slice(0, -1) });
+        return prev;
+      },
+
+      hideCell: async (cellId: string) => {
+        const cell = get().cells.find((c) => c.id === cellId) ?? null;
+        set((s) => ({
+          cells: s.cells.map((c) => (c.id === cellId ? { ...c, is_hidden: true } : c)),
+        }));
+        const { error } = await supabase.from('cells').update({ is_hidden: true }).eq('id', cellId);
+        if (error) {
+          set((s) => ({
+            cells: s.cells.map((c) => (c.id === cellId ? { ...c, is_hidden: false } : c)),
+          }));
+          return null;
+        }
+        return cell;
+      },
+
+      reorderCell: async (fromIndex: number, toIndex: number) => {
+        const cells = [...get().cells];
+        const [moved] = cells.splice(fromIndex, 1);
+        cells.splice(toIndex, 0, moved);
+        const updated = cells.map((c, i) => ({ ...c, position: i }));
+        set({ cells: updated });
+        await Promise.all(
+          updated.map((c) => supabase.from('cells').update({ position: c.position }).eq('id', c.id))
+        );
+      },
+
+      // ── Speech Bar ─────────────────────────────────────────────────────────
+      words: [],
+      append: (word) => set((s) => ({ words: [...s.words, word] })),
+      removeLastWord: () => set((s) => ({ words: s.words.slice(0, -1) })),
+      removeWordAt: (index) => set((s) => ({ words: s.words.filter((_, i) => i !== index) })),
+      clear: () => set({ words: [] }),
+
+      // ── TTS ────────────────────────────────────────────────────────────────
+      isSpeaking: false,
+      _elevenLabsPlayer: null,
+      speechRateMultiplier: 1.0,
+
+      cycleSpeechRate: () => {
+        const order: Array<0.5 | 1.0 | 1.5> = [1.0, 1.5, 0.5];
+        const current = get().speechRateMultiplier;
+        const idx = order.indexOf(current);
+        const next = order[(idx + 1) % order.length] ?? 1.0;
+        set({ speechRateMultiplier: next });
+        const player = get()._elevenLabsPlayer;
+        if (player) {
+          try {
+            const base = get().profile?.speech_rate ?? 1.0;
+            player.setPlaybackRate(toHumanAacRate(base * next));
+          } catch { /* non-fatal */ }
+        }
+        return next;
+      },
+
+      speak: async (text: string) => {
+        const normalized = normalizeSpeakText(text);
+        const { profile, _elevenLabsPlayer: prevPlayer, speechRateMultiplier } = get();
+        const baseRate = profile?.speech_rate ?? 1.0;
+        const effectiveRate = toHumanAacRate(baseRate * speechRateMultiplier);
+        cancelQueuedPreviewSpeech();
+        Speech.stop();
+        if (prevPlayer) {
+          try { prevPlayer.pause(); prevPlayer.remove(); } catch { /* non-fatal */ }
+          set({ _elevenLabsPlayer: null });
+        }
+        set({ isSpeaking: true });
+        const preferredVoice = profile?.preferred_voice ?? null;
+        if (isElevenLabsVoice(preferredVoice)) {
+          const rawId = toRawVoiceId(preferredVoice!);
+          const mp3Bytes = await elevenLabsSpeak(rawId, normalized, {
+            speed: effectiveRate, pitch: profile?.speech_pitch ?? 1.0,
+          });
+          if (!mp3Bytes) {
+            Speech.speak(normalized, {
+              language: 'en-AU', rate: effectiveRate, pitch: profile?.speech_pitch ?? 1.0,
+              onDone: () => set({ isSpeaking: false }),
+              onError: () => set({ isSpeaking: false }),
+            });
+            return;
+          }
+          try {
+            const audioFile = new File(Paths.cache, `taptalk_tts_${Date.now()}.mp3`);
+            audioFile.create({ overwrite: true });
+            audioFile.write(mp3Bytes);
+            const player = createAudioPlayer({ uri: audioFile.uri }, { updateInterval: 250 });
+            try { player.setPlaybackRate(effectiveRate); } catch { /* non-fatal */ }
+            let sub: { remove: () => void } | null = null;
+            sub = player.addListener('playbackStatusUpdate', (status) => {
+              if (status.didJustFinish) {
+                sub?.remove();
+                player.remove();
+                set({ isSpeaking: false, _elevenLabsPlayer: null });
+              }
+            });
+            set({ _elevenLabsPlayer: player });
+            player.play();
+          } catch {
+            set({ isSpeaking: false, _elevenLabsPlayer: null });
+          }
+        } else {
+          Speech.speak(normalized, {
+            language: 'en-AU', rate: effectiveRate, pitch: profile?.speech_pitch ?? 1.0,
+            voice: preferredVoice ?? undefined,
+            onDone: () => set({ isSpeaking: false }),
+            onError: () => set({ isSpeaking: false }),
+          });
+        }
+      },
+
+      previewSpeak: async (text: string): Promise<void> => {
+        if (!text.trim()) return;
+        const normalized = normalizePreviewSpeakText(text);
+        const token = previewSpeechToken;
+        const runPreview = async (): Promise<void> => {
+          if (token !== previewSpeechToken) return;
+          const { profile, speechRateMultiplier } = get();
+          const previewRate = toHumanAacRate((profile?.speech_rate ?? 1.0) * speechRateMultiplier);
+          return new Promise<void>((resolve) => {
+            let settled = false;
+            const finish = () => { if (!settled) { settled = true; resolve(); } };
+            Speech.speak(normalized, {
+              language: 'en-AU', rate: previewRate, pitch: profile?.speech_pitch ?? 1.0,
+              volume: 0.55,
+              voice: (profile?.preferred_voice && !isElevenLabsVoice(profile.preferred_voice))
+                ? profile.preferred_voice : undefined,
+              onDone: finish, onStopped: finish, onError: finish,
+            });
+          });
+        };
+        previewSpeechQueue = previewSpeechQueue.then(runPreview, runPreview);
+        await previewSpeechQueue;
+      },
+
+      stop: () => {
+        cancelQueuedPreviewSpeech();
+        Speech.stop();
+        const { _elevenLabsPlayer } = get();
+        if (_elevenLabsPlayer) {
+          try { _elevenLabsPlayer.pause(); _elevenLabsPlayer.remove(); } catch { /* non-fatal */ }
+        }
+        set({ isSpeaking: false, _elevenLabsPlayer: null });
+      },
+
+      // ── Settings ───────────────────────────────────────────────────────────
+      caregiverLocked: false,
+      selectOnReleaseEnabled: false,
+      gridColumns: 5,
+      dwellTimeEnabled: false,
+      dwellTimeMs: 2000,
+      scanModeEnabled: false,
+      scanIntervalMs: 2000,
+      symbolPickerResult: null,
+      setSymbolPickerResult: (id) => set({ symbolPickerResult: id }),
+      symbolPickerMultiResult: null,
+      setSymbolPickerMultiResult: (ids) => set({ symbolPickerMultiResult: ids }),
+      favouriteSymbolIds: [],
+      setFavouriteSymbolIds: (ids) => set({ favouriteSymbolIds: ids }),
+      communicationLoggingEnabled: false,
+      hapticsEnabled: true,
+      reduceMotionEnabled: false,
+      highContrastEnabled: false,
+      notificationsEnabled: true,
+      medicationRemindersEnabled: true,
+      checkinRemindersEnabled: false,
+      soundEffectsEnabled: true,
+      biometricUnlockEnabled: false,
+      themeMode: 'dark',
+      customAccent: null,
+      authBackgroundVariant: 'mesh',
+      pendingTour: false,
+
+      setCaregiverLocked: (locked) => set({ caregiverLocked: locked }),
+      setSelectOnReleaseEnabled: (enabled) => set({ selectOnReleaseEnabled: enabled }),
+      setGridColumns: (cols) => set({ gridColumns: cols }),
+      setDwellTimeEnabled: (enabled) => set({ dwellTimeEnabled: enabled }),
+      setDwellTimeMs: (ms) => set({ dwellTimeMs: ms }),
+      setScanModeEnabled: (v) => set({ scanModeEnabled: v }),
+      setScanIntervalMs: (ms) => set({ scanIntervalMs: ms }),
+      setCommunicationLogging: (enabled) => set({ communicationLoggingEnabled: enabled }),
+      setHapticsEnabled: (enabled) => set({ hapticsEnabled: enabled }),
+      setReduceMotionEnabled: (enabled) => set({ reduceMotionEnabled: enabled }),
+      setHighContrastEnabled: (enabled) => set({ highContrastEnabled: enabled }),
+      setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
+      setMedicationRemindersEnabled: (enabled) => set({ medicationRemindersEnabled: enabled }),
+      setCheckinRemindersEnabled: (enabled) => set({ checkinRemindersEnabled: enabled }),
+      setSoundEffectsEnabled: (enabled) => set({ soundEffectsEnabled: enabled }),
+      setBiometricUnlockEnabled: (enabled) => set({ biometricUnlockEnabled: enabled }),
+      setThemeMode: (mode) => set({ themeMode: mode }),
+      setCustomAccent: (hex) => set({ customAccent: hex }),
+      setAuthBackgroundVariant: (variant) => set({ authBackgroundVariant: variant }),
+      setPendingTour: (v) => set({ pendingTour: v }),
+
+      clearStore: () => set({
+        session: null, profile: null, role: 'participant', surface: 'aac',
+        cells: [], boards: [], words: [], boardHistory: [],
+        currentBoardId: null, communicationLoggingEnabled: false, caregiverLocked: false,
+      }),
+    }),
+    {
+      name: 'taptalk-store',
+      version: 1,
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) =>
+        Object.fromEntries(
+          Object.entries(state).filter(([k]) => !PERSIST_EXCLUDE.has(k as keyof AppStore))
+        ) as AppStore,
+      migrate: (persisted, _version) => persisted as AppStore,
+    }
+  )
+);
+
+// ─── Selectors ────────────────────────────────────────────────────────────────
+
+export const visibleCells = (cells: Cell[], category: string) =>
+  cells
+    .filter((c) => !c.is_hidden)
+    .filter((c) => category === 'all' || c.category === category)
+    .sort((a, b) => a.position - b.position);

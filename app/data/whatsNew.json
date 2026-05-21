@@ -1,0 +1,14 @@
+[
+  {
+    "version": "1.0.0",
+    "date": "2025-06-01",
+    "headline": "Welcome to VocaLink",
+    "features": [
+      { "icon": "chatbubble-ellipses", "title": "Symbol Board", "body": "Tap symbols to build sentences and speak with one touch." },
+      { "icon": "keypad", "title": "Text Keyboard", "body": "Type anything and hear it read aloud with word prediction." },
+      { "icon": "list", "title": "Daily Routine", "body": "Visual step-by-step schedule to support independence." },
+      { "icon": "happy", "title": "Emotion Check-In", "body": "Track how you feel each day with coping strategy tips." },
+      { "icon": "business", "title": "NDIS Dashboard", "body": "Manage your NDIS goals, providers, and support network in one place." }
+    ]
+  }
+]

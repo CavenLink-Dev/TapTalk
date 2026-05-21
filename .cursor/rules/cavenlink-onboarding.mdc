@@ -1,0 +1,18 @@
+---
+description: Skim production_helper brief before acting; avoid long doc analysis
+alwaysApply: true
+---
+
+# CavenLink agent onboarding (skim only)
+
+On **first work in this repo** in a session (or when the task needs product/UI context):
+
+1. **Skim** `production_helper/AGENT_BRIEF.md` (~2 minutes). Do not read the full folder first.
+2. For **UI/layout/design** tasks, also skim `production_helper/DESIGN_CHECKLIST.md` (~1 minute).
+3. **Start the user’s task** — open `cavenlink.md` or `IOS_design_help_template.md` only for a **specific gap**, not cover-to-cover.
+4. **Cap** time in `production_helper/` at ~3 minutes before the first code edit unless the user asked for research only.
+5. Prefer **live code** (`constants/theme.ts`, `constants/motion.ts`, sibling screens) over re-deriving from markdown.
+
+Index and rules: `production_helper/README.md`.
+
+Do **not** produce long summaries of the helper docs back to the user unless they asked. Internalize briefly and execute.
