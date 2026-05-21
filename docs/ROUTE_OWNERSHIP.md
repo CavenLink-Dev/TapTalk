@@ -1,6 +1,6 @@
 # TapTalk Route Ownership
 
-Last updated: May 2026
+Last updated: May 2026 (practitioner dual-entry update)
 
 This document categorizes the current Expo Router files so duplicate names do not get merged into the wrong surface. The source folders used for this audit are:
 
@@ -16,6 +16,7 @@ This document categorizes the current Expo Router files so duplicate names do no
   - `app/(worker)` for support worker screens.
   - `app/(business)` for business owner screens.
   - `app/(practitioner)` for practitioner screens.
+- Practitioners start in `app/(aac)` after sign-in (same as participant/guardian). They reach practitioner-specific tools via two entry points: the Care tab (injected into the AAC tab bar for practitioners only) and a "Professional" section in the AAC Settings screen. Neither entry point is the home surface — AAC is always home.
 - Same filenames across surfaces are separate screens unless the file is explicitly marked as an alias.
 - Exported reference pages are not runtime code. They are only used to confirm category and naming.
 
@@ -89,7 +90,8 @@ These routes are AAC-owned because they match the working AAC app at `C:\Users\l
 
 ### AAC Path Exceptions
 
-- `app/(aac)/care.tsx` — Practitioner bridge route. It is not core AAC content, but currently lives in the AAC tab layout to expose the practitioner care tab.
+- `app/(aac)/care.tsx` — Practitioner bridge route. Lives in the AAC tab layout so a Care tab can be injected for practitioners only (`href` is set to `null` for every other role). Redirects to `/(practitioner)/`.
+- `app/(aac)/settings/index.tsx` — Contains a "Professional" section rendered only when `role === 'practitioner'`. The three rows navigate to `/(practitioner)/`, `/(practitioner)/submissions`, and `/(practitioner)/aap` respectively, giving practitioners a Settings-based shortcut in addition to the Care tab.
 
 ## Worker Routes
 
@@ -132,9 +134,16 @@ These alias-only files were removed from the route tree because they only re-exp
 
 ## Practitioner Routes
 
-- `app/(practitioner)/index.tsx` — Practitioner dashboard. Reference: `practitioner/PractitionerDashboard.jsx`.
-- `app/(practitioner)/submissions.tsx` — Practitioner submissions. Reference: `practitioner/TherapistSubmissions.jsx`.
-- `app/(practitioner)/aap.tsx` — Practitioner AAC activity review. Reference: `practitioner/VocaLinkAAP.jsx`.
+Practitioners land in `/(aac)` after sign-in. They access practitioner-specific tools via two entry points:
+
+1. **Care tab** — injected into the AAC tab bar only when `role === 'practitioner'` (hidden via `href: null` for other roles). Tapping it redirects to `/(practitioner)/`.
+2. **Settings shortcut** — a "Professional" section in `app/(aac)/settings/index.tsx` visible only to practitioners, with direct links to the dashboard, submissions, and AAP documents.
+
+Neither entry point replaces AAC as the home surface.
+
+- `app/(practitioner)/index.tsx` — Practitioner dashboard. Entry point from Care tab and Settings shortcut. Reference: `practitioner/PractitionerDashboard.jsx`.
+- `app/(practitioner)/submissions.tsx` — Practitioner submissions list. Reference: `practitioner/TherapistSubmissions.jsx`.
+- `app/(practitioner)/aap.tsx` — Assistive Accommodation Plans. Reference: `practitioner/VocaLinkAAP.jsx`.
 - `app/(practitioner)/participant-detail.tsx` — Practitioner participant detail. Currently aliases worker participant detail.
 - `app/(practitioner)/_layout.tsx` — Practitioner stack layout.
 

@@ -8,69 +8,77 @@
  *   participant, guardian  → AAC tabs (Talk, Type, My Words, My Plan, More)
  *   support_worker         → Worker dashboard (Shifts, Participants, Docs, …)
  *   owner                  → Business dashboard (Roster, Workers, Clients, …)
- *   practitioner           → Practitioner dashboard (Submissions, Goals, …)
+ *   practitioner           → AAC tabs + Care tab (Submissions, AAP, …)
  */
 
 import {
   elevenLabsSpeak,
   isElevenLabsVoice,
   toRawVoiceId,
-} from '@/lib/elevenlabs';
-import { normalizePreviewSpeakText, normalizeSpeakText } from '@/lib/speakNormalize';
-import { ensureProfileExists } from '@/lib/profiles';
-import { checkIsPremium } from '@/lib/revenuecat';
-import { supabase } from '@/lib/supabase';
-import { Board, Cell, Profile } from '@/types/database';
-import { type CellSortMode } from '@/lib/services/cell-sorting';
-import type { ThemeKey } from '@/constants/theme';
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
-import { File, Paths } from 'expo-file-system';
-import * as Speech from 'expo-speech';
-import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+} from "@/lib/elevenlabs";
+import {
+  normalizePreviewSpeakText,
+  normalizeSpeakText,
+} from "@/lib/speakNormalize";
+import { ensureProfileExists } from "@/lib/profiles";
+import { checkIsPremium } from "@/lib/revenuecat";
+import { supabase } from "@/lib/supabase";
+import { Board, Cell, Profile } from "@/types/database";
+import { type CellSortMode } from "@/lib/services/cell-sorting";
+import type { ThemeKey } from "@/constants/theme";
+import { createAudioPlayer, type AudioPlayer } from "expo-audio";
+import { File, Paths } from "expo-file-system";
+import * as Speech from "expo-speech";
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-type Session = { user: { id: string; email?: string }; access_token?: string } | null;
+type Session = {
+  user: { id: string; email?: string };
+  access_token?: string;
+} | null;
 
 // ─── Role helpers ─────────────────────────────────────────────────────────────
 
 export type AppRole =
-  | 'participant'
-  | 'guardian'
-  | 'support_worker'
-  | 'owner'
-  | 'practitioner';
+  | "participant"
+  | "guardian"
+  | "support_worker"
+  | "owner"
+  | "practitioner";
 
-export type UISurface = 'aac' | 'worker' | 'business' | 'practitioner';
+export type UISurface = "aac" | "worker" | "business" | "practitioner";
 
-export function roleToSurface(role: AppRole | string | null | undefined): UISurface {
+export function roleToSurface(
+  role: AppRole | string | null | undefined,
+): UISurface {
   switch (role) {
-    case 'participant':
-    case 'guardian':
-      return 'aac';
-    case 'support_worker':
-      return 'worker';
-    case 'owner':
-      return 'business';
-    case 'practitioner':
-      return 'aac';
+    case "participant":
+    case "guardian":
+      return "aac";
+    case "support_worker":
+      return "worker";
+    case "owner":
+      return "business";
+    case "practitioner":
+      return "aac";
     default:
-      return 'aac';
+      return "aac";
   }
 }
 
 /** Derive canonical role from profile, checking all fields in priority order. */
 export function resolveRole(profile: Profile | null): AppRole {
-  if (!profile) return 'participant';
+  if (!profile) return "participant";
   const r = (profile as any).role || (profile as any).user_role;
   if (r) return r as AppRole;
   // Legacy user_type fallback
   const map: Record<string, AppRole> = {
-    participant: 'participant',
-    caregiver: 'guardian',
-    worker: 'support_worker',
+    participant: "participant",
+    caregiver: "guardian",
+    worker: "support_worker",
   };
-  return map[profile.user_type] ?? 'participant';
+  return map[profile.user_type] ?? "participant";
 }
 
 // ─── TTS helpers ──────────────────────────────────────────────────────────────
@@ -173,7 +181,7 @@ interface SettingsState {
   biometricUnlockEnabled: boolean;
   themeMode: ThemeKey;
   customAccent: string | null;
-  authBackgroundVariant: 'mesh' | 'symbols' | 'timeOfDay';
+  authBackgroundVariant: "mesh" | "symbols" | "timeOfDay";
   pendingTour: boolean;
   setPendingTour: (v: boolean) => void;
   setCaregiverLocked: (locked: boolean) => void;
@@ -188,15 +196,25 @@ interface SettingsState {
   setBiometricUnlockEnabled: (enabled: boolean) => void;
   setThemeMode: (mode: ThemeKey) => void;
   setCustomAccent: (hex: string | null) => void;
-  setAuthBackgroundVariant: (variant: 'mesh' | 'symbols' | 'timeOfDay') => void;
+  setAuthBackgroundVariant: (variant: "mesh" | "symbols" | "timeOfDay") => void;
   clearStore: () => void;
 }
 
-type AppStore = UserState & BoardState & SpeechBarState & TTSState & SettingsState;
+type AppStore = UserState &
+  BoardState &
+  SpeechBarState &
+  TTSState &
+  SettingsState;
 
 const PERSIST_EXCLUDE = new Set<keyof AppStore>([
-  'session', 'profile', 'cells', 'boards', 'words',
-  'boardHistory', 'isSpeaking', '_elevenLabsPlayer',
+  "session",
+  "profile",
+  "cells",
+  "boards",
+  "words",
+  "boardHistory",
+  "isSpeaking",
+  "_elevenLabsPlayer",
 ]);
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -207,8 +225,8 @@ export const useAppStore = create<AppStore>()(
       // ── User ───────────────────────────────────────────────────────────────
       session: null,
       profile: null,
-      role: 'participant',
-      surface: 'aac',
+      role: "participant",
+      surface: "aac",
 
       setSession: (session) => set({ session }),
       setProfile: (profile) => {
@@ -219,12 +237,12 @@ export const useAppStore = create<AppStore>()(
       loadProfile: async (userId: string) => {
         await ensureProfileExists(userId);
         const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', userId)
+          .from("profiles")
+          .select("*")
+          .eq("id", userId)
           .single();
         if (error || !data) {
-          set({ profile: null, role: 'participant', surface: 'aac' });
+          set({ profile: null, role: "participant", surface: "aac" });
           return;
         }
         const role = resolveRole(data as Profile);
@@ -233,7 +251,9 @@ export const useAppStore = create<AppStore>()(
           role,
           surface: roleToSurface(role),
           communicationLoggingEnabled: (data as any).consent_given ?? false,
-          highContrastEnabled: get().highContrastEnabled || (data as any).theme === 'high_contrast',
+          highContrastEnabled:
+            get().highContrastEnabled ||
+            (data as any).theme === "high_contrast",
         });
       },
 
@@ -241,9 +261,9 @@ export const useAppStore = create<AppStore>()(
         const userId = get().session?.user.id;
         if (!userId) return;
         const { data, error } = await supabase
-          .from('profiles')
+          .from("profiles")
           .update(updates)
-          .eq('id', userId)
+          .eq("id", userId)
           .select()
           .single();
         if (error) throw error;
@@ -258,10 +278,10 @@ export const useAppStore = create<AppStore>()(
       defaultBoardId: null,
       cells: [],
       boards: [],
-      activeCategory: 'all',
+      activeCategory: "all",
       editMode: false,
       boardHistory: [],
-      cellSortMode: 'custom',
+      cellSortMode: "custom",
 
       setCellSortMode: (mode) => set({ cellSortMode: mode }),
       setCells: (cells) => set({ cells }),
@@ -285,12 +305,19 @@ export const useAppStore = create<AppStore>()(
       hideCell: async (cellId: string) => {
         const cell = get().cells.find((c) => c.id === cellId) ?? null;
         set((s) => ({
-          cells: s.cells.map((c) => (c.id === cellId ? { ...c, is_hidden: true } : c)),
+          cells: s.cells.map((c) =>
+            c.id === cellId ? { ...c, is_hidden: true } : c,
+          ),
         }));
-        const { error } = await supabase.from('cells').update({ is_hidden: true }).eq('id', cellId);
+        const { error } = await supabase
+          .from("cells")
+          .update({ is_hidden: true })
+          .eq("id", cellId);
         if (error) {
           set((s) => ({
-            cells: s.cells.map((c) => (c.id === cellId ? { ...c, is_hidden: false } : c)),
+            cells: s.cells.map((c) =>
+              c.id === cellId ? { ...c, is_hidden: false } : c,
+            ),
           }));
           return null;
         }
@@ -304,7 +331,12 @@ export const useAppStore = create<AppStore>()(
         const updated = cells.map((c, i) => ({ ...c, position: i }));
         set({ cells: updated });
         await Promise.all(
-          updated.map((c) => supabase.from('cells').update({ position: c.position }).eq('id', c.id))
+          updated.map((c) =>
+            supabase
+              .from("cells")
+              .update({ position: c.position })
+              .eq("id", c.id),
+          ),
         );
       },
 
@@ -312,7 +344,8 @@ export const useAppStore = create<AppStore>()(
       words: [],
       append: (word) => set((s) => ({ words: [...s.words, word] })),
       removeLastWord: () => set((s) => ({ words: s.words.slice(0, -1) })),
-      removeWordAt: (index) => set((s) => ({ words: s.words.filter((_, i) => i !== index) })),
+      removeWordAt: (index) =>
+        set((s) => ({ words: s.words.filter((_, i) => i !== index) })),
       clear: () => set({ words: [] }),
 
       // ── TTS ────────────────────────────────────────────────────────────────
@@ -331,20 +364,31 @@ export const useAppStore = create<AppStore>()(
           try {
             const base = get().profile?.speech_rate ?? 1.0;
             player.setPlaybackRate(toHumanAacRate(base * next));
-          } catch { /* non-fatal */ }
+          } catch {
+            /* non-fatal */
+          }
         }
         return next;
       },
 
       speak: async (text: string) => {
         const normalized = normalizeSpeakText(text);
-        const { profile, _elevenLabsPlayer: prevPlayer, speechRateMultiplier } = get();
+        const {
+          profile,
+          _elevenLabsPlayer: prevPlayer,
+          speechRateMultiplier,
+        } = get();
         const baseRate = profile?.speech_rate ?? 1.0;
         const effectiveRate = toHumanAacRate(baseRate * speechRateMultiplier);
         cancelQueuedPreviewSpeech();
         Speech.stop();
         if (prevPlayer) {
-          try { prevPlayer.pause(); prevPlayer.remove(); } catch { /* non-fatal */ }
+          try {
+            prevPlayer.pause();
+            prevPlayer.remove();
+          } catch {
+            /* non-fatal */
+          }
           set({ _elevenLabsPlayer: null });
         }
         set({ isSpeaking: true });
@@ -352,24 +396,41 @@ export const useAppStore = create<AppStore>()(
         if (isElevenLabsVoice(preferredVoice)) {
           const rawId = toRawVoiceId(preferredVoice!);
           const mp3Bytes = await elevenLabsSpeak(rawId, normalized, {
-            speed: effectiveRate, pitch: profile?.speech_pitch ?? 1.0,
+            speed: effectiveRate,
+            pitch: profile?.speech_pitch ?? 1.0,
           });
           if (!mp3Bytes) {
             Speech.speak(normalized, {
-              language: 'en-AU', rate: effectiveRate, pitch: profile?.speech_pitch ?? 1.0,
-              onDone: () => { set({ isSpeaking: false }); },
-              onError: () => { set({ isSpeaking: false }); },
+              language: "en-AU",
+              rate: effectiveRate,
+              pitch: profile?.speech_pitch ?? 1.0,
+              onDone: () => {
+                set({ isSpeaking: false });
+              },
+              onError: () => {
+                set({ isSpeaking: false });
+              },
             });
             return;
           }
           try {
-            const audioFile = new File(Paths.cache, `taptalk_tts_${Date.now()}.mp3`);
+            const audioFile = new File(
+              Paths.cache,
+              `taptalk_tts_${Date.now()}.mp3`,
+            );
             audioFile.create({ overwrite: true });
             audioFile.write(mp3Bytes);
-            const player = createAudioPlayer({ uri: audioFile.uri }, { updateInterval: 250 });
-            try { player.setPlaybackRate(effectiveRate); } catch { /* non-fatal */ }
+            const player = createAudioPlayer(
+              { uri: audioFile.uri },
+              { updateInterval: 250 },
+            );
+            try {
+              player.setPlaybackRate(effectiveRate);
+            } catch {
+              /* non-fatal */
+            }
             let sub: { remove: () => void } | null = null;
-            sub = player.addListener('playbackStatusUpdate', (status) => {
+            sub = player.addListener("playbackStatusUpdate", (status) => {
               if (status.didJustFinish) {
                 sub?.remove();
                 player.remove();
@@ -383,10 +444,16 @@ export const useAppStore = create<AppStore>()(
           }
         } else {
           Speech.speak(normalized, {
-            language: 'en-AU', rate: effectiveRate, pitch: profile?.speech_pitch ?? 1.0,
+            language: "en-AU",
+            rate: effectiveRate,
+            pitch: profile?.speech_pitch ?? 1.0,
             voice: preferredVoice ?? undefined,
-            onDone: () => { set({ isSpeaking: false }); },
-            onError: () => { set({ isSpeaking: false }); },
+            onDone: () => {
+              set({ isSpeaking: false });
+            },
+            onError: () => {
+              set({ isSpeaking: false });
+            },
           });
         }
       },
@@ -398,16 +465,30 @@ export const useAppStore = create<AppStore>()(
         const runPreview = async (): Promise<void> => {
           if (token !== previewSpeechToken) return;
           const { profile, speechRateMultiplier } = get();
-          const previewRate = toHumanAacRate((profile?.speech_rate ?? 1.0) * speechRateMultiplier);
+          const previewRate = toHumanAacRate(
+            (profile?.speech_rate ?? 1.0) * speechRateMultiplier,
+          );
           return new Promise<void>((resolve) => {
             let settled = false;
-            const finish = () => { if (!settled) { settled = true; resolve(); } };
+            const finish = () => {
+              if (!settled) {
+                settled = true;
+                resolve();
+              }
+            };
             Speech.speak(normalized, {
-              language: 'en-AU', rate: previewRate, pitch: profile?.speech_pitch ?? 1.0,
+              language: "en-AU",
+              rate: previewRate,
+              pitch: profile?.speech_pitch ?? 1.0,
               volume: 0.55,
-              voice: (profile?.preferred_voice && !isElevenLabsVoice(profile.preferred_voice))
-                ? profile.preferred_voice : undefined,
-              onDone: finish, onStopped: finish, onError: finish,
+              voice:
+                profile?.preferred_voice &&
+                !isElevenLabsVoice(profile.preferred_voice)
+                  ? profile.preferred_voice
+                  : undefined,
+              onDone: finish,
+              onStopped: finish,
+              onError: finish,
             });
           });
         };
@@ -420,7 +501,12 @@ export const useAppStore = create<AppStore>()(
         Speech.stop();
         const { _elevenLabsPlayer } = get();
         if (_elevenLabsPlayer) {
-          try { _elevenLabsPlayer.pause(); _elevenLabsPlayer.remove(); } catch { /* non-fatal */ }
+          try {
+            _elevenLabsPlayer.pause();
+            _elevenLabsPlayer.remove();
+          } catch {
+            /* non-fatal */
+          }
         }
         set({ isSpeaking: false, _elevenLabsPlayer: null });
       },
@@ -447,7 +533,8 @@ export const useAppStore = create<AppStore>()(
       symbolPickerResult: null,
       setSymbolPickerResult: (id) => set({ symbolPickerResult: id }),
       symbolPickerMultiResult: null,
-      setSymbolPickerMultiResult: (ids) => set({ symbolPickerMultiResult: ids }),
+      setSymbolPickerMultiResult: (ids) =>
+        set({ symbolPickerMultiResult: ids }),
       favouriteSymbolIds: [],
       setFavouriteSymbolIds: (ids) => set({ favouriteSymbolIds: ids }),
       communicationLoggingEnabled: false,
@@ -459,49 +546,70 @@ export const useAppStore = create<AppStore>()(
       checkinRemindersEnabled: false,
       soundEffectsEnabled: true,
       biometricUnlockEnabled: false,
-      themeMode: 'dark',
+      themeMode: "dark",
       customAccent: null,
-      authBackgroundVariant: 'mesh',
+      authBackgroundVariant: "mesh",
       pendingTour: false,
 
       setCaregiverLocked: (locked) => set({ caregiverLocked: locked }),
-      setSelectOnReleaseEnabled: (enabled) => set({ selectOnReleaseEnabled: enabled }),
+      setSelectOnReleaseEnabled: (enabled) =>
+        set({ selectOnReleaseEnabled: enabled }),
       setGridColumns: (cols) => set({ gridColumns: cols }),
       setDwellTimeEnabled: (enabled) => set({ dwellTimeEnabled: enabled }),
       setDwellTimeMs: (ms) => set({ dwellTimeMs: ms }),
       setScanModeEnabled: (v) => set({ scanModeEnabled: v }),
       setScanIntervalMs: (ms) => set({ scanIntervalMs: ms }),
-      setCommunicationLogging: (enabled) => set({ communicationLoggingEnabled: enabled }),
+      setCommunicationLogging: (enabled) =>
+        set({ communicationLoggingEnabled: enabled }),
       setHapticsEnabled: (enabled) => set({ hapticsEnabled: enabled }),
-      setReduceMotionEnabled: (enabled) => set({ reduceMotionEnabled: enabled }),
-      setHighContrastEnabled: (enabled) => set({ highContrastEnabled: enabled }),
-      setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
-      setMedicationRemindersEnabled: (enabled) => set({ medicationRemindersEnabled: enabled }),
-      setCheckinRemindersEnabled: (enabled) => set({ checkinRemindersEnabled: enabled }),
-      setSoundEffectsEnabled: (enabled) => set({ soundEffectsEnabled: enabled }),
-      setBiometricUnlockEnabled: (enabled) => set({ biometricUnlockEnabled: enabled }),
+      setReduceMotionEnabled: (enabled) =>
+        set({ reduceMotionEnabled: enabled }),
+      setHighContrastEnabled: (enabled) =>
+        set({ highContrastEnabled: enabled }),
+      setNotificationsEnabled: (enabled) =>
+        set({ notificationsEnabled: enabled }),
+      setMedicationRemindersEnabled: (enabled) =>
+        set({ medicationRemindersEnabled: enabled }),
+      setCheckinRemindersEnabled: (enabled) =>
+        set({ checkinRemindersEnabled: enabled }),
+      setSoundEffectsEnabled: (enabled) =>
+        set({ soundEffectsEnabled: enabled }),
+      setBiometricUnlockEnabled: (enabled) =>
+        set({ biometricUnlockEnabled: enabled }),
       setThemeMode: (mode) => set({ themeMode: mode }),
       setCustomAccent: (hex) => set({ customAccent: hex }),
-      setAuthBackgroundVariant: (variant) => set({ authBackgroundVariant: variant }),
+      setAuthBackgroundVariant: (variant) =>
+        set({ authBackgroundVariant: variant }),
       setPendingTour: (v) => set({ pendingTour: v }),
 
-      clearStore: () => set({
-        session: null, profile: null, role: 'participant', surface: 'aac',
-        cells: [], boards: [], words: [], boardHistory: [],
-        currentBoardId: null, communicationLoggingEnabled: false, caregiverLocked: false,
-      }),
+      clearStore: () =>
+        set({
+          session: null,
+          profile: null,
+          role: "participant",
+          surface: "aac",
+          cells: [],
+          boards: [],
+          words: [],
+          boardHistory: [],
+          currentBoardId: null,
+          communicationLoggingEnabled: false,
+          caregiverLocked: false,
+        }),
     }),
     {
-      name: 'taptalk-store',
+      name: "taptalk-store",
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) =>
         Object.fromEntries(
-          Object.entries(state).filter(([k]) => !PERSIST_EXCLUDE.has(k as keyof AppStore))
+          Object.entries(state).filter(
+            ([k]) => !PERSIST_EXCLUDE.has(k as keyof AppStore),
+          ),
         ) as AppStore,
       migrate: (persisted, _version) => persisted as AppStore,
-    }
-  )
+    },
+  ),
 );
 
 // ─── Selectors ────────────────────────────────────────────────────────────────
@@ -509,5 +617,5 @@ export const useAppStore = create<AppStore>()(
 export const visibleCells = (cells: Cell[], category: string) =>
   cells
     .filter((c) => !c.is_hidden)
-    .filter((c) => category === 'all' || c.category === category)
+    .filter((c) => category === "all" || c.category === category)
     .sort((a, b) => a.position - b.position);
