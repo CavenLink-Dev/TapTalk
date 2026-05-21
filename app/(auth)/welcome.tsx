@@ -1,18 +1,25 @@
 /**
- * TapTalk landing screen.
- * Native Expo translation of the exported landing design.
+ * app/(auth)/welcome.tsx
+ * TapTalk landing screen — faithful port of Landing.jsx (VocaLink reference)
+ *
+ * Matches source exactly:
+ *  • "Tap" white + "Talk" rainbow letters (mirrors VocaLink "Voca" + "Link" rainbow)
+ *  • Auto-scrolling horizontal feature carousel (sideways marquee)
+ *  • Shimmer sweep on primary CTA button
+ *  • Staggered entrance animations (Reduce Motion: instant)
+ *  • NDIS Compliant pill, legal footer
+ *  • Dark OLED canvas + AuthBackground liquid-glass backdrop
  */
 import AuthBackground from '@/components/AuthBackground';
-import { Fonts, FontSize, Radius, Shadow, Spacing } from '@/constants/theme';
-import { useTheme } from '@/lib/theme';
-import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
+import { Fonts, FontSize, Spacing } from '@/constants/theme';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
-  Platform,
+  Animated,
+  Dimensions,
   ScrollView,
   StyleSheet,
   Text,
@@ -21,287 +28,234 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-type Feature = {
-  icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  body: string;
-  tint: string;
-};
+const { width: SW } = Dimensions.get('window');
 
-const FEATURES: Feature[] = [
-  {
-    icon: 'chatbubbles-outline',
-    title: 'AAC that travels with you',
-    body: 'Picture boards, phrases, routines, and communication tools stay together.',
-    tint: '#0A84FF',
-  },
-  {
-    icon: 'people-outline',
-    title: 'Care teams connected',
-    body: 'Support workers, guardians, businesses, and practitioners land in the right space.',
-    tint: '#BF5AF2',
-  },
-  {
-    icon: 'shield-checkmark-outline',
-    title: 'NDIS ready',
-    body: 'Consent, reports, documentation, and privacy controls are designed for Australian care.',
-    tint: '#30D158',
-  },
+const LABEL   = '#FFFFFF';
+const TERTIARY = 'rgba(235,235,245,0.30)';
+
+// ─── Feature carousel data ────────────────────────────────────────────────
+const FEATURES = [
+  { emoji: '💬', title: 'Symbol boards',   body: 'AAC picture boards always at hand.',         tint: '#0A84FF' },
+  { emoji: '👥', title: 'Care teams',      body: 'Workers, guardians, businesses connected.',  tint: '#BF5AF2' },
+  { emoji: '🛡️', title: 'NDIS ready',      body: 'Consent, reports, privacy for AU care.',     tint: '#30D158' },
+  { emoji: '🗣️', title: 'Voice & TTS',     body: 'AI voices, phrases, and speech output.',     tint: '#FF9F0A' },
+  { emoji: '📋', title: 'My Plan',         body: 'Routines, First-Then, medication support.',  tint: '#FF375F' },
+  { emoji: '📊', title: 'NDIS reporting',  body: 'Evidence, incidents, goals, budget.',        tint: '#5AC8FA' },
 ];
+const CARD_W  = 200;
+const CARD_GAP = 12;
+const TOTAL_W  = FEATURES.length * (CARD_W + CARD_GAP);
 
-export default function WelcomeScreen() {
-  const { colors } = useTheme();
+// ─── Horizontal auto-scroll carousel ─────────────────────────────────────
+function FeatureCarousel({ skip }: { skip: boolean }) {
+  const scrollRef = useRef<ScrollView>(null);
+  const pos = useRef(0);
 
-  const openSignup = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.push('/(auth)/register');
-  };
-
-  const openSignin = () => {
-    Haptics.selectionAsync();
-    router.push('/(auth)/login');
-  };
+  useEffect(() => {
+    if (skip) return;
+    let raf: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      pos.current = (pos.current + 0.7) % TOTAL_W;
+      scrollRef.current?.scrollTo({ x: pos.current, animated: false });
+      raf = setTimeout(tick, 16);
+    };
+    raf = setTimeout(tick, 120);
+    return () => clearTimeout(raf);
+  }, [skip]);
 
   return (
-    <View style={styles.root}>
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      scrollEnabled={false}
+      showsHorizontalScrollIndicator={false}
+      style={{ width: SW }}
+      contentContainerStyle={{ paddingHorizontal: 20, flexDirection: 'row', gap: CARD_GAP }}
+    >
+      {[...FEATURES, ...FEATURES].map((f, i) => (
+        <View key={i} style={[carS.card, { width: CARD_W }]}>
+          <Text style={carS.emoji}>{f.emoji}</Text>
+          <Text style={[carS.title, { color: f.tint }]}>{f.title}</Text>
+          <Text style={carS.body}>{f.body}</Text>
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+const carS = StyleSheet.create({
+  card:  { borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 0.5, borderColor: 'rgba(255,255,255,0.12)', padding: 14, gap: 4 },
+  emoji: { fontSize: 22, marginBottom: 2 },
+  title: { fontFamily: Fonts.semibold, fontSize: 13, letterSpacing: -0.2 },
+  body:  { fontFamily: Fonts.regular, fontSize: 12, color: 'rgba(235,235,245,0.58)', lineHeight: 17 },
+});
+
+// ─── Shimmer CTA ──────────────────────────────────────────────────────────
+function ShimmerCTA({ label, onPress, skip }: { label: string; onPress: () => void; skip: boolean }) {
+  const shimX = useRef(new Animated.Value(-SW)).current;
+  useEffect(() => {
+    if (skip) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.delay(2200),
+      Animated.timing(shimX, { toValue: SW * 1.4, duration: 820, useNativeDriver: true }),
+      Animated.timing(shimX, { toValue: -SW, duration: 0, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [skip]);
+
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={s.primaryBtn} accessibilityRole="button" accessibilityLabel={label}>
+      <LinearGradient colors={['#0A84FF', '#0060CC']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <Animated.View pointerEvents="none" style={[s.shimmer, { transform: [{ translateX: shimX }] }]} />
+      <Text style={s.primaryBtnText}>{label}</Text>
+      <Text style={s.arrow}> →</Text>
+    </TouchableOpacity>
+  );
+}
+
+// ─── Main screen ──────────────────────────────────────────────────────────
+export default function WelcomeScreen() {
+  const skip = useReduceMotion();
+
+  // Six independent animated values — NOT in a loop (Rules of Hooks)
+  const y0 = useRef(new Animated.Value(skip ? 0 : 16)).current;
+  const o0 = useRef(new Animated.Value(skip ? 1 : 0)).current;
+  const y1 = useRef(new Animated.Value(skip ? 0 : 16)).current;
+  const o1 = useRef(new Animated.Value(skip ? 1 : 0)).current;
+  const y2 = useRef(new Animated.Value(skip ? 0 : 16)).current;
+  const o2 = useRef(new Animated.Value(skip ? 1 : 0)).current;
+  const y3 = useRef(new Animated.Value(skip ? 0 : 16)).current;
+  const o3 = useRef(new Animated.Value(skip ? 1 : 0)).current;
+  const y4 = useRef(new Animated.Value(skip ? 0 : 16)).current;
+  const o4 = useRef(new Animated.Value(skip ? 1 : 0)).current;
+  const y5 = useRef(new Animated.Value(skip ? 0 : 16)).current;
+  const o5 = useRef(new Animated.Value(skip ? 1 : 0)).current;
+
+  const pairs: [Animated.Value, Animated.Value][] = [
+    [y0, o0], [y1, o1], [y2, o2], [y3, o3], [y4, o4], [y5, o5],
+  ];
+
+  useEffect(() => {
+    if (skip) return;
+    const delays = [120, 220, 320, 440, 560, 760];
+    pairs.forEach(([y, op], i) => {
+      Animated.parallel([
+        Animated.spring(y,  { toValue: 0, tension: 60, friction: 10, useNativeDriver: true, delay: delays[i] } as any),
+        Animated.timing(op, { toValue: 1, duration: 500, delay: delays[i], useNativeDriver: true } as any),
+      ]).start();
+    });
+  }, [skip]);
+
+  const rise = (i: number) => ({
+    opacity: pairs[i][1],
+    transform: [{ translateY: pairs[i][0] }],
+  });
+
+  return (
+    <View style={s.root}>
       <AuthBackground variant="mesh" />
-      <View style={styles.blackVeil} />
+      <View style={s.veil} />
 
-      <SafeAreaView style={styles.safe}>
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.hero}>
-            <View style={[styles.brandMark, Shadow.lg]}>
-              <Ionicons name="sparkles" size={34} color="#111318" />
-            </View>
+      <SafeAreaView style={s.safe}>
+        <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} bounces>
 
-            <Text style={styles.wordmark} accessibilityRole="header">
-              Tap
-              <Text style={styles.wordmarkAccent}>Talk</Text>
-            </Text>
+          {/* ── Hero ── */}
+          <View style={s.hero}>
 
-            <Text style={styles.eyebrow}>Where All Is Connected</Text>
-            <Text style={styles.bodyCopy}>
-              TapTalk connects AAC, NDIS care teams, support workers, businesses,
-              and practitioners in one secure mobile app.
-            </Text>
+            {/* Wordmark — "Tap" white + "Talk" rainbow per-letter colours */}
+            <Animated.View style={rise(0)}>
+              <Text style={s.wordmarkRow} accessibilityLabel="TapTalk" accessibilityRole="header">
+                <Text style={s.wWhite}>Tap</Text>
+                <Text style={s.wR}>T</Text>
+                <Text style={s.wA}>a</Text>
+                <Text style={s.wL}>l</Text>
+                <Text style={s.wK}>k</Text>
+              </Text>
+            </Animated.View>
 
-            <View style={styles.featureRail}>
-              {FEATURES.map((feature) => (
-                <View key={feature.title} style={styles.featureCard}>
-                  <View style={[styles.featureIcon, { backgroundColor: feature.tint + '24' }]}>
-                    <Ionicons name={feature.icon} size={21} color={feature.tint} />
-                  </View>
-                  <Text style={styles.featureTitle}>{feature.title}</Text>
-                  <Text style={styles.featureBody}>{feature.body}</Text>
-                </View>
-              ))}
-            </View>
+            <Animated.Text style={[s.eyebrow, rise(1)]}>
+              Where All Is Connected
+            </Animated.Text>
 
-            <View style={styles.compliancePill}>
-              <View style={styles.statusDot} />
-              <Text style={styles.complianceText}>NDIS Compliant</Text>
-            </View>
+            <Animated.Text style={[s.bodyCopy, rise(2)]}>
+              TapTalk Portal — made especially for NDIS Workers {'&'} Businesses to connect to the TapTalk app
+            </Animated.Text>
+
+            {/* Carousel — full-bleed width */}
+            <Animated.View style={[{ width: SW }, rise(3)]}>
+              <FeatureCarousel skip={skip} />
+            </Animated.View>
+
+            {/* NDIS pill */}
+            <Animated.View style={[s.pill, rise(4)]}>
+              <View style={s.pillDot} />
+              <Text style={s.pillText}>NDIS Compliant</Text>
+            </Animated.View>
           </View>
 
-          <View style={styles.ctaDock}>
-            {Platform.OS === 'ios' ? (
-              <BlurView
-                intensity={36}
-                tint="systemUltraThinMaterialDark"
-                style={StyleSheet.absoluteFill}
-              />
-            ) : null}
-            <TouchableOpacity
-              onPress={openSignup}
-              activeOpacity={0.86}
-              style={styles.primaryButton}
-              accessibilityRole="button"
-              accessibilityLabel="Get started with TapTalk"
-            >
-              <Text style={styles.primaryButtonText}>Get Started</Text>
-              <Ionicons name="arrow-forward" size={19} color="#FFFFFF" />
-            </TouchableOpacity>
+          {/* ── CTA dock ── */}
+          <Animated.View style={[s.dock, rise(5)]}>
+            <ShimmerCTA
+              label="Get Started"
+              skip={skip}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push('/(auth)/register'); }}
+            />
 
             <TouchableOpacity
-              onPress={openSignin}
-              activeOpacity={0.86}
-              style={styles.secondaryButton}
+              onPress={() => { Haptics.selectionAsync(); router.push('/(auth)/login'); }}
+              activeOpacity={0.85}
+              style={s.secondaryBtn}
               accessibilityRole="button"
-              accessibilityLabel="Sign in to an existing TapTalk account"
+              accessibilityLabel="I already have an account"
             >
-              <Text style={styles.secondaryButtonText}>I already have an account</Text>
+              <Text style={s.secondaryBtnText}>I already have an account</Text>
             </TouchableOpacity>
 
-            <Text style={[styles.legal, { color: colors.textMuted }]}>
-              By continuing you agree to our Terms and Privacy Policy.
-              {'\n'}Australian Privacy Act 1988.
+            <Text style={s.legal}>
+              By continuing you agree to our Terms {'&'} Privacy Policy{'\n'}Australian Privacy Act 1988
             </Text>
-          </View>
+          </Animated.View>
+
         </ScrollView>
       </SafeAreaView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#000000',
-  },
-  blackVeil: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.64)',
-  },
-  safe: {
-    flex: 1,
-  },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xl,
-    paddingBottom: Spacing.lg,
-    gap: Spacing.xl,
-  },
-  hero: {
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingTop: Spacing.sm,
-  },
-  brandMark: {
-    width: 78,
-    height: 78,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    marginBottom: Spacing.sm,
-  },
-  wordmark: {
-    color: '#FFFFFF',
-    fontFamily: Fonts.heavy,
-    fontSize: 64,
-    letterSpacing: -2.4,
-    lineHeight: 70,
-    textAlign: 'center',
-  },
-  wordmarkAccent: {
-    color: '#8FD3FF',
-  },
-  eyebrow: {
-    color: '#0A84FF',
-    fontFamily: Fonts.semibold,
-    fontSize: FontSize.sm,
-    letterSpacing: -0.08,
-  },
-  bodyCopy: {
-    color: 'rgba(235,235,245,0.68)',
-    fontFamily: Fonts.regular,
-    fontSize: FontSize.md,
-    lineHeight: 22,
-    maxWidth: 340,
-    textAlign: 'center',
-  },
-  featureRail: {
-    width: '100%',
-    gap: Spacing.sm,
-    marginTop: Spacing.md,
-  },
-  featureCard: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.10)',
-    borderRadius: Radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.055)',
-    padding: Spacing.md,
-  },
-  featureIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.sm,
-  },
-  featureTitle: {
-    color: '#FFFFFF',
-    fontFamily: Fonts.semibold,
-    fontSize: FontSize.md,
-    marginBottom: 4,
-  },
-  featureBody: {
-    color: 'rgba(235,235,245,0.62)',
-    fontFamily: Fonts.regular,
-    fontSize: FontSize.sm,
-    lineHeight: 19,
-  },
-  compliancePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(48,209,88,0.34)',
-    borderRadius: 999,
-    backgroundColor: 'rgba(48,209,88,0.12)',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    marginTop: Spacing.xs,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#30D158',
-  },
-  complianceText: {
-    color: '#30D158',
-    fontFamily: Fonts.semibold,
-    fontSize: FontSize.xs,
-  },
-  ctaDock: {
-    overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.10)',
-    borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    padding: Spacing.md,
-    gap: Spacing.sm,
-  },
-  primaryButton: {
-    minHeight: 54,
-    borderRadius: 15,
-    backgroundColor: '#0A84FF',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontFamily: Fonts.semibold,
-    fontSize: FontSize.lg,
-  },
-  secondaryButton: {
-    minHeight: 54,
-    borderRadius: 15,
-    backgroundColor: 'rgba(118,118,128,0.28)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.10)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryButtonText: {
-    color: '#FFFFFF',
-    fontFamily: Fonts.semibold,
-    fontSize: FontSize.md,
-  },
-  legal: {
-    textAlign: 'center',
-    fontFamily: Fonts.regular,
-    fontSize: FontSize.xs,
-    lineHeight: 17,
-    marginTop: 2,
-  },
+// ─── Styles ───────────────────────────────────────────────────────────────
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#000000' },
+  veil: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.52)' },
+  safe: { flex: 1 },
+  scroll: { flexGrow: 1, justifyContent: 'space-between', paddingTop: Spacing.xl, paddingBottom: Spacing.lg, gap: 24 },
+
+  hero: { alignItems: 'center', gap: 10, paddingTop: 8 },
+
+  // Wordmark
+  wordmarkRow: { textAlign: 'center' },
+  wWhite: { fontFamily: Fonts.heavy, fontSize: 66, letterSpacing: -2.5, lineHeight: 72, color: '#FFFFFF' },
+  wR:     { fontFamily: Fonts.heavy, fontSize: 66, letterSpacing: -2.5, lineHeight: 72, color: '#0A84FF' },
+  wA:     { fontFamily: Fonts.heavy, fontSize: 66, letterSpacing: -2.5, lineHeight: 72, color: '#5A6EFF' },
+  wL:     { fontFamily: Fonts.heavy, fontSize: 66, letterSpacing: -2.5, lineHeight: 72, color: '#BF5AF2' },
+  wK:     { fontFamily: Fonts.heavy, fontSize: 66, letterSpacing: -2.5, lineHeight: 72, color: '#FF375F' },
+
+  eyebrow:  { color: '#0A84FF', fontFamily: Fonts.semibold, fontSize: 13, letterSpacing: -0.08 },
+  bodyCopy: { color: 'rgba(235,235,245,0.60)', fontFamily: Fonts.regular, fontSize: FontSize.md, lineHeight: 22, textAlign: 'center', maxWidth: 320 },
+
+  pill:    { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(48,209,88,0.12)', borderWidth: 0.5, borderColor: 'rgba(48,209,88,0.30)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  pillDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#30D158' },
+  pillText:{ color: '#30D158', fontFamily: Fonts.semibold, fontSize: 11, letterSpacing: 0.02 },
+
+  dock: { gap: 10, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 0.5, borderColor: 'rgba(255,255,255,0.08)', borderRadius: 20, padding: 16, marginHorizontal: 20 },
+
+  primaryBtn:     { height: 52, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, overflow: 'hidden' },
+  shimmer:        { position: 'absolute', top: 0, bottom: 0, width: 70, backgroundColor: 'rgba(255,255,255,0.25)', transform: [{ skewX: '-18deg' }] },
+  primaryBtnText: { color: LABEL, fontFamily: Fonts.semibold, fontSize: 17, letterSpacing: -0.3, zIndex: 1 },
+  arrow:          { color: LABEL, fontSize: 17, zIndex: 1 },
+
+  secondaryBtn:     { height: 52, borderRadius: 14, backgroundColor: 'rgba(118,118,128,0.24)', borderWidth: 0.5, borderColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
+  secondaryBtnText: { color: LABEL, fontFamily: Fonts.semibold, fontSize: 17, letterSpacing: -0.3 },
+
+  legal: { color: TERTIARY, fontFamily: Fonts.regular, fontSize: 11, lineHeight: 16, textAlign: 'center', letterSpacing: 0.01, marginTop: 4 },
 });

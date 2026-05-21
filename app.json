@@ -4,7 +4,7 @@
     "slug": "taptalk",
     "version": "1.0.0",
     "updates": {
-      "url": "https://u.expo.dev/13f03582-195c-4fc0-acd4-10ae774d83ca"
+      "url": "https://u.expo.dev/97ac1284-4fc9-4398-9934-0ffc19b8f3b7"
     },
     "orientation": "portrait",
     "icon": "./assets/icon/icon.png",
@@ -86,10 +86,10 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "13f03582-195c-4fc0-acd4-10ae774d83ca"
+        "projectId": "97ac1284-4fc9-4398-9934-0ffc19b8f3b7"
       }
     },
-    "owner": "taptalk",
+    "owner": "cavenlink",
     "runtimeVersion": {
       "policy": "appVersion"
     }
