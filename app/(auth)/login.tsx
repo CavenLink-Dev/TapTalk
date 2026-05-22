@@ -6,8 +6,7 @@
  *  • Keyboard no longer dismisses after one character (removed controlled
  *    TextInput re-render issue — each Field is now fully uncontrolled-safe
  *    with stable refs and no key prop on the form)
- *  • Demo mode: typing "demo" in Business ID or Participant Reference Number
- *    on the Sign In tab auto-logs in regardless of email/password
+ *  • Internal dev shortcut is hidden from visible UI
  *  • iOS glass card background on the form area (blurry, see-through, rounded)
  *  • Improved visual polish following iOS Design Excellence guidelines
  */
@@ -55,7 +54,7 @@ const SYSTEM_RED = "#FF453A";
 const ORANGE_BADGE = "#FF9500";
 const SYSTEM_BLUE = "#0A84FF";
 
-// Demo trigger
+// Internal dev shortcut — not exposed in UI.
 const DEMO_TRIGGER = "demo";
 
 // Per-role icon background tints — iOS system colors (dark, desaturated).
@@ -470,8 +469,8 @@ function RoleSheet({
                 <View
                   style={[
                     rs.iconWrap,
-                    { backgroundColor: ROLE_TINT[value] },
                     active && rs.iconWrapActive,
+                    { backgroundColor: ROLE_TINT[value] },
                   ]}
                 >
                   <Ionicons
@@ -687,11 +686,16 @@ export default function LoginScreen() {
     () => ({
       length: password.length >= 8,
       number: /\d/.test(password),
-      special: /[!@#$%^&*]/.test(password),
+      special: /[^a-zA-Z0-9]/.test(password),
+      strongLength: password.length >= 12,
     }),
     [password],
   );
-  const pwValid = pwChecks.length && pwChecks.number && pwChecks.special;
+  const pwValid =
+    pwChecks.length &&
+    pwChecks.number &&
+    pwChecks.special &&
+    pwChecks.strongLength;
   const pwMatch = confirm.length > 0 && password === confirm;
 
   const selectedSignUpRole = ROLE_OPTIONS.find((r) => r.value === signUpRole)!;
@@ -703,7 +707,7 @@ export default function LoginScreen() {
 
   const setDemo = useAppStore((s) => s.setDemo);
 
-  // ── Demo mode auto-login ─────────────────────────────────────────────────
+  // ── Internal dev shortcut ────────────────────────────────────────────────
   const triggerDemoLogin = async (role?: AppRole) => {
     setBusy(true);
     setError("");
@@ -712,13 +716,11 @@ export default function LoginScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace("/");
     } catch {
-      setError("Demo login failed");
+      setError("Shortcut login failed");
     } finally {
       setBusy(false);
     }
   };
-
-  // Internal dev shortcut — not exposed in UI.
 
   // ── Submit ──────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
@@ -729,7 +731,7 @@ export default function LoginScreen() {
       if (!isSignup) {
         if (signInRole === "guardian" && !siParticipantRef.trim()) {
           setError(
-            "Participant Reference Number is required to access this account",
+            "Participant Reference Number is required to access your participant's account",
           );
           setBusy(false);
           return;
@@ -769,7 +771,7 @@ export default function LoginScreen() {
         }
         if (!pwValid) {
           setError(
-            "Password must be 8+ chars with a number and special character",
+            "Password must be 12+ chars with a number and special character",
           );
           return;
         }
@@ -845,7 +847,7 @@ export default function LoginScreen() {
             return;
           }
           if (!ahpraNumber.trim()) {
-            setError("AHPRA Registration Number is required");
+            setError("AHPRA Registration Number is required for practitioners");
             return;
           }
           meta.practitioner_type = practType;
@@ -1373,7 +1375,7 @@ export default function LoginScreen() {
                     keyboardType="numeric"
                   />
                   <Field
-                    label="AHPRA Registration Number (required)"
+                    label="AHPRA Registration Number"
                     value={ahpraNumber}
                     onChangeText={setAhpraNumber}
                     placeholder="e.g. OCC0001234567 — find yours at ahpra.gov.au"
@@ -1383,7 +1385,7 @@ export default function LoginScreen() {
                     label="Practitioner Discipline"
                     value={practDiscipline}
                     onChangeText={setPractDiscipline}
-                    placeholder="e.g. Occupational Therapist, Speech Pathologist"
+                    placeholder="e.g. Occupational Therapist, Physiotherapist, Speech Pathologist"
                     autoCapitalize="words"
                   />
                   <Field

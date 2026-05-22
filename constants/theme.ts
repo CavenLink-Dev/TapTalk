@@ -831,7 +831,7 @@ export const Fonts = {
   medium:     'SFProRounded-Medium',
   semibold:   'SFProRounded-Semibold',
   bold:       'SFProRounded-Bold',
-  heavy:      'SFProRounded-Heavy',
+  heavy:      'SFProRounded-Black',
   black:      'SFProRounded-Black',
   mono:       'SFProRounded-Regular',
 } as const;

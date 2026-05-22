@@ -54,7 +54,12 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": ["./fonts/SF-Pro-Rounded-Black.otf"]
+        }
+      ],
       "expo-notifications",
       "expo-camera",
       "expo-audio",
