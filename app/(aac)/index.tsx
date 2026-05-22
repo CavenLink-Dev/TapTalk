@@ -30,6 +30,7 @@ import EmptyState from "@/components/EmptyState";
 import FloatingAddButton from "@/components/FloatingAddButton";
 import { FolderTileShape } from "@/components/FolderTileShape";
 import GuidedTour from "@/components/GuidedTour";
+import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import QuickPhraseStickers from "@/components/QuickPhraseStickers";
 import { TileSkeleton } from "@/components/SkeletonLoader";
 import SpeechRateButton from "@/components/SpeechRateButton";
@@ -677,7 +678,8 @@ export default function HomeScreen() {
     }
     if (cached && cached.length > 0) {
       setCells(cached);
-      setLoading(false); // grid is visible immediately from cache
+      // Show cached data immediately but keep loading=true so skeleton stays
+      // visible for a beat — gives the network fetch time to resolve cleanly.
     }
 
     const { data, error } = await supabase
@@ -2002,8 +2004,16 @@ export default function HomeScreen() {
                 setRefreshing(true);
                 loadCells();
               }}
-              tintColor={colors.primary}
+              tintColor="transparent"
+              colors={["transparent"]}
             />
+          }
+          ListHeaderComponent={
+            refreshing ? (
+              <View style={{ alignItems: "center", paddingVertical: 4 }}>
+                <PullToRefreshIndicator refreshing={refreshing} />
+              </View>
+            ) : null
           }
           ListEmptyComponent={
             !loading && displayed.length === 0 ? (

@@ -6,6 +6,8 @@ const corsHeaders = {
 interface TtsRequest {
   voiceId?: string;
   text?: string;
+  speed?: number;
+  pitch?: number;
 }
 
 Deno.serve(async (req) => {
@@ -27,6 +29,8 @@ Deno.serve(async (req) => {
     const body = (await req.json()) as TtsRequest;
     const voiceId = body.voiceId?.trim() ?? '';
     const text = body.text?.trim() ?? '';
+    const speed = Math.min(Math.max(body.speed ?? 1.0, 0.5), 2.0);
+    const pitch = Math.min(Math.max(body.pitch ?? 1.0, 0.5), 2.0);
 
     if (!voiceId || !/^[A-Za-z0-9_-]+$/.test(voiceId)) {
       return new Response(
@@ -51,8 +55,15 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         text,
-        model_id: 'eleven_multilingual_v2',
+        model_id: 'eleven_turbo_v2_5',
         output_format: 'mp3_44100_128',
+        voice_settings: {
+          stability: 0.55,
+          similarity_boost: 0.75,
+          style: 0.2,
+          use_speaker_boost: true,
+          speed,
+        },
       }),
     });
 
