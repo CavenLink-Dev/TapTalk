@@ -23,7 +23,11 @@
  *   • Add symbol  → "+" tile inline in the grid (edit mode only)
  */
 
+import AppBackground from "@/components/AppBackground";
+import CelebrationBurst from "@/components/CelebrationBurst";
+import LoadingScreen from "@/components/LoadingScreen";
 import EmptyState from "@/components/EmptyState";
+import FloatingAddButton from "@/components/FloatingAddButton";
 import { FolderTileShape } from "@/components/FolderTileShape";
 import GuidedTour from "@/components/GuidedTour";
 import QuickPhraseStickers from "@/components/QuickPhraseStickers";
@@ -32,12 +36,11 @@ import SpeechRateButton from "@/components/SpeechRateButton";
 import SymbolImage from "@/components/SymbolImage";
 import TalkSearch, { TalkSearchResult } from "@/components/TalkSearch";
 import { DEFAULT_CATEGORIES } from "@/constants/data";
-import { getFolderMulberryWord, resolveCategory } from "@/lib/categories";
 import { Duration, Scale, Spring } from "@/constants/motion";
 import {
   ChipColors,
-  Fonts,
   FontSize,
+  Fonts,
   MaxFontScale,
   Radius,
   Shadow,
@@ -46,32 +49,31 @@ import {
 import { useAppHaptics } from "@/hooks/useAppHaptics";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useReduceTransparency } from "@/hooks/useReduceTransparency";
+import { getTranslation } from "@/lib/aacTranslations";
 import {
   ensureDefaultBoard,
-  isValidUUID,
   getCachedCells,
+  isValidUUID,
   setCachedCells,
 } from "@/lib/boards";
-import { runOfflineSync } from "@/lib/offlineSync";
-import { resolveSymbolSource, getSymbolById } from "@/lib/mulberry";
-import { normalizeSpeakSequence } from "@/lib/speakNormalize";
-import { supabase } from "@/lib/supabase";
-import { toast } from "@/lib/toast";
-import { useTheme } from "@/lib/theme";
 import { loadCaldPrefs } from "@/lib/cald";
-import { useAppStore, visibleCells } from "@/store/appStore";
+import { getFolderMulberryWord, resolveCategory } from "@/lib/categories";
+import { getSymbolById, resolveSymbolSource } from "@/lib/mulberry";
+import { runOfflineSync } from "@/lib/offlineSync";
 import {
-  sortCells,
   CELL_SORT_MODE_LABELS,
+  sortCells,
   type CellSortMode,
 } from "@/lib/services/cell-sorting";
+import { normalizeSpeakSequence } from "@/lib/speakNormalize";
+import { supabase } from "@/lib/supabase";
+import { useTheme } from "@/lib/theme";
+import { toast } from "@/lib/toast";
+import { useAppStore, visibleCells } from "@/store/appStore";
 import { Cell } from "@/types/database";
-import { getTranslation } from "@/lib/aacTranslations";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { router } from "expo-router";
-import AppBackground from "@/components/AppBackground";
-import FloatingAddButton from "@/components/FloatingAddButton";
 import React, {
   useCallback,
   useEffect,
@@ -80,8 +82,8 @@ import React, {
   useState,
 } from "react";
 import {
-  ActivityIndicator,
   ActionSheetIOS,
+  ActivityIndicator,
   Animated,
   Dimensions,
   FlatList,
@@ -498,6 +500,9 @@ export default function HomeScreen() {
   const [breadcrumbPath, setBreadcrumbPath] = useState<BreadcrumbSegment[]>([]);
   // #18 Bilingual language code for second label on tiles
   const [bilingualLang, setBilingualLang] = useState<string>("en");
+  // Celebration burst state
+  const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
+  const speakBtnRef = useRef<View>(null);
   // #8 Scanning mode state
   const [scanPhase, setScanPhase] = useState<"row" | "col">("row");
   const [scanRowIndex, setScanRowIndex] = useState(0);
@@ -637,13 +642,28 @@ export default function HomeScreen() {
   // ── Data loading ──────────────────────────────────────────
   const loadCells = useCallback(async () => {
     if (!session?.user.id) return;
+    const startTime = Date.now();
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.log("[board] Loading cells...");
+    }
     const defaultBoard = await ensureDefaultBoard(session.user.id);
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.log(
+        `[board] ensureDefaultBoard took ${Date.now() - startTime}ms, boardId: ${defaultBoard}`,
+      );
+    }
     if (defaultBoard && !useAppStore.getState().currentBoardId) {
       useAppStore.getState().setCurrentBoardId(defaultBoard);
     }
     const rawId = currentBoardId ?? defaultBoard;
     const currentId = isValidUUID(rawId) ? rawId : null;
     if (!currentId) {
+      if (__DEV__) {
+        // eslint-disable-next-line no-console
+        console.warn("[board] No valid board ID found");
+      }
       setLoading(false);
       setRefreshing(false);
       return;
@@ -651,6 +671,10 @@ export default function HomeScreen() {
 
     // ── Stale-while-revalidate: show cache instantly, fetch in background ──
     const cached = await getCachedCells(currentId);
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.log(`[board] Cached cells: ${cached?.length ?? 0}`);
+    }
     if (cached && cached.length > 0) {
       setCells(cached);
       setLoading(false); // grid is visible immediately from cache
@@ -662,6 +686,13 @@ export default function HomeScreen() {
       .eq("user_id", session.user.id)
       .eq("board_id", currentId)
       .order("position");
+
+    if (__DEV__) {
+      // eslint-disable-next-line no-console
+      console.log(
+        `[board] Supabase cells query took ${Date.now() - startTime}ms, got ${data?.length ?? 0} cells, error: ${error?.message ?? "none"}`,
+      );
+    }
 
     if (error) {
       // Network error — stay on cached data, show offline banner
@@ -1091,6 +1122,12 @@ export default function HomeScreen() {
     haptics.success();
     lastSpokenRef.current = text;
     speak(text);
+    // Celebration burst for sentences of 4+ words
+    if (words.length >= 4 && speakBtnRef.current) {
+      speakBtnRef.current.measure((_x, _y, w, h, pageX, pageY) => {
+        setBurst({ x: pageX + w / 2, y: pageY + h / 2 });
+      });
+    }
   };
 
   /** Long-press Speak to repeat the last spoken sentence. */
@@ -1588,15 +1625,14 @@ export default function HomeScreen() {
             )}
             <Animated.View style={{ transform: [{ scale: speakScale }] }}>
               <TouchableOpacity
+                ref={speakBtnRef as any}
                 style={[
                   styles.speakBtn,
                   words.length === 0
                     ? styles.speakBtnReady
                     : styles.speakBtnActive,
                   {
-                    backgroundColor: isSpeaking
-                      ? colors.danger
-                      : '#34C759',
+                    backgroundColor: isSpeaking ? colors.danger : "#34C759",
                   },
                 ]}
                 onPress={handleSpeak}
@@ -2006,41 +2042,7 @@ export default function HomeScreen() {
 
       {/* Bulk-save overlay */}
       {bulkSaving && (
-        <View
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0,0,0,0.35)",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 600,
-          }}
-          pointerEvents="box-only"
-        >
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderRadius: 16,
-              padding: 24,
-              alignItems: "center",
-              gap: 12,
-            }}
-          >
-            <ActivityIndicator color={colors.primary} size="large" />
-            <Text
-              style={{
-                color: colors.text,
-                fontFamily: Fonts.semibold,
-                fontSize: FontSize.callout,
-              }}
-            >
-              Adding symbols…
-            </Text>
-          </View>
-        </View>
+        <LoadingScreen overlay message="Adding symbols…" />
       )}
 
       {/* #8 Scanning Mode overlay — highlights current row/col, tap anywhere to step/select */}
@@ -2325,6 +2327,15 @@ export default function HomeScreen() {
             </View>
           );
         })()}
+
+      {/* Celebration burst on 4+ word speaks */}
+      {burst && (
+        <CelebrationBurst
+          x={burst.x}
+          y={burst.y}
+          onDone={() => setBurst(null)}
+        />
+      )}
 
       {/* Guided first run tour — only shows on the first launch after a brand
           new user finishes the auth/onboarding flow. Clears itself on dismiss. */}

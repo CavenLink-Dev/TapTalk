@@ -11,6 +11,8 @@
  *  • Improved visual polish following iOS Design Excellence guidelines
  */
 import AuthBackground from "@/components/AuthBackground";
+import SuccessAnimation from "@/components/SuccessAnimation";
+import ErrorAnimation from "@/components/ErrorAnimation";
 import { Fonts } from "@/constants/theme";
 import { dobToIso, formatDobInput } from "@/lib/formats";
 import { ensureProfileExists } from "@/lib/profiles";
@@ -644,6 +646,8 @@ export default function LoginScreen() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [rememberMe, setRemember] = useState(true);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showError, setShowError] = useState(false);
 
   // ── Role state ──
   const [signUpRole, setSignUpRole] = useState<AppRole>("participant");
@@ -755,7 +759,7 @@ export default function LoginScreen() {
           setSession(data.session);
           await loadProfile(data.session.user.id);
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          router.replace("/");
+          setShowSuccess(true);
         } else {
           toast.info("Please verify your email to continue");
           router.replace("/(auth)/verify-email");
@@ -868,7 +872,7 @@ export default function LoginScreen() {
           await ensureProfileExists(data.session.user.id);
           await loadProfile(data.session.user.id);
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          router.replace("/");
+          setShowSuccess(true);
         } else {
           toast.info("Check your email to confirm your account");
           router.replace("/(auth)/verify-email");
@@ -890,6 +894,7 @@ export default function LoginScreen() {
       } else {
         setError(msg || "Something went wrong");
       }
+      setShowError(true);
     } finally {
       setBusy(false);
     }
@@ -1523,6 +1528,32 @@ export default function LoginScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      {/* Success animation overlay */}
+      {showSuccess && (
+        <View style={{
+          ...StyleSheet.absoluteFillObject,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: 'rgba(0,0,0,0.6)',
+          zIndex: 999,
+        }}>
+          <SuccessAnimation onComplete={() => router.replace('/')} />
+        </View>
+      )}
+
+      {/* Error animation overlay */}
+      {showError && (
+        <View style={{
+          ...StyleSheet.absoluteFillObject,
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 998,
+          pointerEvents: 'none',
+        }}>
+          <ErrorAnimation onComplete={() => setShowError(false)} />
+        </View>
+      )}
     </View>
   );
 }

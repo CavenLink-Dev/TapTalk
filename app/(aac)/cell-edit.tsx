@@ -1,3 +1,5 @@
+import SuccessAnimation from "@/components/SuccessAnimation";
+import ErrorAnimation from "@/components/ErrorAnimation";
 import SymbolImage from "@/components/SymbolImage";
 import {
   DEFAULT_CATEGORIES,
@@ -75,6 +77,8 @@ export default function CellEditScreen() {
   const [parentFolderId, setParentFolderId] = useState<string | null>(null);
   const [searchQ, setSearchQ] = useState("");
   const [saving, setSaving] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showError, setShowError] = useState(false);
 
   // Legacy keys (e.g. 'clothing' on an old cell) resolve to their new
   // merged folder so the picker doesn't crash on missing colour/icon.
@@ -242,9 +246,10 @@ export default function CellEditScreen() {
       if (insErr) throw insErr;
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.canGoBack() ? router.back() : router.replace("/(aac)");
+      setShowSuccess(true);
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setShowError(true);
       const code = errorCode(err);
       const msg = errorMessage(err);
       if (code === "42P01" || msg.includes("relation")) {
@@ -325,6 +330,28 @@ export default function CellEditScreen() {
         </TouchableOpacity>
       </View>
 
+      {showSuccess && (
+        <View style={{
+          ...StyleSheet.absoluteFillObject,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: 'rgba(0,0,0,0.6)',
+          zIndex: 999,
+        }}>
+          <SuccessAnimation onComplete={() => router.canGoBack() ? router.back() : router.replace('/(aac)')} />
+        </View>
+      )}
+      {showError && (
+        <View style={{
+          ...StyleSheet.absoluteFillObject,
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 998,
+          pointerEvents: 'none',
+        }}>
+          <ErrorAnimation onComplete={() => setShowError(false)} />
+        </View>
+      )}
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"

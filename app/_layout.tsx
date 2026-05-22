@@ -29,7 +29,7 @@ import { useFonts } from 'expo-font';
 import { Stack, router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Constants from 'expo-constants';
@@ -73,6 +73,7 @@ if (Constants.appOwnership !== 'expo') {
 export default function RootLayout() {
   const setSession   = useAppStore((s) => s.setSession);
   const loadProfile  = useAppStore((s) => s.loadProfile);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
 
   const [fontsLoaded] = useFonts({
     'SFProRounded-Thin':       require('../fonts/SF-Pro-Rounded-Thin.otf'),
@@ -115,8 +116,9 @@ export default function RootLayout() {
           preloadCommonSymbols().catch(() => undefined);
           ensureProfileExists(session.user.id).catch(() => undefined);
         }
+        setSessionLoaded(true);
       })
-      .catch(() => undefined);
+      .catch(() => { setSessionLoaded(true); });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event: AuthChangeEvent, session: Session | null) => {
@@ -138,14 +140,14 @@ export default function RootLayout() {
   }, []);
 
   // All hooks above this line. Safe to early-return after all hooks have run.
-  if (!fontsLoaded) return <LoadingScreen />;
+  if (!fontsLoaded || !sessionLoaded) return <LoadingScreen />;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
         <ErrorBoundary>
           <StatusBar style="auto" />
-          <Stack screenOptions={{ headerShown: false }}>
+          <Stack screenOptions={{ headerShown: false, animation: 'fade', animationDuration: 180 }}>
             {/* Auth group */}
             <Stack.Screen name="(auth)" />
             {/* Role-based app groups */}

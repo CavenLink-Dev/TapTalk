@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import NavBar from "@/components/NavBar";
+import { CardRowSkeleton } from "@/components/SkeletonLoader";
 import { supabase } from "@/lib/supabase";
 import { useAppStore } from "@/store/appStore";
 import {
@@ -488,11 +489,9 @@ export default function EmotionsScreen() {
             </TouchableOpacity>
           </View>
           {loading ? (
-            <ActivityIndicator
-              size="large"
-              color={colors.primary}
-              style={{ marginTop: 40 }}
-            />
+            <View style={{ padding: 24, gap: 16 }}>
+              {[0,1,2,3,4].map(i => <CardRowSkeleton key={i} style={{ marginBottom: 8 }} />)}
+            </View>
           ) : (
             <FlatList
               data={logs}
