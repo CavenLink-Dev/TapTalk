@@ -272,3 +272,14 @@ export const AnimSpec = {
   },
 
 } as const;
+
+// ── Phase 1 tokens — re-exported from theme.ts for single-import convenience ──
+export {
+  Materials,
+  MaterialsDark,
+  GlassStyles,
+  SystemGray,
+  type MaterialKey,
+  type GlassStyle,
+  type SystemGrayKey,
+} from '@/constants/theme';

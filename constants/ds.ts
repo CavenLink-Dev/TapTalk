@@ -33,6 +33,14 @@ export {
   DS_Tracking,
   WordmarkSpec,
   AnimSpec,
+  // Phase 1 — iOS 26 Liquid Glass tokens
+  Materials,
+  MaterialsDark,
+  GlassStyles,
+  SystemGray,
+  type MaterialKey,
+  type GlassStyle,
+  type SystemGrayKey,
 } from '@/constants/designBridge';
 
 // Re-export with short aliases for convenience

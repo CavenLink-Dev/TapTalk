@@ -31,7 +31,7 @@ import { Radius, Fonts, FontSize, Spacing, Shadow } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 
 type Variant = 'filled' | 'tinted' | 'plain' | 'destructive' | 'secondary';
-type Size = 'sm' | 'md' | 'lg';
+type Size = 'sm' | 'md' | 'lg' | 'capsule';
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
 interface Props {
@@ -90,9 +90,10 @@ export default function IOSButton({
 
   const dims = (() => {
     switch (size) {
-      case 'sm': return { minHeight: 32, padH: Spacing.sm + 2, fz: FontSize.sm,  iconSz: 14, gap: 4  };
-      case 'md': return { minHeight: 44, padH: Spacing.md,     fz: FontSize.md,  iconSz: 18, gap: 6  };
-      case 'lg': return { minHeight: 56, padH: Spacing.lg,     fz: FontSize.lg,  iconSz: 22, gap: 8  };
+      case 'sm':      return { minHeight: 32, padH: Spacing.sm + 2, fz: FontSize.sm,  iconSz: 14, gap: 4  };
+      case 'md':      return { minHeight: 44, padH: Spacing.md,     fz: FontSize.md,  iconSz: 18, gap: 6  };
+      case 'lg':      return { minHeight: 56, padH: Spacing.lg,     fz: FontSize.lg,  iconSz: 22, gap: 8  };
+      case 'capsule': return { minHeight: 50, padH: Spacing.xl,     fz: FontSize.md,  iconSz: 20, gap: 8  };
     }
   })();
 

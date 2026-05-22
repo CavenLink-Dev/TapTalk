@@ -90,5 +90,10 @@
   "workbench.experimental.cloudChanges.partialMatches.enabled": true,
   "git.alwaysShowStagedChangesResourceGroup": true,
   "eslint.enable": false,
-  "projectManager.projectsLocation": "C:\\Users\\louie\\TapTalk"
+  "projectManager.projectsLocation": "C:\\Users\\louie\\TapTalk",
+  "builder.serverUrl": "http://www.w3.org/2000/svg",
+  "builder.command": "npm run start",
+  "builder.runDevServer": false,
+  "builder.autoDetectDevServer": true,
+  "builder.launchType": "editor"
 }

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TapTalk Tile Mark — docs preview asset.
+  Mirrors production assets/brand/tile-mark.svg geometry exactly so the
+  design system preview matches what ships in the app. Adds a subtle
+  hairline highlight on the crossbar top edge for premium polish.
+
+  Geometry (256 master):
+    Crossbar 52,60 → 204,92  (w=152, h=32, rx=6)  white
+    Stem     110,60 → 146,204 (w=36, h=144, rx=6) white
+    Rainbow  119,84 → 137,204 (w=18, h=120, rx=3) gradient inside stem
+
+  Rainbow stops match colors_and_type.css —rainbow-T/a/l/k.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="TapTalk tile mark">
+  <defs>
+    <linearGradient id="tt-rainbow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#0A84FF"/>
+      <stop offset="33%"  stop-color="#5A6EFF"/>
+      <stop offset="66%"  stop-color="#BF5AF2"/>
+      <stop offset="100%" stop-color="#FF375F"/>
+    </linearGradient>
+    <linearGradient id="tt-cross-sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="55%"  stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="tt-downstroke">
+      <rect x="110" y="84" width="36" height="120"/>
+    </clipPath>
+  </defs>
+
+  <!-- Dark squircle background (matches iOS auto-round at 22.4%) -->
+  <rect width="256" height="256" rx="57.3" ry="57.3" fill="#0A0A0F"/>
+
+  <!-- White crossbar -->
+  <rect x="52" y="60" width="152" height="32" rx="6" ry="6" fill="#FFFFFF"/>
+  <!-- White stem (extends behind crossbar; only y>=92 visible) -->
+  <rect x="110" y="60" width="36" height="144" rx="6" ry="6" fill="#FFFFFF"/>
+
+  <!-- Rainbow stripe inside the stem, clipped to below the crossbar -->
+  <g clip-path="url(#tt-downstroke)">
+    <rect x="119" y="84" width="18" height="120" rx="3" ry="3" fill="url(#tt-rainbow)"/>
+  </g>
+
+  <!-- Subtle top-edge sheen on the crossbar — adds depth without breaking flat language -->
+  <rect x="52" y="60" width="152" height="32" rx="6" ry="6" fill="url(#tt-cross-sheen)"/>
+</svg>

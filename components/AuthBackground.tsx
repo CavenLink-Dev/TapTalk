@@ -91,13 +91,13 @@ const LIGHT_BLOBS: BlobDef[] = [
 const DARK_BLOBS: BlobDef[] = [
   { id: 0, size: 300, x: -110,      y: -90,       color: '#0A84FF', opacity: 0.32, duration: 7200, delay: 0,    amp: 26 },
   { id: 1, size: 230, x: W * 0.50,  y: -60,       color: '#BF5AF2', opacity: 0.30, duration: 8500, delay: 700,  amp: 32 },
-  { id: 2, size: 150, x: W * 0.76,  y: H * 0.20,  color: '#FF9F0A', opacity: 0.26, duration: 5800, delay: 350,  amp: 20 },
+  { id: 2, size: 150, x: W * 0.76,  y: H * 0.20,  color: '#FF9F0A', opacity: 0.26, duration: 8000, delay: 350,  amp: 20 },
   { id: 3, size: 210, x: -50,       y: H * 0.38,  color: '#30D158', opacity: 0.24, duration: 9200, delay: 1400, amp: 28 },
   { id: 4, size: 120, x: W * 0.48,  y: H * 0.50,  color: '#FF375F', opacity: 0.28, duration: 6300, delay: 450,  amp: 18 },
   { id: 5, size: 180, x: W * 0.60,  y: H * 0.62,  color: '#5E5CE6', opacity: 0.26, duration: 7800, delay: 900,  amp: 24 },
   { id: 6, size: 100, x: W * 0.12,  y: H * 0.72,  color: '#64D2FF', opacity: 0.28, duration: 6000, delay: 200,  amp: 14 },
   { id: 7, size: 170, x: W * 0.68,  y: H * 0.86,  color: '#FFD60A', opacity: 0.22, duration: 8400, delay: 1100, amp: 22 },
-  { id: 8, size: 80,  x: W * 0.34,  y: H * 0.92,  color: '#FF6B9D', opacity: 0.26, duration: 5500, delay: 550,  amp: 14 },
+  { id: 8, size: 80,  x: W * 0.34,  y: H * 0.92,  color: '#FF6B9D', opacity: 0.26, duration: 8000, delay: 550,  amp: 14 },
   { id: 9, size: 105, x: W * 0.02,  y: H * 0.14,  color: '#26FFA8', opacity: 0.22, duration: 7000, delay: 1700, amp: 16 },
 ];
 
@@ -205,8 +205,8 @@ function MeshBackground({ scheme, reduceMotion }: { scheme: 'light' | 'dark'; re
           and lets the foreground content sit crisply on top. */}
       {Platform.OS !== 'web' ? (
         <BlurView
-          intensity={scheme === 'dark' ? 38 : 30}
-          tint={scheme === 'dark' ? 'systemUltraThinMaterialDark' : 'systemUltraThinMaterialLight'}
+          intensity={scheme === 'dark' ? 50 : 30}
+          tint={scheme === 'dark' ? 'systemThinMaterialDark' : 'systemUltraThinMaterialLight'}
           style={StyleSheet.absoluteFill}
           pointerEvents="none"
         />

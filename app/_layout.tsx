@@ -86,10 +86,11 @@ export default function RootLayout() {
     'SFProRounded-Black':      require('../fonts/SF-Pro-Rounded-Black.otf'),
   });
 
-  if (!fontsLoaded) return <LoadingScreen />;
-
-  // Fonts are ready — dismiss the native splash screen
-  SplashScreen.hideAsync().catch(() => undefined);
+  // Dismiss native splash as soon as fonts are ready.
+  // Must be inside useEffect — cannot call async side effects at render time.
+  useEffect(() => {
+    if (fontsLoaded) SplashScreen.hideAsync().catch(() => undefined);
+  }, [fontsLoaded]);
 
   useEffect(() => {
     registerNotificationCategories();
@@ -135,6 +136,9 @@ export default function RootLayout() {
     );
     return () => subscription.unsubscribe();
   }, []);
+
+  // All hooks above this line. Safe to early-return after all hooks have run.
+  if (!fontsLoaded) return <LoadingScreen />;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

@@ -835,3 +835,96 @@ export const Fonts = {
   black:      'SFProRounded-Black',
   mono:       'SFProRounded-Regular',
 } as const;
+
+// ───────────────────────────────────────────────────────────────────────────
+// iOS 26 Liquid Glass — Phase 1 tokens
+// Added per docs/design/LIQUID_GLASS_ROADMAP.md § Phase 1
+// Source of truth: Apple HIG “Design with Liquid Glass” (WWDC 2025)
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * Materials — maps to expo-blur BlurView props for iOS <26 fallback.
+ *
+ * On iOS 26+, pair these with expo-glass-effect GlassView instead.
+ * The intensity values here are the BlurView fallback equivalents only.
+ *
+ * Usage:
+ *   <BlurView intensity={Materials.thin.intensity} tint={Materials.thin.tint} />
+ */
+export const Materials = {
+  /** Floating search bars, subtle overlays over the mesh background. */
+  ultraThin: {
+    intensity: 30,
+    tint: 'systemUltraThinMaterial',
+  },
+  /** Checklist rows, cards floating directly over the mesh. */
+  thin: {
+    intensity: 50,
+    tint: 'systemThinMaterial',
+  },
+  /** Floating tab bars, standard bottom sheets, speech bar. */
+  regular: {
+    intensity: 80,
+    tint: 'systemMaterial',
+  },
+  /** Navigation bars, modal alerts, critical overlays. */
+  chrome: {
+    intensity: 100,
+    tint: 'systemChromeMaterial',
+  },
+} as const;
+
+// Derived dark-tinted variants — same intensities, dark tint string.
+export const MaterialsDark = {
+  ultraThin: { intensity: 30, tint: 'systemUltraThinMaterialDark' },
+  thin:      { intensity: 50, tint: 'systemThinMaterialDark'      },
+  regular:   { intensity: 80, tint: 'systemMaterialDark'          },
+  chrome:    { intensity: 100, tint: 'systemChromeMaterialDark'   },
+} as const;
+
+export type MaterialKey = keyof typeof Materials;
+
+/**
+ * GlassStyles — prop values for expo-glass-effect GlassView (iOS 26+ only).
+ *
+ * Rules per Apple HIG:
+ *   • regular   — default for all navigation-layer controls
+ *   • clear     — ONLY over media-rich content (photos, maps); requires bold
+ *                  foreground content. Never use on plain dark/light surfaces.
+ *   • interactive — adds press-scale, bounce, shimmer, touch-point illumination.
+ *                  Use only on tappable controls, never on static containers.
+ *
+ * Never apply any glass style to content itself (AAC tiles, list rows, text).
+ */
+export const GlassStyles = {
+  regular:     'regular',
+  clear:       'clear',
+  interactive: 'interactive',
+} as const;
+
+export type GlassStyle = keyof typeof GlassStyles;
+
+/**
+ * SystemGray — Apple’s iOS system gray palette, dark-mode values.
+ *
+ * Use for secondary text, dividers, placeholder fills, and inactive states.
+ * Do not use for primary text or interactive elements.
+ *
+ * Light-mode equivalents exist in the Colors palette above.
+ */
+export const SystemGray = {
+  /** Primary label gray — inactive tab icons, tertiary text. */
+  gray1: '#8E8E93',
+  /** Secondary — subtitles, captions. */
+  gray2: '#636366',
+  /** Tertiary — placeholder text, muted borders. */
+  gray3: '#48484A',
+  /** Quaternary — separator lines. */
+  gray4: '#3A3A3C',
+  /** Quinary — grouped table backgrounds. */
+  gray5: '#2C2C2E',
+  /** Senary — base surface (matches surface token). */
+  gray6: '#1C1C1E',
+} as const;
+
+export type SystemGrayKey = keyof typeof SystemGray;

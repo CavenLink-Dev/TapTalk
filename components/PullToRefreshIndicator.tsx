@@ -18,10 +18,10 @@
  *   {isPulling && <PullToRefreshIndicator refreshing />}
  */
 
-import React, { useEffect, useRef } from 'react';
-import { Animated, Image, StyleSheet, View } from 'react-native';
-import { AnimSpec, Sep, Canvas } from '@/constants/designBridge';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { AnimSpec, Canvas, Sep } from "@/constants/designBridge";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
+import React, { useEffect, useRef } from "react";
+import { Animated, Image, StyleSheet, View } from "react-native";
 
 const spec = AnimSpec.pullToRefresh;
 
@@ -32,7 +32,7 @@ interface Props {
 export default function PullToRefreshIndicator({ refreshing }: Props) {
   const reduceMotion = useReduceMotion();
   const bounceY = useRef(new Animated.Value(0)).current;
-  const rotate  = useRef(new Animated.Value(0)).current;
+  const rotate = useRef(new Animated.Value(0)).current;
   const ringRot = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -48,19 +48,39 @@ export default function PullToRefreshIndicator({ refreshing }: Props) {
     const tileAnim = Animated.loop(
       Animated.sequence([
         Animated.parallel([
-          Animated.timing(bounceY, { toValue:  spec.bouncePx, duration: spec.cycleDuration / 2, useNativeDriver: true }),
-          Animated.timing(rotate,  { toValue: -spec.rotateDeg, duration: spec.cycleDuration / 2, useNativeDriver: true }),
+          Animated.timing(bounceY, {
+            toValue: spec.bouncePx,
+            duration: spec.cycleDuration / 2,
+            useNativeDriver: true,
+          }),
+          Animated.timing(rotate, {
+            toValue: -spec.rotateDeg,
+            duration: spec.cycleDuration / 2,
+            useNativeDriver: true,
+          }),
         ]),
         Animated.parallel([
-          Animated.timing(bounceY, { toValue: -spec.bouncePx, duration: spec.cycleDuration / 2, useNativeDriver: true }),
-          Animated.timing(rotate,  { toValue:  spec.rotateDeg, duration: spec.cycleDuration / 2, useNativeDriver: true }),
+          Animated.timing(bounceY, {
+            toValue: -spec.bouncePx,
+            duration: spec.cycleDuration / 2,
+            useNativeDriver: true,
+          }),
+          Animated.timing(rotate, {
+            toValue: spec.rotateDeg,
+            duration: spec.cycleDuration / 2,
+            useNativeDriver: true,
+          }),
         ]),
       ]),
     );
 
     // Ring spin
     const ringAnim = Animated.loop(
-      Animated.timing(ringRot, { toValue: 1, duration: 1200, useNativeDriver: true }),
+      Animated.timing(ringRot, {
+        toValue: 1,
+        duration: 1200,
+        useNativeDriver: true,
+      }),
     );
 
     tileAnim.start();
@@ -78,7 +98,7 @@ export default function PullToRefreshIndicator({ refreshing }: Props) {
   });
   const ringDeg = ringRot.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
+    outputRange: ["0deg", "360deg"],
   });
 
   return (
@@ -99,15 +119,12 @@ export default function PullToRefreshIndicator({ refreshing }: Props) {
         style={[
           s.tile,
           {
-            transform: [
-              { translateY: bounceY },
-              { rotate: rotateDeg },
-            ],
+            transform: [{ translateY: bounceY }, { rotate: rotateDeg }],
           },
         ]}
       >
         <Image
-          source={require('@/assets/brand/tile-mark.svg')}
+          source={require("@/assets/brand/tile-mark-128.png")}
           style={s.tileImg}
           accessibilityLabel="TapTalk loading"
         />
@@ -122,17 +139,17 @@ const s = StyleSheet.create({
   canvas: {
     width: CANVAS,
     height: CANVAS,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   ring: {
-    position: 'absolute',
+    position: "absolute",
     width: 110,
     height: 110,
     borderRadius: 55,
     borderWidth: 1.5,
-    borderColor: 'rgba(10,132,255,0.20)',
-    borderStyle: 'dashed',
+    borderColor: "rgba(10,132,255,0.20)",
+    borderStyle: "dashed",
   },
   tile: {
     width: 54,
@@ -141,16 +158,16 @@ const s = StyleSheet.create({
     backgroundColor: Canvas.base,
     borderWidth: 0.5,
     borderColor: Sep.hairline,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#0A84FF',
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#0A84FF",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
     elevation: 8,
   },
   tileImg: {
-    width: '78%',
-    height: '78%',
+    width: "78%",
+    height: "78%",
   },
 });

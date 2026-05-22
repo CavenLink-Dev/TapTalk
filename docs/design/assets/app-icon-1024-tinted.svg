@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TapTalk iOS App Icon — Tinted variant (1024×1024).
+  Per Apple HIG (iOS 18+): tinted icons must be a grayscale, light-on-dark
+  silhouette — iOS desaturates and applies the user's chosen tint at render
+  time. White T on black; matches production assets/brand/app-icon-tinted.svg.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="TapTalk app icon — tinted">
+  <rect width="1024" height="1024" fill="#000000"/>
+  <rect x="218" y="246" width="588" height="124" rx="22" ry="22" fill="#FFFFFF"/>
+  <rect x="440" y="246" width="144" height="572" rx="22" ry="22" fill="#FFFFFF"/>
+</svg>
