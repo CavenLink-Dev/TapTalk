@@ -691,18 +691,7 @@ export default function LoginScreen() {
     }
   };
 
-  // Watch demo trigger fields
-  useEffect(() => {
-    if (!isSignup && siBusinessId.toLowerCase() === DEMO_TRIGGER) {
-      triggerDemoLogin();
-    }
-  }, [siBusinessId, isSignup]);
-
-  useEffect(() => {
-    if (!isSignup && siParticipantRef.toLowerCase() === DEMO_TRIGGER) {
-      triggerDemoLogin();
-    }
-  }, [siParticipantRef, isSignup]);
+  // Hidden demo triggers — checked inside handleSubmit on tap (no auto-fire).
 
   // ── Submit ──────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
@@ -711,8 +700,12 @@ export default function LoginScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       if (!isSignup) {
-        // Hidden demo sign-in via Email field
-        if (email.trim().toLowerCase() === DEMO_TRIGGER) {
+        // Hidden demo sign-in via Email / Business ID / Participant Reference
+        const demoTriggered =
+          email.trim().toLowerCase() === DEMO_TRIGGER ||
+          siBusinessId.trim().toLowerCase() === DEMO_TRIGGER ||
+          siParticipantRef.trim().toLowerCase() === DEMO_TRIGGER;
+        if (demoTriggered) {
           await triggerDemoLogin(signInRole);
           return;
         }
@@ -724,9 +717,12 @@ export default function LoginScreen() {
         if (data.session) {
           setSession(data.session);
           await loadProfile(data.session.user.id);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          router.replace("/");
+        } else {
+          toast.info("Please verify your email to continue");
+          router.replace("/(auth)/verify-email");
         }
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        router.replace("/");
       } else {
         if (!fullName.trim()) {
           setError("Please enter your full name");
@@ -837,11 +833,17 @@ export default function LoginScreen() {
       }
     } catch (e: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const msg = e.message ?? "";
+      const msg = (e?.message ?? "") as string;
       if (/invalid login credentials/i.test(msg)) {
         setError("Email or password is incorrect");
       } else if (/email not confirmed/i.test(msg)) {
         setError("Please verify your email first");
+      } else if (/user not found|user does not exist/i.test(msg)) {
+        setError("No account found with that email");
+      } else if (/rate limit|too many requests/i.test(msg)) {
+        setError("Too many attempts. Please wait a moment and try again");
+      } else if (/network|failed to fetch|fetch/i.test(msg)) {
+        setError("Can't reach the server. Check your connection");
       } else {
         setError(msg || "Something went wrong");
       }

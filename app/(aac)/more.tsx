@@ -12,6 +12,7 @@ import AppBackground from '@/components/AppBackground';
 import { Fonts, FontSize, MIN_TOUCH_TARGET, Radius, Shadow, Spacing, MaxFontScale } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { confirmDestructive } from '@/lib/actionSheet';
+import { signOutAndReset } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { useAppStore } from '@/store/appStore';
@@ -181,10 +182,7 @@ export default function MoreScreen() {
       title: 'Sign Out',
       message: 'Are you sure you want to sign out?',
       destructiveLabel: 'Sign Out',
-      onConfirm: async () => {
-        await supabase.auth.signOut();
-        router.replace('/(auth)/welcome');
-      },
+      onConfirm: () => signOutAndReset(),
     });
   }, []);
 

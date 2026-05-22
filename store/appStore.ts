@@ -61,7 +61,7 @@ export function roleToSurface(
     case "owner":
       return "business";
     case "practitioner":
-      return "aac";
+      return "practitioner";
     default:
       return "aac";
   }
@@ -243,6 +243,7 @@ export const useAppStore = create<AppStore>()(
             full_name: "Demo User",
             display_name: "Demo",
             user_type: role,
+            role,
           } as Profile,
         });
       },
@@ -605,6 +606,7 @@ export const useAppStore = create<AppStore>()(
           profile: null,
           role: "participant",
           surface: "aac",
+          isDemo: false,
           cells: [],
           boards: [],
           words: [],

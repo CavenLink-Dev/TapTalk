@@ -12,6 +12,7 @@
  */
 import AuthBackground from '@/components/AuthBackground';
 import { Fonts } from '@/constants/theme';
+import { signOutAndReset } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { useAppStore } from '@/store/appStore';
 import { Ionicons } from '@expo/vector-icons';
@@ -142,9 +143,7 @@ export default function AAPScreen() {
     : (profile?.full_name?.split(' ')[0] || 'you');
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-    clearStore();
-    router.replace('/(auth)/welcome');
+    await signOutAndReset();
   };
 
   return (

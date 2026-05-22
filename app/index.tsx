@@ -21,6 +21,8 @@ export default function RootIndex() {
       return <Redirect href="/(worker)/" />;
     case "business":
       return <Redirect href="/(business)/" />;
+    case "practitioner":
+      return <Redirect href="/(practitioner)/" />;
     case "aac":
     default:
       return <Redirect href="/(aac)/" />;

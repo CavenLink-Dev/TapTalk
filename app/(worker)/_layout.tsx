@@ -3,27 +3,26 @@
  * Roles: support_worker
  * Stack navigation with bottom tab bar: Home, Shifts, Participants, Docs, More
  */
-import { useAppStore } from "@/store/appStore";
-import { useTheme } from "@/lib/theme";
-import { useReduceTransparency } from "@/hooks/useReduceTransparency";
+import { Duration, Spring } from "@/constants/motion";
+import { Fonts } from "@/constants/theme";
 import { useAppHaptics } from "@/hooks/useAppHaptics";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
+import { useReduceTransparency } from "@/hooks/useReduceTransparency";
+import { useTheme } from "@/lib/theme";
+import { useAppStore } from "@/store/appStore";
 import { Ionicons } from "@expo/vector-icons";
+import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { BlurView } from "expo-blur";
 import { Redirect, Tabs } from "expo-router";
+import { useEffect, useRef } from "react";
 import {
+  Animated,
   Platform,
   StyleSheet,
   TouchableOpacity,
   View,
-  Text,
-  Animated,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { Fonts } from "@/constants/theme";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
-import { useRef, useEffect } from "react";
-import { Spring, Duration } from "@/constants/motion";
 
 type TabDef = {
   name: string;
@@ -59,10 +58,11 @@ const TAB_H = 62;
 
 export default function WorkerLayout() {
   const session = useAppStore((s) => s.session);
+  const isDemo = useAppStore((s) => s.isDemo);
   const surface = useAppStore((s) => s.surface);
   const insets = useSafeAreaInsets();
 
-  if (!session) return <Redirect href="/(auth)/welcome" />;
+  if (!session && !isDemo) return <Redirect href="/(auth)/welcome" />;
   if (surface === "aac") return <Redirect href="/(aac)/" />;
   if (surface === "business") return <Redirect href="/(business)/" />;
   if (surface === "practitioner") return <Redirect href="/(practitioner)/" />;

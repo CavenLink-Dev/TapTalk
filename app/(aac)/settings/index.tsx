@@ -27,8 +27,8 @@ import {
 } from "@/constants/theme";
 import { useAppHaptics } from "@/hooks/useAppHaptics";
 import { confirmDestructive, showActionSheet } from "@/lib/actionSheet";
+import { signOutAndReset } from "@/lib/auth";
 import { CALD_LANGUAGES, loadCaldPrefs, saveCaldPrefs } from "@/lib/cald";
-import { errorMessage } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme";
 import { toast } from "@/lib/toast";
@@ -87,7 +87,6 @@ export default function SettingsIndexScreen() {
   const profile = useAppStore((s) => s.profile);
   const role = useAppStore((s) => s.role);
   const setProfile = useAppStore((s) => s.setProfile);
-  const clearStore = useAppStore((s) => s.clearStore);
 
   // Settings — read + write
   const themeMode = useAppStore((s) => s.themeMode);
@@ -219,15 +218,7 @@ export default function SettingsIndexScreen() {
       title: "Sign Out",
       message: "You will need to sign in again to use TapTalk.",
       destructiveLabel: "Sign Out",
-      onConfirm: async () => {
-        try {
-          await supabase.auth.signOut();
-          clearStore?.();
-          router.replace("/(auth)/welcome");
-        } catch (e) {
-          toast.error("Could not sign out", { description: errorMessage(e) });
-        }
-      },
+      onConfirm: () => signOutAndReset(),
     });
   };
 

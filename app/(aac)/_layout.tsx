@@ -14,8 +14,8 @@ import { useTheme } from "@/lib/theme";
 import { useAppStore } from "@/store/appStore";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BlurView } from "expo-blur";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { BlurView } from "expo-blur";
 import Constants from "expo-constants";
 import { Redirect, Tabs, usePathname } from "expo-router";
 import React, {
@@ -92,6 +92,7 @@ const TAB_INNER_H = 62;
 
 export default function AACLayout() {
   const session = useAppStore((s) => s.session);
+  const isDemo = useAppStore((s) => s.isDemo);
   const surface = useAppStore((s) => s.surface);
   const role = useAppStore((s) => s.role);
   const insets = useSafeAreaInsets();
@@ -105,9 +106,10 @@ export default function AACLayout() {
     [role],
   );
 
-  if (!session) return <Redirect href="/(auth)/welcome" />;
+  if (!session && !isDemo) return <Redirect href="/(auth)/welcome" />;
   if (surface === "worker") return <Redirect href="/(worker)/" />;
   if (surface === "business") return <Redirect href="/(business)/" />;
+  if (surface === "practitioner") return <Redirect href="/(practitioner)/" />;
 
   useEffect(() => {
     recordRoute(pathname);

@@ -9,24 +9,20 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useAppStore } from '@/store/appStore';
 import { useTheme } from '@/lib/theme';
+import { signOutAndReset } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { Fonts, FontSize, Spacing, Radius, Shadow } from '@/constants/theme';
 
 export default function WorkerMore() {
   const { colors } = useTheme();
   const profile = useAppStore((s) => s.profile);
-  const clearStore = useAppStore((s) => s.clearStore);
   const firstName = profile?.full_name ?? 'Worker';
   const initials = firstName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
 
   async function handleSignOut() {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: async () => {
-        clearStore();
-        await supabase.auth.signOut();
-        router.replace('/(auth)/welcome');
-      }},
+      { text: 'Sign Out', style: 'destructive', onPress: () => signOutAndReset() },
     ]);
   }
 

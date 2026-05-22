@@ -8,27 +8,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useAppStore } from '@/store/appStore';
 import { useTheme } from '@/lib/theme';
+import { signOutAndReset } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { Fonts, FontSize, Radius, Shadow, Spacing } from '@/constants/theme';
 
 export default function BusinessSettings() {
   const { colors } = useTheme();
   const profile = useAppStore((s) => s.profile);
-  const clearStore = useAppStore((s) => s.clearStore);
   const businessName = (profile as any)?.business_name ?? 'Your Business';
 
   async function signOut() {
     Alert.alert('Sign Out', 'Sign out from TapTalk?', [
       { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out',
-        style: 'destructive',
-        onPress: async () => {
-          clearStore();
-          await supabase.auth.signOut();
-          router.replace('/(auth)/welcome');
-        },
-      },
+      { text: 'Sign Out', style: 'destructive', onPress: () => signOutAndReset() },
     ]);
   }
 
