@@ -58,6 +58,16 @@ const SYSTEM_BLUE = "#0A84FF";
 // Demo trigger
 const DEMO_TRIGGER = "demo";
 
+// Per-role icon background tints — iOS system colors (dark, desaturated).
+// Low alpha (0.12–0.18) reads as a professional accent, not a toy highlight.
+const ROLE_TINT: Record<AppRole, string> = {
+  participant: "rgba(10, 132, 255, 0.18)", // systemBlue
+  guardian: "rgba(94, 92, 230, 0.14)", // systemIndigo
+  support_worker: "rgba(48, 209, 88, 0.12)", // systemGreen
+  owner: "rgba(255, 159, 10, 0.12)", // systemOrange
+  practitioner: "rgba(191, 90, 242, 0.12)", // systemPurple
+};
+
 type Mode = "signin" | "signup";
 
 type RoleOption = {
@@ -113,6 +123,7 @@ function Field({
   onSubmitEditing,
   fRef,
   right,
+  textContentType,
 }: {
   label: string;
   value: string;
@@ -125,6 +136,7 @@ function Field({
   onSubmitEditing?: () => void;
   fRef?: React.RefObject<TextInput | null>;
   right?: React.ReactNode;
+  textContentType?: any;
 }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -147,8 +159,8 @@ function Field({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={fl.input}
-          // Prevent keyboard dismiss on re-render
           blurOnSubmit={false}
+          textContentType={textContentType ?? "none"}
         />
         {right && <View style={fl.right}>{right}</View>}
       </View>
@@ -182,6 +194,7 @@ const fl = StyleSheet.create({
     fontSize: 17,
     paddingHorizontal: 14,
     height: "100%",
+    backgroundColor: "transparent",
   },
   right: {
     paddingRight: 8,
@@ -192,19 +205,23 @@ const fl = StyleSheet.create({
 });
 
 // ─── Password strength meter ──────────────────────────────────────────────
+const STRENGTH_COLORS = ["#FF453A", "#FF9F0A", "#FFD60A", "#30D158"] as const;
+const STRENGTH_LABELS = ["Weak", "Fair", "Good", "Strong"] as const;
+
 function StrengthMeter({ password }: { password: string }) {
   const score = [
     password.length >= 8,
     /\d/.test(password),
-    /[!@#$%^&*]/.test(password),
+    /[^a-zA-Z0-9]/.test(password),
+    password.length >= 12,
   ].filter(Boolean).length;
-  const color =
-    score === 3 ? SYSTEM_GREEN : score === 2 ? ORANGE_BADGE : SYSTEM_RED;
-  const label = score === 3 ? "Strong" : score === 2 ? "Fair" : "Weak";
+  const idx = score > 0 ? score - 1 : 0;
+  const color = STRENGTH_COLORS[idx];
+  const label = STRENGTH_LABELS[idx];
   return (
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: "row", gap: 3 }}>
-        {[0, 1, 2].map((i) => (
+        {[0, 1, 2, 3].map((i) => (
           <View
             key={i}
             style={{
@@ -217,7 +234,7 @@ function StrengthMeter({ password }: { password: string }) {
         ))}
       </View>
       <Text style={{ color, fontFamily: Fonts.semibold, fontSize: 11 }}>
-        {label}
+        {password.length > 0 ? label : ""}
       </Text>
     </View>
   );
@@ -450,7 +467,13 @@ function RoleSheet({
                 activeOpacity={0.85}
                 style={[rs.row, active && rs.rowActive]}
               >
-                <View style={[rs.iconWrap, active && rs.iconWrapActive]}>
+                <View
+                  style={[
+                    rs.iconWrap,
+                    { backgroundColor: ROLE_TINT[value] },
+                    active && rs.iconWrapActive,
+                  ]}
+                >
                   <Ionicons
                     name={icon}
                     size={20}
@@ -503,7 +526,7 @@ const rs = StyleSheet.create({
   },
   sheetTitle: {
     color: LABEL,
-    fontFamily: Fonts.semibold,
+    fontFamily: Fonts.black,
     fontSize: 17,
     letterSpacing: -0.3,
     textAlign: "center",
@@ -579,7 +602,9 @@ const gc = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.14)",
   },
   inner: {
-    padding: 20,
+    paddingTop: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 28,
     gap: 14,
     backgroundColor: "rgba(30,30,40,0.45)",
   },
@@ -650,6 +675,8 @@ export default function LoginScreen() {
   const [practType, setPractType] = useState("behaviour_practitioner");
   const [practNdis, setPractNdis] = useState("");
   const [practDob, setPractDob] = useState("");
+  const [ahpraNumber, setAhpraNumber] = useState("");
+  const [practDiscipline, setPractDiscipline] = useState("");
 
   // ── sign-in extras ──
   const [siBusinessId, setSiBizId] = useState("");
@@ -691,7 +718,7 @@ export default function LoginScreen() {
     }
   };
 
-  // Hidden demo triggers — checked inside handleSubmit on tap (no auto-fire).
+  // Internal dev shortcut — not exposed in UI.
 
   // ── Submit ──────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
@@ -700,12 +727,20 @@ export default function LoginScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       if (!isSignup) {
-        // Hidden demo sign-in via Email / Business ID / Participant Reference
-        const demoTriggered =
-          email.trim().toLowerCase() === DEMO_TRIGGER ||
-          siBusinessId.trim().toLowerCase() === DEMO_TRIGGER ||
-          siParticipantRef.trim().toLowerCase() === DEMO_TRIGGER;
-        if (demoTriggered) {
+        if (signInRole === "guardian" && !siParticipantRef.trim()) {
+          setError(
+            "Participant Reference Number is required to access this account",
+          );
+          setBusy(false);
+          return;
+        }
+        if (signInRole === "practitioner" && !siParticipantRef.trim()) {
+          setError("Participant Reference Number is required");
+          setBusy(false);
+          return;
+        }
+        // Internal dev shortcut — email-only trigger, not shown in UI
+        if (email.trim().toLowerCase() === DEMO_TRIGGER) {
           await triggerDemoLogin(signInRole);
           return;
         }
@@ -809,9 +844,15 @@ export default function LoginScreen() {
             setError("NDIS number must be 9 digits");
             return;
           }
+          if (!ahpraNumber.trim()) {
+            setError("AHPRA Registration Number is required");
+            return;
+          }
           meta.practitioner_type = practType;
           meta.ndis_number = practNdis;
           meta.date_of_birth = dobToIso(practDob) ?? practDob;
+          meta.ahpra_registration_number = ahpraNumber.trim().toUpperCase();
+          meta.practitioner_discipline = practDiscipline.trim();
         }
 
         const { data, error: err } = await supabase.auth.signUp({
@@ -886,7 +927,7 @@ export default function LoginScreen() {
             borderRadius: 10,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "rgba(255,255,255,0.12)",
+            backgroundColor: ROLE_TINT[role.value],
             borderWidth: 0.5,
             borderColor: "rgba(255,255,255,0.10)",
             flexShrink: 0,
@@ -924,77 +965,38 @@ export default function LoginScreen() {
   const SignInRoleExtras = () => {
     if (signInRole === "support_worker")
       return (
-        <View style={{ gap: 6 }}>
-          <Field
-            label="Business ID (from your employer)"
-            value={siBusinessId}
-            onChangeText={setSiBizId}
-            placeholder='Ask your employer — or type "demo"'
-            returnKeyType="done"
-            onSubmitEditing={handleSubmit}
-          />
-          {siBusinessId.toLowerCase() === DEMO_TRIGGER && (
-            <Text
-              style={{
-                color: SYSTEM_GREEN,
-                fontFamily: Fonts.semibold,
-                fontSize: 12,
-              }}
-            >
-              ✓ Demo mode — tap Sign In to continue
-            </Text>
-          )}
-        </View>
+        <Field
+          label="Business ID (from your employer)"
+          value={siBusinessId}
+          onChangeText={setSiBizId}
+          placeholder="Your employer's NDIS Employer ID"
+          returnKeyType="done"
+          onSubmitEditing={handleSubmit}
+        />
       );
     if (signInRole === "guardian")
       return (
-        <View style={{ gap: 6 }}>
-          <Field
-            label='Participant Reference (optional — type "demo" to preview)'
-            value={siParticipantRef}
-            onChangeText={setSiRef}
-            placeholder='NDIS number or "demo"'
-            keyboardType="default"
-            returnKeyType="done"
-            onSubmitEditing={handleSubmit}
-          />
-          {siParticipantRef.toLowerCase() === DEMO_TRIGGER && (
-            <Text
-              style={{
-                color: SYSTEM_GREEN,
-                fontFamily: Fonts.semibold,
-                fontSize: 12,
-              }}
-            >
-              ✓ Demo mode — tap Sign In to continue
-            </Text>
-          )}
-        </View>
+        <Field
+          label="Participant Reference Number (required)"
+          value={siParticipantRef}
+          onChangeText={setSiRef}
+          placeholder="Provided by the participant or business"
+          keyboardType="default"
+          returnKeyType="done"
+          onSubmitEditing={handleSubmit}
+        />
       );
     if (signInRole === "practitioner")
       return (
-        <View style={{ gap: 6 }}>
-          <Field
-            label='Participant Reference Number (type "demo" to preview)'
-            value={siParticipantRef}
-            onChangeText={setSiRef}
-            placeholder='e.g. CL-7K4P-29X or "demo"'
-            autoCapitalize="characters"
-            returnKeyType="done"
-            onSubmitEditing={handleSubmit}
-          />
-          {siParticipantRef.toLowerCase() === DEMO_TRIGGER && (
-            <Text
-              style={{
-                color: SYSTEM_GREEN,
-                fontFamily: Fonts.semibold,
-                fontSize: 12,
-              }}
-            >
-              ✓ Demo mode — tap Sign In to continue
-            </Text>
-          )}
-        </View>
+        <Field
+          label="Participant Reference Number (required)"
+          value={siParticipantRef}
+          onChangeText={setSiRef}
+          placeholder="e.g. CL-7K4P-29X"
+          autoCapitalize="characters"
+          returnKeyType="done"
+          onSubmitEditing={handleSubmit}
+        />
       );
     return null;
   };
@@ -1161,6 +1163,7 @@ export default function LoginScreen() {
                   isSignup ? "Choose a strong password" : "Enter your password"
                 }
                 secure={!showPass}
+                textContentType={isSignup ? "newPassword" : "password"}
                 returnKeyType={isSignup ? "next" : "go"}
                 onSubmitEditing={
                   isSignup ? () => confirmRef.current?.focus() : handleSubmit
@@ -1168,7 +1171,7 @@ export default function LoginScreen() {
                 right={
                   <>
                     {isSignup && (
-                      <StatusBadge ok={password.length > 0 ? pwValid : null} />
+                      <StatusBadge ok={password.length >= 8 ? pwValid : null} />
                     )}
                     <TouchableOpacity
                       onPress={() => setShowPass((v) => !v)}
@@ -1196,6 +1199,7 @@ export default function LoginScreen() {
                   onChangeText={setConfirm}
                   placeholder="Re-enter your password"
                   secure={!showConfirm}
+                  textContentType="oneTimeCode"
                   returnKeyType="go"
                   onSubmitEditing={handleSubmit}
                   right={
@@ -1369,6 +1373,20 @@ export default function LoginScreen() {
                     keyboardType="numeric"
                   />
                   <Field
+                    label="AHPRA Registration Number (required)"
+                    value={ahpraNumber}
+                    onChangeText={setAhpraNumber}
+                    placeholder="e.g. OCC0001234567 — find yours at ahpra.gov.au"
+                    autoCapitalize="characters"
+                  />
+                  <Field
+                    label="Practitioner Discipline"
+                    value={practDiscipline}
+                    onChangeText={setPractDiscipline}
+                    placeholder="e.g. Occupational Therapist, Speech Pathologist"
+                    autoCapitalize="words"
+                  />
+                  <Field
                     label="Date of Birth"
                     value={practDob}
                     onChangeText={(v) => setPractDob(formatDobInput(v))}
@@ -1530,8 +1548,8 @@ const main = StyleSheet.create({
     height: 44,
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
-    paddingHorizontal: 4,
+    gap: 0,
+    paddingHorizontal: 0,
   },
   backLabel: {
     color: LABEL,
@@ -1561,7 +1579,7 @@ const main = StyleSheet.create({
   },
   heroTitle: {
     color: LABEL,
-    fontFamily: Fonts.bold,
+    fontFamily: Fonts.black,
     fontSize: 28,
     letterSpacing: -0.6,
   },
@@ -1576,7 +1594,7 @@ const main = StyleSheet.create({
     flexDirection: "row",
     backgroundColor: "rgba(255,255,255,0.08)",
     borderRadius: 9,
-    height: 34,
+    height: 32,
     padding: 2,
     position: "relative",
     overflow: "hidden",
