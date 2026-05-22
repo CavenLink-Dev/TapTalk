@@ -1,0 +1,199 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Settings rows · interactive</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 18px 20px; min-height: 340px; flex-direction: column; gap: 8px; }
+  .h { font-size: 11px; color: var(--fg3); letter-spacing: 0.08em; text-transform: uppercase; padding-left: 8px; }
+  .group {
+    background: var(--bg-surface);
+    border: 0.5px solid var(--hairline);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 30px 1fr auto auto;
+    gap: 16px;
+    align-items: center;
+    padding: 11px 16px;
+    border-bottom: 0.5px solid var(--sep);
+    min-height: 60px;
+    cursor: pointer;
+    position: relative;
+    transition: background 160ms;
+  }
+  .row:last-child { border-bottom: none; }
+  .row:hover { background: rgba(255,255,255,0.03); }
+  /* Press highlight, iOS-style — covers the whole row briefly */
+  .row.pressed { background: rgba(255,255,255,0.08); }
+
+  .ic { width: 30px; height: 30px; border-radius: 7px; display:flex; align-items:center; justify-content:center; transition: transform 220ms cubic-bezier(0.34,1.56,0.64,1); }
+  .row:hover .ic { transform: scale(1.08) rotate(-3deg); }
+  .ic svg { width: 17px; height: 17px; stroke: #fff; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .text .lbl { font-family: var(--font-body); font-size: 16px; color: var(--fg1); line-height: 1.2; }
+  .text .sub { font-family: var(--font-body); font-size: 12px; color: var(--fg2); margin-top: 2px; transition: color 200ms; }
+  .val { font-family: var(--font-body); font-size: 14px; color: var(--fg2); transition: color 200ms, transform 240ms var(--ease-snappy); }
+  .row:hover .val { color: var(--fg1); }
+  .chev { width: 16px; height: 16px; stroke: var(--fg3); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; transition: transform 200ms var(--ease-snappy), stroke 200ms; }
+  .row:hover .chev { transform: translateX(3px); stroke: var(--fg1); }
+
+  /* iOS switch — animated */
+  .sw {
+    width: 51px; height: 31px; border-radius: 999px;
+    background: rgba(120,120,128,0.32);
+    position: relative;
+    cursor: pointer;
+    transition: background 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .sw::after {
+    content: '';
+    position: absolute; width: 27px; height: 27px;
+    background: #fff; border-radius: 50%;
+    top: 2px; left: 2px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.4), 0 1px 1px rgba(0,0,0,0.15);
+    transition: left 280ms cubic-bezier(0.32, 1.4, 0.4, 1), width 200ms ease, transform 200ms ease;
+  }
+  .sw.on { background: var(--success); }
+  .sw.on::after { left: 22px; }
+  .sw.pressed::after { width: 32px; }
+  .sw.on.pressed::after { left: 17px; }
+  .sw.voice.on { background: #5E5CE6; }
+  .sw.haptic.on { background: #FF9F0A; }
+
+  /* Toggle "ping" — gentle ripple around the thumb when flipped on */
+  .sw.on::before {
+    content: ''; position: absolute; left: 22px; top: 2px;
+    width: 27px; height: 27px; border-radius: 50%;
+    border: 2px solid var(--success);
+    opacity: 0;
+    animation: thumbPing 600ms ease-out;
+  }
+  .sw.voice.on::before { border-color: #5E5CE6; }
+  .sw.haptic.on::before { border-color: #FF9F0A; }
+  @keyframes thumbPing {
+    0%   { transform: scale(1);   opacity: 0.6; }
+    100% { transform: scale(1.8); opacity: 0; }
+  }
+
+  .badge {
+    background: var(--brand); color:#fff;
+    padding: 2px 8px; border-radius: 10px;
+    font-family: var(--font-body); font-size: 11px; font-weight: 600;
+    transition: transform 220ms cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .badge.bump { animation: bump 360ms cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes bump { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+
+  /* "Picker opened" hint — slides down from the Voice row */
+  .picker {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+    background: rgba(255,255,255,0.03);
+    border: 0.5px solid var(--hairline);
+    border-radius: 10px;
+    padding: 6px;
+    display: flex; gap: 4px;
+    max-height: 0; overflow: hidden;
+    transition: max-height 280ms cubic-bezier(0.32,0.72,0,1), margin-top 280ms;
+  }
+  .row.open .picker { max-height: 200px; margin-top: 8px; padding: 6px; }
+  .picker .opt {
+    flex: 1; text-align: center;
+    padding: 6px 8px; border-radius: 8px;
+    font-family: var(--font-body); font-size: 12px; font-weight: 500;
+    color: var(--fg2); cursor: pointer;
+    transition: background 160ms, color 160ms;
+  }
+  .picker .opt:hover { background: rgba(255,255,255,0.05); color: var(--fg1); }
+  .picker .opt.sel { background: rgba(94,92,230,0.20); color: #fff; }
+</style></head>
+<body>
+<div class="card">
+  <div class="h">Settings · tap any row</div>
+  <div class="group" id="group">
+    <div class="row" data-row="voice">
+      <div class="ic" style="background:#5E5CE6"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></div>
+      <div class="text"><div class="lbl">Voice</div><div class="sub" id="voice-sub">Australian English · Karen</div></div>
+      <span class="val" id="voice-val">Karen</span>
+      <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <div class="picker" role="listbox" aria-label="Choose voice">
+        <div class="opt sel" data-name="Karen">Karen</div>
+        <div class="opt" data-name="Lee">Lee</div>
+        <div class="opt" data-name="Liam">Liam</div>
+        <div class="opt" data-name="Nicky">Nicky</div>
+      </div>
+    </div>
+    <div class="row" data-row="boards">
+      <div class="ic" style="background:#1B8EF8"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg></div>
+      <div class="text"><div class="lbl">Boards</div><div class="sub">12 saved · 1 sub-board open</div></div>
+      <span class="badge" id="badge">3</span>
+      <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="row" data-row="haptic">
+      <div class="ic" style="background:#FF9F0A"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+      <div class="text"><div class="lbl">Haptics</div><div class="sub" id="haptic-sub">Gentle taps on press</div></div>
+      <div></div>
+      <div class="sw haptic on" data-toggle="haptic" role="switch" aria-checked="true"></div>
+    </div>
+    <div class="row" data-row="privacy">
+      <div class="ic" style="background:#FF375F"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+      <div class="text"><div class="lbl">Privacy</div><div class="sub">Face ID · Australian Privacy Act</div></div>
+      <div></div>
+      <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+  </div>
+</div>
+
+<script>
+  const group = document.getElementById('group');
+  const voiceSub = document.getElementById('voice-sub');
+  const voiceVal = document.getElementById('voice-val');
+  const badge = document.getElementById('badge');
+
+  // Toggle press feedback + flip
+  group.querySelectorAll('.sw').forEach(sw => {
+    sw.addEventListener('pointerdown', (e) => { e.stopPropagation(); sw.classList.add('pressed'); });
+    sw.addEventListener('pointerup',   (e) => { e.stopPropagation(); sw.classList.remove('pressed'); });
+    sw.addEventListener('pointercancel', () => sw.classList.remove('pressed'));
+    sw.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sw.classList.toggle('on');
+      sw.setAttribute('aria-checked', sw.classList.contains('on'));
+    });
+  });
+
+  // Row press effect + voice picker
+  group.querySelectorAll('.row').forEach(row => {
+    row.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.sw') || e.target.closest('.picker')) return;
+      row.classList.add('pressed');
+    });
+    const release = () => row.classList.remove('pressed');
+    row.addEventListener('pointerup', release);
+    row.addEventListener('pointerleave', release);
+    row.addEventListener('pointercancel', release);
+
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.sw') || e.target.closest('.picker')) return;
+      if (row.dataset.row === 'voice') {
+        row.classList.toggle('open');
+      } else if (row.dataset.row === 'boards') {
+        const n = (parseInt(badge.textContent, 10) % 9) + 1;
+        badge.textContent = n;
+        badge.classList.remove('bump'); void badge.offsetWidth;
+        badge.classList.add('bump');
+      }
+    });
+  });
+
+  // Voice picker options
+  group.querySelectorAll('.picker .opt').forEach(opt => {
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      group.querySelectorAll('.picker .opt').forEach(o => o.classList.remove('sel'));
+      opt.classList.add('sel');
+      voiceVal.textContent = opt.dataset.name;
+      voiceSub.textContent = 'Australian English · ' + opt.dataset.name;
+    });
+  });
+</script>
+</body></html>

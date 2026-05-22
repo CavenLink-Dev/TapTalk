@@ -12,6 +12,7 @@
 
 import ToastHost from '@/components/Toast';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import LoadingScreen from '@/components/LoadingScreen';
 import { initSentry, sentrySetUser } from '@/lib/sentry';
 import {
   areNotificationsAvailableInCurrentRuntime,
@@ -85,9 +86,10 @@ export default function RootLayout() {
     'SFProRounded-Black':      require('../fonts/SF-Pro-Rounded-Black.otf'),
   });
 
-  useEffect(() => {
-    if (fontsLoaded) SplashScreen.hideAsync();
-  }, [fontsLoaded]);
+  if (!fontsLoaded) return <LoadingScreen />;
+
+  // Fonts are ready — dismiss the native splash screen
+  SplashScreen.hideAsync().catch(() => undefined);
 
   useEffect(() => {
     registerNotificationCategories();

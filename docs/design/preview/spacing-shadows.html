@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Shadows</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 28px; min-height: 220px; flex-direction: column; gap: 16px; }
+  .h { font-size: 11px; color: var(--fg3); letter-spacing: 0.08em; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+  .sw { display:flex; flex-direction:column; gap: 10px; align-items: center; }
+  .sw .block {
+    width: 88px; height: 88px;
+    background: #1C1C1E;
+    border: 0.5px solid var(--hairline);
+    border-radius: 18px;
+  }
+  .sw .nm { font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--fg1); }
+  .sw .desc { font-family: var(--font-mono); font-size: 10px; color: var(--fg3); }
+</style></head>
+<body>
+<div class="card">
+  <div class="h">Shadows · dark-neutral (in light mode they tint brand-blue)</div>
+  <div class="grid">
+    <div class="sw"><div class="block" style="box-shadow: 0 1px 2px rgba(0,0,0,0.35)"></div><span class="nm">xs</span><span class="desc">1 / 0.35</span></div>
+    <div class="sw"><div class="block" style="box-shadow: 0 1px 4px rgba(0,0,0,0.45)"></div><span class="nm">sm</span><span class="desc">4 / 0.45</span></div>
+    <div class="sw"><div class="block" style="box-shadow: 0 3px 12px rgba(0,0,0,0.55)"></div><span class="nm">md</span><span class="desc">12 / 0.55</span></div>
+    <div class="sw"><div class="block" style="box-shadow: 0 6px 20px rgba(0,0,0,0.65)"></div><span class="nm">lg</span><span class="desc">20 / 0.65</span></div>
+    <div class="sw"><div class="block" style="box-shadow: 0 0 40px rgba(10,132,255,0.45)"></div><span class="nm">glow</span><span class="desc">brand halo</span></div>
+  </div>
+</div>
+</body></html>

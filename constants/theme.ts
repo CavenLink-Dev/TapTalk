@@ -6,86 +6,86 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   // ── Primary — iOS system blue ──────────────────────────────
-  primary:       '#2541E6',
-  primaryLight:  'rgba(37,65,230,0.22)',
-  primaryDark:   '#1A2FB8',
+  primary:       '#0A84FF',
+  primaryLight:  'rgba(10,132,255,0.18)',
+  primaryDark:   '#0060CC',
 
   // ── Secondary — warm sunshine orange (energy, action) ──────
-  secondary:      '#FD7E14',
-  secondaryLight: 'rgba(253,126,20,0.22)',
+  secondary:      '#FF9F0A',
+  secondaryLight: 'rgba(255,159,10,0.18)',
 
   // ── Accent — iOS system purple ──────────────────────────────
-  accent: '#12B886',
+  accent: '#BF5AF2',
 
   // ── Semantic — iOS system colors ───────────────────────────
-  success:      '#12B886',
-  successLight: 'rgba(18,184,134,0.20)',
+  success:      '#30D158',
+  successLight: 'rgba(48,209,88,0.18)',
   warning:      '#FF9F0A',
-  danger:       '#FF3B30',
-  error:        '#FF3B30',
-  errorLight:   'rgba(255,59,48,0.12)',
-  info:         '#5AC8FA',
+  danger:       '#FF453A',
+  error:        '#FF453A',
+  errorLight:   'rgba(255,69,58,0.14)',
+  info:         '#64D2FF',
 
   // ── Emergency (iOS system red) ─────────────────────────────
-  emergency:      '#FF3B30',
-  emergencyLight: 'rgba(255,59,48,0.10)',
+  emergency:      '#FF453A',
+  emergencyLight: 'rgba(255,69,58,0.14)',
 
   // ── Backgrounds — soft warm sky white ───────────────────────
-  background:       '#FFFFFF',
-  surface:          '#FFFFFF',
-  surfaceSecondary: '#F1F4FF',
-  surfaceElevated:  '#FFFFFF',
+  background:       '#0A0A0F',
+  surface:          '#1C1C1E',
+  surfaceSecondary: '#2C2C2E',
+  surfaceElevated:  '#3A3A3C',
 
   // ── Search bar ──────────────────────────────────────────────
-  searchBg:     'rgba(37,65,230,0.12)',
-  searchBorder: 'rgba(37,65,230,0.26)',
+  searchBg:     'rgba(120,120,128,0.24)',
+  searchBorder: 'rgba(120,120,128,0.36)',
 
   // ── Glassmorphism ───────────────────────────────────────────
-  glass:       'rgba(255,255,255,0.90)',
-  glassBorder: 'rgba(255,255,255,0.55)',
-  glassDark:   'rgba(0,0,0,0.04)',
-  glassBlue:   'rgba(37,65,230,0.10)',
-  tabBarGlass: 'rgba(255,255,255,0.97)',
+  glass:       'rgba(255,255,255,0.06)',
+  glassBorder: 'rgba(255,255,255,0.10)',
+  glassDark:   'rgba(0,0,0,0.40)',
+  glassBlue:   'rgba(10,132,255,0.16)',
+  tabBarGlass: 'rgba(18,18,20,0.97)',
 
   // ── Text ────────────────────────────────────────────────────
-  text:          '#1E2235',
-  textSecondary: 'rgba(30,34,53,0.60)',
-  textTertiary:  'rgba(30,34,53,0.38)',
-  textMuted:     'rgba(30,34,53,0.38)',
-  muted:         'rgba(30,34,53,0.38)',
+  text:          '#FFFFFF',
+  textSecondary: 'rgba(235,235,245,0.60)',
+  textTertiary:  'rgba(235,235,245,0.30)',
+  textMuted:     'rgba(235,235,245,0.18)',
+  muted:         'rgba(235,235,245,0.18)',
   white:         '#FFFFFF',
   black:         '#000000',
 
   // ── Separators ──────────────────────────────────────────────
-  border:          'rgba(37,65,230,0.18)',
-  separator:       'rgba(37,65,230,0.26)',
-  opaqueSeparator: '#C5CDF7',
+  border:          'rgba(255,255,255,0.08)',
+  separator:       'rgba(84,84,88,0.45)',
+  opaqueSeparator: '#38383A',
 
   // ── AAC Category Colours — iOS system palette ───────────────
-  categoryCore:      '#2541E6',   // Electric cobalt
-  categoryFood:      '#F59F00',   // Rich amber
-  categoryFeelings:  '#7048E8',   // Royal violet
-  categoryPlaces:    '#12B886',   // Rich emerald
-  categoryActions:   '#F03E3E',   // Bold red (danger)
-  categoryMedical:   '#15AABF',   // Deep cyan
-  categoryNDIS:      '#2541E6',   // Electric cobalt
-  categoryEmergency: '#FF3B30',   // iOS Red
-  categorySocial:    '#FD7E14',   // Punchy orange
-  categoryCustom:    '#8E8E93',   // iOS Grey
+  categoryCore:      '#0A84FF',
+  categoryFood:      '#FF9F0A',
+  categoryFeelings:  '#BF5AF2',
+  categoryPlaces:    '#30D158',
+  categoryActions:   '#FF375F',
+  categoryMedical:   '#64D2FF',
+  categoryNDIS:      '#0A84FF',
+  categoryEmergency: '#FF453A',
+  categorySocial:    '#FF9F0A',
+  categoryCustom:    '#8E8E93',
 } as const;
 
 export const Dark = {
   // ── Primary / secondary / accent — iOS dark system colors ────────────────
-  primary:       '#5C7CFF',
-  primaryLight:  'rgba(92,124,255,0.30)',
-  primaryDark:   '#2541E6',
-  secondary:      '#FFA94D',
-  secondaryLight: 'rgba(255,169,77,0.30)',
-  accent:         '#20C997',
+  primary:       '#0A84FF',
+  primaryLight:  'rgba(10,132,255,0.30)',
+  primaryDark:   '#0060CC',
+  secondary:      '#FF9F0A',
+  secondaryLight: 'rgba(255,159,10,0.30)',
+  accent:         '#BF5AF2',
 
   // ── Semantic — iOS dark system colors ────────────────────────────────────
-  success:      '#20C997',
-  successLight: 'rgba(32,201,151,0.26)',
+  success:      '#30D158',
+  successLight: 'rgba(48,209,88,0.26)',
   warning:      '#FF9F0A',
   danger:       '#FF453A',
   error:        '#FF453A',
@@ -97,7 +97,7 @@ export const Dark = {
   emergencyLight: 'rgba(255,69,58,0.20)',
 
   // ── Backgrounds / surfaces — iOS dark system ─────────────────────────────
-  background:       '#000000',
+  background:       '#0A0A0F',
   surface:          '#1C1C1E',
   surfaceSecondary: '#2C2C2E',
   surfaceElevated:  '#3A3A3C',
@@ -107,8 +107,8 @@ export const Dark = {
   searchBorder:  'rgba(120,120,128,0.36)',
 
   // ── Glassmorphism ─────────────────────────────────────────────────────────
-  glass:         'rgba(28,28,30,0.94)',
-  glassBorder:   'rgba(84,84,88,0.65)',
+  glass:         'rgba(255,255,255,0.06)',
+  glassBorder:   'rgba(255,255,255,0.10)',
   glassDark:     'rgba(0,0,0,0.40)',
   glassBlue:     'rgba(10,132,255,0.16)',
   tabBarGlass:   'rgba(18,18,20,0.97)',

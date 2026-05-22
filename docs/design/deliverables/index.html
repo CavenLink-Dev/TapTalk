@@ -1,0 +1,644 @@
+<!doctype html><html><head><meta charset="utf-8"><title>TapTalk — Master Asset Brief deliverables</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<link rel="stylesheet" href="../brand-mesh.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    color: var(--fg1);
+    background: #050509;
+    overflow-x: hidden;
+  }
+
+  /* ── Animated mesh background ──────────────────────────────────────── */
+  .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .bg .veil { position: absolute; inset: 0; background: rgba(0,0,0,0.65); }
+  .bg .orb {
+    position: absolute; border-radius: 50%; filter: blur(70px);
+    will-change: transform;
+  }
+  .bg .orb.b1 { width: 380px; height: 380px; background: #0A84FF; opacity: 0.38; top: 12%; left: 8%;  animation: orbDrift 18s ease-in-out infinite; }
+  .bg .orb.b2 { width: 320px; height: 320px; background: #BF5AF2; opacity: 0.30; top: 38%; right: 8%; animation: orbDrift 22s ease-in-out infinite reverse; }
+  .bg .orb.b3 { width: 260px; height: 260px; background: #FF375F; opacity: 0.24; top: 68%; left: 36%;  animation: orbDrift 26s ease-in-out infinite; animation-delay: -8s; }
+  .bg .orb.b4 { width: 220px; height: 220px; background: #30D158; opacity: 0.18; top: 78%; left: 4%;   animation: orbDrift 24s ease-in-out infinite reverse; animation-delay: -4s; }
+  .bg .orb.b5 { width: 200px; height: 200px; background: #FF9F0A; opacity: 0.20; top: 18%; right: 30%; animation: orbDrift 28s ease-in-out infinite; animation-delay: -12s; }
+  @keyframes orbDrift {
+    0%, 100% { transform: translate(0,0) scale(1); }
+    33%      { transform: translate(60px, -40px) scale(1.1); }
+    66%      { transform: translate(-50px, 50px) scale(0.95); }
+  }
+  /* Cursor spotlight following the mouse */
+  .bg .spot {
+    position: fixed;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(10,132,255,0.18) 0%, transparent 60%);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    transition: left 600ms ease-out, top 600ms ease-out;
+    mix-blend-mode: screen;
+    left: 50%; top: 50%;
+    will-change: left, top;
+  }
+
+  .hub { max-width: 1200px; margin: 0 auto; padding: 64px 40px 80px; position: relative; z-index: 1; }
+
+  /* ── Header ─────────────────────────────────────────────────────────── */
+  .top { margin-bottom: 56px; max-width: 720px; }
+  .step-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(10,132,255,0.14);
+    border: 0.5px solid rgba(10,132,255,0.30);
+    color: var(--brand);
+    font-family: var(--font-body); font-size: 12px; font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .step-pill::before { content:''; width:6px; height:6px; border-radius:50%; background: currentColor; animation: blink 1800ms infinite ease-in-out; }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  .top h1 {
+    margin: 0;
+    font-family: var(--font-display); font-weight: 900;
+    font-size: 84px; line-height: 1.0; letter-spacing: -3.0px;
+  }
+  .top h1 .word > span {
+    display: inline-block;
+    transform: translateY(28px); opacity: 0;
+    animation: rise 800ms cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+  .top h1 .word > span:nth-child(1) { animation-delay: 80ms;  }
+  .top h1 .word > span:nth-child(2) { animation-delay: 140ms; }
+  .top h1 .word > span:nth-child(3) { animation-delay: 200ms; }
+  .top h1 .word > span:nth-child(4) { animation-delay: 260ms; }
+  .top h1 .word > span:nth-child(5) { animation-delay: 320ms; }
+  .top h1 .word > span:nth-child(6) { animation-delay: 380ms; }
+  .top h1 .word > span:nth-child(7) { animation-delay: 440ms; }
+  @keyframes rise { to { transform: translateY(0); opacity: 1; } }
+
+  .top h1 .a { background: linear-gradient(180deg, #5AB4FF 0%, #0A84FF 55%, #0060CC 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .top h1 .b { background: linear-gradient(180deg, #9088FF 0%, #5E5CE6 55%, #4A48C8 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .top h1 .c { background: linear-gradient(180deg, #DA8BFA 0%, #BF5AF2 55%, #A23ED8 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .top h1 .d { background: linear-gradient(180deg, #FF6E8E 0%, #FF375F 55%, #D8214A 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .top p {
+    margin: 16px 0 0; max-width: 580px;
+    font-size: 17px; line-height: 1.5; color: var(--fg2);
+    opacity: 0; transform: translateY(8px);
+    animation: rise 700ms cubic-bezier(0.22,1,0.36,1) 500ms forwards;
+  }
+
+  /* ── Stats strip ──────────────────────────────────────────────────── */
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-bottom: 40px;
+    opacity: 0;
+    animation: rise 700ms cubic-bezier(0.22,1,0.36,1) 700ms forwards;
+  }
+  .stat {
+    background: rgba(255,255,255,0.03);
+    border: 0.5px solid var(--hairline);
+    border-radius: 14px;
+    padding: 14px 18px;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+  .stat .v {
+    font-family: var(--font-display); font-weight: 800; font-size: 26px;
+    letter-spacing: -0.6px;
+  }
+  .stat .l {
+    font-family: var(--font-body); font-size: 11px;
+    color: var(--fg3); letter-spacing: 0.04em;
+    text-transform: uppercase; margin-top: 2px; font-weight: 600;
+  }
+  .stat.s1 .v { background: linear-gradient(180deg, #5AB4FF 0%, #0060CC 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat.s2 .v { background: linear-gradient(180deg, #9088FF 0%, #4A48C8 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat.s3 .v { background: linear-gradient(180deg, #DA8BFA 0%, #A23ED8 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat.s4 .v { background: linear-gradient(180deg, #FF6E8E 0%, #D8214A 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  /* ── Card grid ────────────────────────────────────────────────────── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    --i: 0;
+    position: relative;
+    background: rgba(255,255,255,0.04);
+    border: 0.5px solid var(--hairline);
+    border-radius: 22px;
+    padding: 20px;
+    text-decoration: none;
+    color: inherit;
+    overflow: hidden;
+    transition:
+      transform 360ms cubic-bezier(0.22,1,0.36,1),
+      background var(--dur-fast) var(--ease-snappy),
+      border-color var(--dur-fast) var(--ease-snappy),
+      box-shadow 360ms cubic-bezier(0.22,1,0.36,1);
+    display: flex; flex-direction: column; gap: 14px;
+    min-height: 240px;
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    opacity: 0;
+    transform: translateY(24px);
+    animation: cardIn 700ms cubic-bezier(0.22,1,0.36,1) forwards;
+    animation-delay: calc(900ms + var(--i) * 70ms);
+    transform-style: preserve-3d;
+    perspective: 800px;
+  }
+  @keyframes cardIn { to { transform: translateY(0); opacity: 1; } }
+
+  /* Hover lift + 3D tilt (set via JS) */
+  .card:hover {
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(255,255,255,0.20);
+    box-shadow: 0 18px 50px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04);
+  }
+
+  /* Per-card accent sheen across the top edge */
+  .card::before {
+    content: '';
+    position: absolute; left: 16%; right: 16%; top: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent, var(--brand)), transparent);
+    opacity: 0; transition: opacity 320ms var(--ease-smooth);
+  }
+  .card:hover::before { opacity: 0.7; }
+
+  /* Per-card color halo that lights up on hover */
+  .card::after {
+    content: '';
+    position: absolute;
+    width: 200px; height: 200px;
+    background: var(--accent, var(--brand));
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0;
+    bottom: -80px; right: -80px;
+    transition: opacity 420ms var(--ease-smooth);
+    pointer-events: none;
+  }
+  .card:hover::after { opacity: 0.30; }
+
+  .card .head { display:flex; align-items: center; gap: 10px; position: relative; z-index: 2; }
+  .card .n {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: color-mix(in srgb, var(--accent, var(--brand)) 25%, transparent);
+    color: var(--accent, var(--brand));
+    display:flex; align-items: center; justify-content: center;
+    font-family: var(--font-body); font-weight: 700; font-size: 13px;
+    border: 0.5px solid color-mix(in srgb, var(--accent, var(--brand)) 40%, transparent);
+    transition: transform var(--dur-fast) var(--ease-snappy);
+  }
+  .card:hover .n { transform: rotate(-6deg) scale(1.08); }
+  .card h3 {
+    margin: 0; font-family: var(--font-display); font-weight: 700;
+    font-size: 19px; letter-spacing: -0.4px; color: var(--fg1);
+  }
+  .card p {
+    margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg2);
+    position: relative; z-index: 2;
+  }
+  .card .preview {
+    flex: 1;
+    border-radius: 14px;
+    background: #0A0A0F;
+    border: 0.5px solid var(--hairline);
+    display:flex; align-items:center; justify-content:center;
+    overflow: hidden;
+    min-height: 110px;
+    position: relative;
+    z-index: 2;
+  }
+  .card .meta {
+    display:flex; gap: 10px; flex-wrap: wrap;
+    font-family: var(--font-mono); font-size: 10px; color: var(--fg3);
+    position: relative; z-index: 2;
+  }
+  .card.anim::after { /* override the halo for animated badge */ }
+  .anim-badge {
+    position: absolute; top: 14px; right: 14px;
+    font-family: var(--font-mono); font-size: 9px; color: var(--accent, var(--brand));
+    background: color-mix(in srgb, var(--accent, var(--brand)) 12%, transparent);
+    padding: 3px 8px; border-radius: 999px;
+    border: 0.5px solid color-mix(in srgb, var(--accent, var(--brand)) 35%, transparent);
+    z-index: 3;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .anim-badge::before {
+    content: ''; width: 5px; height: 5px; border-radius: 50%;
+    background: currentColor;
+    animation: blink 1400ms infinite ease-in-out;
+  }
+
+  /* Open arrow that slides on hover */
+  .card .open {
+    position: absolute; bottom: 16px; right: 16px;
+    width: 28px; height: 28px; border-radius: 8px;
+    background: rgba(255,255,255,0.06);
+    border: 0.5px solid var(--hairline);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 3;
+    transform: translateX(8px); opacity: 0;
+    transition: transform 280ms var(--ease-snappy), opacity 280ms var(--ease-smooth), background 280ms;
+  }
+  .card:hover .open { transform: translateX(0); opacity: 1; background: var(--accent, var(--brand)); border-color: transparent; }
+  .card .open svg { width: 14px; height: 14px; stroke: #fff; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Accent vars per card */
+  .card.c0 { --accent: #FFFFFF; }
+  .card.c1 { --accent: #0A84FF; }
+  .card.c2 { --accent: #5E5CE6; }
+  .card.c3 { --accent: #BF5AF2; }
+  .card.c4 { --accent: #FF375F; }
+  .card.c5 { --accent: #30D158; }
+  .card.c6 { --accent: #FF453A; }
+  .card.c7 { --accent: #64D2FF; }
+
+  /* ── Previews ─────────────────────────────────────────────────────── */
+  /* ── Card wordmark previews — horizontal gradient matching 00-logo.html ——————— */
+  .pv-mark { font-family: var(--font-display); font-weight: 900; font-size: 30px; letter-spacing: -1px; line-height: 1; -webkit-font-smoothing: antialiased; }
+  .pv-mark .w { color: #FFFFFF; }
+  .pv-mark .talk {
+    background: linear-gradient(
+      90deg,
+      #0A84FF  0%,
+      #3575FF  14%,
+      #5A6EFF  38%,
+      #8F58F4  58%,
+      #BF5AF2  74%,
+      #E8447A  88%,
+      #FF375F  100%
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Logo card — whole wordmark lifts gently on hover */
+  .card:hover .pv-mark { animation: wave 600ms ease-in-out; }
+  @keyframes wave { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+  /* App icon — gentle rotation + scale on hover */
+  .pv-tile {
+    width: 80px; height: 80px;
+    transition: transform 600ms cubic-bezier(0.34,1.56,0.64,1);
+    border-radius: 18px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  }
+  .card:hover .pv-tile { transform: rotate(8deg) scale(1.08); }
+
+  /* Splash — wordmark fades in/out continuously */
+  .pv-splash {
+    width: 100%; height: 100%; position: absolute; inset: 0;
+    background: #000;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pv-splash .m { animation: splashFade 3000ms ease-in-out infinite; }
+  @keyframes splashFade {
+    0%, 100% { opacity: 0; transform: scale(0.96); }
+    20%, 80% { opacity: 1; transform: scale(1); }
+  }
+
+  /* Loading — pulsing dots */
+  .pv-dots { display:flex; gap: 10px; align-items: center; }
+  .pv-dots span {
+    width: 8px; height: 8px; border-radius:50%;
+    background: var(--brand);
+    box-shadow: 0 0 10px rgba(10,132,255,0.6);
+    animation: pulse 600ms infinite cubic-bezier(0.4,0,0.6,1);
+  }
+  .pv-dots span:nth-child(2) { animation-delay: 150ms; background: #5E5CE6; box-shadow: 0 0 10px rgba(94,92,230,0.6); }
+  .pv-dots span:nth-child(3) { animation-delay: 300ms; background: #BF5AF2; box-shadow: 0 0 10px rgba(191,90,242,0.6); }
+  @keyframes pulse { 0%,100% { transform: scale(0.55); opacity: 0.45; } 50% { transform: scale(1); opacity: 1; } }
+
+  /* Pull-to-refresh — bouncing tile */
+  .pv-bouncy {
+    animation: bouncerot 1200ms cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+    border-radius: 18px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  }
+  @keyframes bouncerot {
+    0%, 100% { transform: translateY(6px) rotate(-10deg); }
+    50%      { transform: translateY(-8px) rotate(10deg); }
+  }
+
+  /* Success — ring pulse + checkmark draw on hover (looped) */
+  .pv-check {
+    width: 70px; height: 70px; border-radius: 50%;
+    background: var(--success);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 36px rgba(48,209,88,0.45);
+    position: relative;
+    animation: ringPulse 2400ms ease-in-out infinite;
+  }
+  @keyframes ringPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .pv-check::before {
+    content: ''; position: absolute; inset: -6px; border-radius: 50%;
+    border: 2px solid var(--success); opacity: 0;
+    animation: ripple 2400ms ease-out infinite;
+  }
+  @keyframes ripple { 0% { transform: scale(1); opacity: 0.7; } 80%,100% { transform: scale(1.5); opacity: 0; } }
+  .pv-check svg { width: 40px; height: 40px; position: relative; z-index: 1; }
+  .pv-check .ck {
+    stroke-dasharray: 30; stroke-dashoffset: 30;
+    animation: drawCk 2400ms ease-out infinite;
+  }
+  @keyframes drawCk {
+    0%   { stroke-dashoffset: 30; }
+    20%  { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: 0; }
+  }
+
+  /* Error — soft red ring with persistent gentle shake */
+  .pv-x {
+    width: 70px; height: 70px; border-radius: 50%;
+    background: var(--danger);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 36px rgba(255,69,58,0.45);
+    animation: nudge 2400ms ease-in-out infinite;
+  }
+  .pv-x svg { width: 40px; height: 40px; stroke: #fff; stroke-width: 4.5; stroke-linecap: round; fill: none; }
+  @keyframes nudge {
+    0%, 60%, 100% { transform: translateX(0); }
+    70% { transform: translateX(-5px); }
+    78% { transform: translateX(4px); }
+    86% { transform: translateX(-3px); }
+    94% { transform: translateX(2px); }
+  }
+
+  /* Notification — pulse out from icon */
+  .pv-notif {
+    width: 56px; height: 56px;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pv-notif::before, .pv-notif::after {
+    content: ''; position: absolute; inset: 0; border-radius: 16px;
+    border: 1.5px solid rgba(100,210,255,0.8);
+    animation: notifWave 2200ms ease-out infinite;
+  }
+  .pv-notif::after { animation-delay: 1100ms; }
+  @keyframes notifWave {
+    0% { transform: scale(1); opacity: 0.9; }
+    100% { transform: scale(2.0); opacity: 0; }
+  }
+  .pv-notif img { width: 100%; height: 100%; position: relative; z-index: 1; }
+
+  /* ── Order strip ──────────────────────────────────────────────────── */
+  .order {
+    margin-top: 64px; padding: 28px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 22px;
+    border: 0.5px solid var(--hairline);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    opacity: 0;
+    animation: rise 700ms cubic-bezier(0.22,1,0.36,1) 1.4s forwards;
+  }
+  .order h4 {
+    margin: 0 0 16px;
+    font-family: var(--font-body); font-size: 11px;
+    color: var(--fg3); letter-spacing: 0.08em;
+    text-transform: uppercase; font-weight: 600;
+  }
+  .order .seq {
+    display: flex; align-items: center; gap: 0;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .order .seq::-webkit-scrollbar { display: none; }
+  .order .node {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.03);
+    border: 0.5px solid var(--hairline);
+    color: var(--fg1);
+    text-decoration: none;
+    flex-shrink: 0;
+    transition: transform 240ms var(--ease-snappy), background 240ms;
+    font-family: var(--font-body); font-size: 13px; font-weight: 500;
+  }
+  .order .node:hover { transform: translateY(-2px); background: rgba(255,255,255,0.07); }
+  .order .node .n {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+    color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 11px;
+    border: 0.5px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  .order .arrow {
+    margin: 0 4px;
+    color: var(--fg3);
+    animation: arrowFlow 2400ms ease-in-out infinite;
+  }
+  .order .seq .arrow:nth-child(2) { animation-delay: 0ms; }
+  .order .seq .arrow:nth-child(4) { animation-delay: 100ms; }
+  .order .seq .arrow:nth-child(6) { animation-delay: 200ms; }
+  .order .seq .arrow:nth-child(8) { animation-delay: 300ms; }
+  .order .seq .arrow:nth-child(10){ animation-delay: 400ms; }
+  .order .seq .arrow:nth-child(12){ animation-delay: 500ms; }
+  .order .seq .arrow:nth-child(14){ animation-delay: 600ms; }
+  @keyframes arrowFlow {
+    0%, 100% { transform: translateX(0); opacity: 0.45; color: var(--fg3); }
+    50%      { transform: translateX(3px); opacity: 1; color: var(--brand); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    .top h1 .word > span, .top p, .stats, .card, .order { opacity: 1; transform: none; }
+  }
+</style></head>
+<body>
+<div class="bg">
+  <div class="orb b1"></div>
+  <div class="orb b2"></div>
+  <div class="orb b3"></div>
+  <div class="orb b4"></div>
+  <div class="orb b5"></div>
+  <div class="veil"></div>
+  <div class="spot" id="spot"></div>
+</div>
+
+<div class="hub">
+  <div class="top">
+    <span class="step-pill">Master Asset Brief · 8 deliverables</span>
+    <h1>
+      <span class="word"><span>B</span><span>r</span><span>a</span><span>n</span><span>d</span></span>
+      <span class="word"><span>a</span><span>s</span><span>s</span><span>e</span><span>t</span><span>s</span></span>
+      <br/>
+      <span class="word"><span>f</span><span>o</span><span>r</span></span>
+      <span class="word"><span style="color:#fff;">T</span><span class="a">T</span><span class="b">a</span><span class="c">l</span><span class="d">k</span><span>.</span></span>
+    </h1>
+    <p>Every artwork from the Master Asset Brief, generated faithfully from the spec. Open any tile to inspect the asset at real size with motion, color, and timing annotated.</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat s1"><div class="v" data-count="8">0</div><div class="l">Deliverables</div></div>
+    <div class="stat s2"><div class="v" data-count="5">0</div><div class="l">Animations</div></div>
+    <div class="stat s3"><div class="v" data-count="3">0</div><div class="l">Icon variants</div></div>
+    <div class="stat s4"><div class="v" data-count="9">0</div><div class="l">SF Pro weights</div></div>
+  </div>
+
+  <div class="grid">
+
+    <a class="card c0" style="--i:0;" href="00-logo.html">
+      <div class="head"><span class="n">0</span><h3>Hero / Logo</h3></div>
+      <p>The wordmark — Tap (white) + Talk (rainbow).</p>
+      <div class="preview"><div class="pv-mark"><span class="w">Tap</span><span class="talk">Talk</span></div></div>
+      <div class="meta"><span>SF Pro Rounded Black</span><span>56pt</span><span>−1.8 tr</span></div>
+      <span class="open"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+
+    <a class="card c1" style="--i:1;" href="01-app-icon.html">
+      <div class="head"><span class="n">1</span><h3>iOS App Icon</h3></div>
+      <p>1024 master · Light · Dark · Tinted variants.</p>
+      <div class="preview"><img class="pv-tile" src="../assets/app-icon-180.png" alt=""/></div>
+      <div class="meta"><span>1024 px</span><span>PNG · sRGB</span><span>3 variants</span></div>
+      <span class="open"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+
+    <a class="card c2" style="--i:2;" href="02-splash.html">
+      <div class="head"><span class="n">2</span><h3>iPhone Splash</h3></div>
+      <p>Wordmark on solid #000, centered on optical axis.</p>
+      <div class="preview" style="padding: 0;">
+        <div class="pv-splash"><div class="m pv-mark" style="font-size:24px;"><span class="w">Tap</span><span class="talk">Talk</span></div></div>
+      </div>
+      <div class="meta"><span>1284 × 2778</span><span>PNG</span><span>no anim</span></div>
+      <span class="open"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+
+    <a class="card c1 anim" style="--i:3;" href="03-loading.html">
+      <span class="anim-badge">animated</span>
+      <div class="head"><span class="n">3</span><h3>Loading</h3></div>
+      <p>Three pulsing dots beneath the wordmark.</p>
+      <div class="preview" style="flex-direction: column; gap: 12px;">
+        <div class="pv-mark" style="font-size:22px;"><span class="w">Tap</span><span class="talk">Talk</span></div>
+        <div class="pv-dots"><span></span><span></span><span></span></div>
+      </div>
+      <div class="meta"><span>512 px</span><span>Lottie .json</span><span>600ms loop</span></div>
+      <span class="open"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+
+    <a class="card c5 anim" style="--i:4;" href="05-success.html">
+      <span class="anim-badge">animated</span>
+      <div class="head"><span class="n">5</span><h3>Success</h3></div>
+      <p>Checkmark drawing inside a soft green circle.</p>
+      <div class="preview">
+        <div class="pv-check">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline class="ck" points="20 6 9 17 4 12"/></svg>
+        </div>
+      </div>
+      <div class="meta"><span>240 px</span><span>Lottie .json</span><span>800ms one-shot</span></div>
+      <span class="open"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+
+    <a class="card c6 anim" style="--i:5;" href="06-error.html">
+      <span class="anim-badge">animated</span>
+      <div class="head"><span class="n">6</span><h3>Error / Retry</h3></div>
+      <p>Soft warning mark with a gentle side-shake.</p>
+      <div class="preview">
+        <div class="pv-x"><svg viewBox="0 0 24 24"><line x1="12" y1="6" x2="12" y2="14"/><circle cx="12" cy="18" r="1.5" fill="#fff" stroke="none"/></svg></div>
+      </div>
+      <div class="meta"><span>240 px</span><span>Lottie .json</span><span>600ms one-shot</span></div>
+      <span class="open"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+
+    <a class="card c1 anim" style="--i:6;" href="04-pull-to-refresh.html">
+      <span class="anim-badge">animated</span>
+      <div class="head"><span class="n">4</span><h3>Pull-to-Refresh</h3></div>
+      <p>Tile mark gently rotates and bounces.</p>
+      <div class="preview"><img class="pv-tile pv-bouncy" src="../assets/tile-mark.svg" alt=""/></div>
+      <div class="meta"><span>80 px</span><span>Lottie .json</span><span>1s loop</span></div>
+      <span class="open"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+
+    <a class="card c7" style="--i:7;" href="07-notification.html">
+      <div class="head"><span class="n">7</span><h3>Notification</h3></div>
+      <p>White-on-transparent T silhouette.</p>
+      <div class="preview"><div class="pv-notif"><img src="../assets/notification-icon.svg" alt=""/></div></div>
+      <div class="meta"><span>96 px</span><span>PNG · transparent</span></div>
+      <span class="open"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></span>
+    </a>
+
+  </div>
+
+  <div class="order">
+    <h4>Recommended request order</h4>
+    <div class="seq">
+      <a class="node c0" style="--accent: #FFFFFF;" href="00-logo.html"><span class="n">0</span>Logo</a>
+      <span class="arrow">→</span>
+      <a class="node c1" style="--accent: #0A84FF;" href="01-app-icon.html"><span class="n">1</span>App Icon</a>
+      <span class="arrow">→</span>
+      <a class="node c2" style="--accent: #5E5CE6;" href="02-splash.html"><span class="n">2</span>Splash</a>
+      <span class="arrow">→</span>
+      <a class="node c1" style="--accent: #0A84FF;" href="03-loading.html"><span class="n">3</span>Loading</a>
+      <span class="arrow">→</span>
+      <a class="node c5" style="--accent: #30D158;" href="05-success.html"><span class="n">5</span>Success</a>
+      <span class="arrow">→</span>
+      <a class="node c6" style="--accent: #FF453A;" href="06-error.html"><span class="n">6</span>Error</a>
+      <span class="arrow">→</span>
+      <a class="node c1" style="--accent: #0A84FF;" href="04-pull-to-refresh.html"><span class="n">4</span>Pull-to-Refresh</a>
+      <span class="arrow">→</span>
+      <a class="node c7" style="--accent: #64D2FF;" href="07-notification.html"><span class="n">7</span>Notification</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Spotlight follows cursor (debounced via CSS transition) ────────
+  const spot = document.getElementById('spot');
+  let raf = 0;
+  document.addEventListener('mousemove', (e) => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      spot.style.left = e.clientX + 'px';
+      spot.style.top  = e.clientY + 'px';
+      raf = 0;
+    });
+  });
+
+  // ── 3D tilt on card hover ──────────────────────────────────────────
+  document.querySelectorAll('.card').forEach(card => {
+    let rafId = 0;
+    card.addEventListener('mousemove', (e) => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width  - 0.5;
+        const y = (e.clientY - r.top)  / r.height - 0.5;
+        card.style.transform = `perspective(800px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg) translateY(-4px)`;
+      });
+    });
+    card.addEventListener('mouseleave', () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      card.style.transform = '';
+    });
+  });
+
+  // ── Count-up stats once on load ────────────────────────────────────
+  function countUp(el) {
+    const target = parseInt(el.dataset.count, 10);
+    const dur = 1200;
+    const t0 = performance.now() + 1000; // delay until cards start animating
+    function tick(now) {
+      const t = Math.min(1, Math.max(0, (now - t0) / dur));
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.round(target * eased);
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  document.querySelectorAll('.stat .v').forEach(countUp);
+</script>
+</body></html>

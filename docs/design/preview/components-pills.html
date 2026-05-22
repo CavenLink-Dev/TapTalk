@@ -1,0 +1,152 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Pills &amp; toasts · interactive</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 22px 26px; min-height: 260px; flex-direction: column; gap: 14px; position: relative; }
+  .h { font-size: 11px; color: var(--fg3); letter-spacing: 0.08em; text-transform: uppercase; }
+  .row { display:flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px;
+    font-family: var(--font-body); font-weight: 600; font-size: 11px; letter-spacing: 0.02em;
+    border: 0.5px solid;
+    cursor: pointer;
+    transition: transform 160ms cubic-bezier(0.34,1.56,0.64,1), box-shadow 200ms;
+  }
+  .pill:hover { transform: translateY(-1px); }
+  .pill:active { transform: scale(0.95); }
+  .pill::before {
+    content:''; width: 6px; height: 6px; border-radius:50%; background: currentColor;
+  }
+  .pill.live::before { animation: blink 1500ms ease-in-out infinite; }
+  @keyframes blink { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 currentColor; } 50% { opacity: 0.4; box-shadow: 0 0 6px 1px currentColor; } }
+  .pill.ok    { background: rgba(48,209,88,0.12);  color: var(--success); border-color: rgba(48,209,88,0.30); }
+  .pill.warn  { background: rgba(255,159,10,0.12); color: var(--warning); border-color: rgba(255,159,10,0.30); }
+  .pill.err   { background: rgba(255,69,58,0.12);  color: var(--danger);  border-color: rgba(255,69,58,0.30); }
+  .pill.info  { background: rgba(10,132,255,0.12); color: var(--brand);   border-color: rgba(10,132,255,0.30); }
+  .pill:hover.ok   { box-shadow: 0 4px 14px rgba(48,209,88,0.25); }
+  .pill:hover.warn { box-shadow: 0 4px 14px rgba(255,159,10,0.25); }
+  .pill:hover.err  { box-shadow: 0 4px 14px rgba(255,69,58,0.25); }
+  .pill:hover.info { box-shadow: 0 4px 14px rgba(10,132,255,0.25); }
+
+  /* Toast buttons emit a real toast that flies into the corner */
+  .triggers {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  }
+  .btn {
+    appearance: none; border: 0.5px solid var(--hairline); cursor: pointer;
+    background: rgba(255,255,255,0.04);
+    color: var(--fg1);
+    font-family: var(--font-body); font-weight: 600; font-size: 13px;
+    padding: 8px 14px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 140ms var(--ease-snappy), background 160ms;
+  }
+  .btn:hover  { background: rgba(255,255,255,0.08); }
+  .btn:active { transform: scale(0.94); }
+  .btn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--brand)); }
+
+  /* Live toast stack — top-right of the card */
+  .toast-stack {
+    position: absolute; top: 16px; right: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 4;
+    pointer-events: none;
+    max-width: 320px;
+  }
+  .toast {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-surface-2);
+    border: 0.5px solid var(--hairline);
+    border-radius: 16px;
+    padding: 11px 14px;
+    box-shadow: var(--shadow-md);
+    min-width: 220px;
+    pointer-events: auto;
+    transform: translateX(120%);
+    opacity: 0;
+    animation: toastIn 360ms cubic-bezier(0.34,1.56,0.64,1) forwards;
+    position: relative;
+  }
+  .toast.out { animation: toastOut 280ms ease-in forwards; }
+  @keyframes toastIn  { to { transform: translateX(0); opacity: 1; } }
+  @keyframes toastOut { to { transform: translateX(120%); opacity: 0; } }
+  .toast .ic { width: 22px; height: 22px; flex-shrink: 0; }
+  .toast.success .ic { color: var(--success); }
+  .toast.error   .ic { color: var(--danger); }
+  .toast.warning .ic { color: var(--warning); }
+  .toast.info    .ic { color: var(--brand); }
+  .toast .text { font-family: var(--font-body); font-size: 14px; color: var(--fg1); font-weight: 500; line-height: 1.25; }
+  .toast .text small { display:block; color: var(--fg2); font-size: 11px; font-weight: 400; margin-top: 2px; }
+  /* Auto-dismiss progress bar */
+  .toast::after {
+    content: ''; position: absolute; left: 12px; right: 12px; bottom: 4px;
+    height: 1.5px; border-radius: 2px;
+    background: var(--bar, var(--brand));
+    transform-origin: left center;
+    animation: drain 4000ms linear forwards;
+    opacity: 0.6;
+  }
+  .toast.success::after { --bar: var(--success); }
+  .toast.error::after   { --bar: var(--danger); }
+  .toast.warning::after { --bar: var(--warning); }
+  .toast.info::after    { --bar: var(--brand); }
+  @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+</style></head>
+<body>
+<div class="card">
+  <div class="h">Status pills</div>
+  <div class="row">
+    <span class="pill ok live">NDIS Compliant</span>
+    <span class="pill ok">Synced</span>
+    <span class="pill info">Beta</span>
+    <span class="pill warn live">Offline</span>
+    <span class="pill err">Sync failed</span>
+  </div>
+
+  <div class="h" style="margin-top: 6px;">Toasts · tap to fire</div>
+  <div class="triggers">
+    <button class="btn" data-fire="success"><span class="dot" style="--c:#30D158;"></span>Saved</button>
+    <button class="btn" data-fire="warning"><span class="dot" style="--c:#FF9F0A;"></span>Offline</button>
+    <button class="btn" data-fire="error"><span class="dot" style="--c:#FF453A;"></span>Sync failed</button>
+    <button class="btn" data-fire="info"><span class="dot" style="--c:#0A84FF;"></span>Tip</button>
+  </div>
+
+  <div class="toast-stack" id="stack"></div>
+</div>
+
+<script>
+  const stack = document.getElementById('stack');
+
+  const COPY = {
+    success: { title: 'Saved',                small: "Board changes will sync when you're back online.", icon: '<polyline points="20 6 9 17 4 12"/>' },
+    error:   { title: 'Something went wrong', small: 'Tap to retry.',                                    icon: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>' },
+    warning: { title: 'You\u2019re offline',   small: "Boards will sync when you reconnect.",            icon: '<path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>' },
+    info:    { title: 'Did you know?',         small: 'Long-press any tile to record your own audio.',   icon: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>' },
+  };
+
+  function fire(kind) {
+    const c = COPY[kind];
+    const el = document.createElement('div');
+    el.className = 'toast ' + kind;
+    el.innerHTML = `
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${c.icon}</svg>
+      <div class="text">${c.title}<small>${c.small}</small></div>`;
+    stack.appendChild(el);
+    el.addEventListener('click', () => dismiss(el));
+    setTimeout(() => dismiss(el), 4200);
+    // Cap to 4 toasts
+    while (stack.children.length > 4) stack.firstChild.remove();
+  }
+  function dismiss(el) {
+    if (!el.parentNode) return;
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 280);
+  }
+
+  document.querySelectorAll('[data-fire]').forEach(b => b.addEventListener('click', () => fire(b.dataset.fire)));
+
+  // Auto-demo
+  setTimeout(() => fire('success'), 500);
+</script>
+</body></html>

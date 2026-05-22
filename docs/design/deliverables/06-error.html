@@ -1,0 +1,143 @@
+<!doctype html><html><head><meta charset="utf-8"><title>6 · Error / Retry — TapTalk</title>
+<link rel="stylesheet" href="_dlv.css">
+<style>
+  .stage > .core { position: relative; z-index: 1; display:flex; gap: 36px; align-items: center; }
+  .stack { display:flex; flex-direction: column; gap: 14px; align-items: center; }
+
+  .canvas {
+    width: 240px; height: 240px;
+    border-radius: 28px;
+    background: #0A0A0F;
+    border: 0.5px solid var(--hairline);
+    box-shadow: var(--shadow-lg), 0 0 80px rgba(255,69,58,0.28);
+    display:flex; align-items:center; justify-content:center;
+    position: relative; overflow: hidden;
+  }
+  .canvas-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--fg3); }
+
+  .err {
+    width: 156px; height: 156px;
+    border-radius: 50%;
+    background: var(--danger);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 0 50px rgba(255,69,58,0.30);
+    transform: scale(0.4);
+    opacity: 0;
+    animation: errIn 280ms cubic-bezier(0.34, 1.4, 0.64, 1) forwards,
+               shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) 320ms;
+  }
+  @keyframes errIn {
+    0%   { transform: scale(0.4); opacity: 0; }
+    100% { transform: scale(1);   opacity: 1; }
+  }
+  @keyframes shake {
+    0%   { transform: translateX(0)    scale(1); }
+    20%  { transform: translateX(-6px) scale(1); }
+    40%  { transform: translateX(5px)  scale(1); }
+    60%  { transform: translateX(-3px) scale(1); }
+    80%  { transform: translateX(2px)  scale(1); }
+    100% { transform: translateX(0)    scale(1); }
+  }
+
+  .err svg {
+    width: 84px; height: 84px;
+    stroke: #fff;
+    stroke-width: 8;
+    stroke-linecap: round;
+    fill: none;
+  }
+  .err .stem  {
+    stroke-dasharray: 36;
+    stroke-dashoffset: 36;
+    animation: drawStem 240ms ease-out 100ms forwards;
+  }
+  .err .dot   {
+    fill: #fff; stroke: none;
+    opacity: 0;
+    animation: dotIn 200ms cubic-bezier(0.34, 1.56, 0.64, 1) 280ms forwards;
+  }
+  @keyframes drawStem { to { stroke-dashoffset: 0; } }
+  @keyframes dotIn    { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: scale(1); } }
+
+  /* Loop the sequence every ~2s for the preview */
+  .canvas.loop .err {
+    animation:
+      errIn 280ms cubic-bezier(0.34,1.4,0.64,1) infinite,
+      shake 360ms cubic-bezier(0.36,0.07,0.19,0.97) 320ms infinite;
+    animation-iteration-count: infinite, infinite;
+    animation-duration: 1800ms, 1800ms;
+  }
+  .canvas.loop .err .stem { animation: drawStem 240ms ease-out 100ms infinite; animation-duration: 1800ms; }
+  .canvas.loop .err .dot  { animation: dotIn 200ms cubic-bezier(0.34,1.56,0.64,1) 280ms infinite; animation-duration: 1800ms; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .err, .err .stem, .err .dot { animation: none !important; transform: scale(1); opacity: 1; stroke-dashoffset: 0; }
+  }
+
+  .anatomy { display:flex; flex-direction: column; gap: 14px; max-width: 240px; }
+  .anatomy h3 { margin:0; font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--fg1); letter-spacing: -0.4px; }
+  .anatomy p { margin:0; font-family: var(--font-body); font-size: 13px; line-height: 1.55; color: var(--fg2); }
+  .timeline {
+    background: #0A0A0F;
+    border: 0.5px solid var(--hairline);
+    border-radius: 12px;
+    padding: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--fg2);
+    line-height: 1.6;
+  }
+  .timeline b { color: var(--fg1); font-family: var(--font-body); }
+</style></head>
+<body>
+<div class="dlv">
+  <div class="stage">
+    <div class="checker"></div>
+    <div class="core">
+      <div class="stack">
+        <div class="canvas loop">
+          <div class="err">
+            <svg viewBox="0 0 100 100">
+              <line class="stem" x1="50" y1="26" x2="50" y2="58" />
+              <circle class="dot" cx="50" cy="74" r="5" />
+            </svg>
+          </div>
+        </div>
+        <span class="canvas-lbl">240 × 240 px · one-shot, looping in preview</span>
+      </div>
+
+      <div class="anatomy">
+        <h3>Soft shake. Calm voice.</h3>
+        <p>An exclamation mark inside a soft red circle. Pops in (280ms), then a single muted side-to-side shake (360ms). Never aggressive — we never want to escalate a network failure into a crisis.</p>
+        <div class="timeline">
+          <div><b>0 ms</b> — circle scale 0.4 → 1.0</div>
+          <div><b>100 ms</b> — exclamation stem draws (240ms)</div>
+          <div><b>280 ms</b> — dot pops in (200ms)</div>
+          <div><b>320 ms</b> — gentle shake (360ms)</div>
+          <div style="margin-top:6px;color:var(--fg3);">total ~680ms · holds on the mark</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="specs">
+    <span class="step"><span class="n">6</span>Error / Retry</span>
+    <h1>Try again. Nothing is broken.</h1>
+    <p class="lede">Plays once after a failed sign-in, network error, or validation failure. Pair with one calm sentence and a Retry button — never an exclamation point in copy.</p>
+    <span class="pill">Lottie .json · one-shot · holds</span>
+
+    <dl class="table">
+      <dt>Canvas</dt><dd>240 × 240 px</dd>
+      <dt>Circle</dt><dd class="swatch" style="--c:#FF453A;">#FF453A</dd>
+      <dt>Mark</dt><dd class="swatch" style="--c:#FFFFFF;">#FFFFFF</dd>
+      <dt>Duration</dt><dd>600 ms one-shot</dd>
+      <dt>Shake</dt><dd>±6 px · 4 cycles</dd>
+      <dt>Hold</dt><dd>final frame</dd>
+    </dl>
+
+    <div class="divider"></div>
+
+    <p class="notes">Pair with <code>Notification.error</code> haptic. Copy template: <em>"Something went wrong. Tap to retry."</em> Never blame the user, never use red text in the message itself — keep red on the icon only.</p>
+  </aside>
+</div>
+</body></html>

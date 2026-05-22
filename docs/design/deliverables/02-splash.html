@@ -1,0 +1,141 @@
+<!doctype html><html><head><meta charset="utf-8"><title>2 · iPhone Launch / Splash — TapTalk</title>
+<link rel="stylesheet" href="_dlv.css">
+<style>
+  .stage > .core { position: relative; z-index: 1; display:flex; gap: 36px; align-items: center; }
+
+  /* iPhone Pro Max launch — master is 1284×2778, we display at scale */
+  .device {
+    width: 270px;       /* 1284 * 0.21 ≈ 270 */
+    height: 584px;      /* 2778 * 0.21 ≈ 584 */
+    border-radius: 48px;
+    padding: 12px;
+    background: linear-gradient(160deg, #2a2a2c, #1a1a1c 55%, #0a0a0c);
+    box-shadow: var(--shadow-lg), 0 30px 80px rgba(0,0,0,0.65), 0 0 60px rgba(10,132,255,0.10);
+    position: relative;
+  }
+  .device::before {
+    content:''; position:absolute; top: 18px; left:50%; transform: translateX(-50%);
+    width: 96px; height: 28px; border-radius: 14px; background:#000;
+    z-index: 4;
+  }
+  .device .screen {
+    width: 100%; height: 100%;
+    border-radius: 38px;
+    background: #000000;
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .device .wordmark {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 52px;
+    line-height: 1;
+    letter-spacing: -1.7px;
+    white-space: nowrap;
+  }
+  .device .wordmark .w { color: #FFFFFF; }
+  /* Single span — gradient flows through all four letters, matching 00-logo.html */
+  .device .wordmark .talk {
+    background: linear-gradient(
+      90deg,
+      #0A84FF  0%,
+      #3575FF  14%,
+      #5A6EFF  38%,
+      #8F58F4  58%,
+      #BF5AF2  74%,
+      #E8447A  88%,
+      #FF375F  100%
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .safe {
+    position: absolute; left: 50%; top: 50%;
+    width: 174px; height: 174px;
+    transform: translate(-50%, -50%);
+    border: 1px dashed rgba(10,132,255,0.45);
+    border-radius: 6px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  .safe-toggle:checked ~ .device .safe { opacity: 1; }
+  .safe-label {
+    cursor: pointer;
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--fg3);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .safe-toggle { display: none; }
+  .safe-toggle:checked + .safe-label { color: var(--brand); }
+  .safe-label::before { content:''; width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--fg3); display: inline-block; }
+  .safe-toggle:checked + .safe-label::before { background: var(--brand); border-color: var(--brand); }
+
+  .stack { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+
+  .annot {
+    width: 240px;
+    font-family: var(--font-body); font-size: 13px; line-height: 1.55; color: var(--fg2);
+  }
+  .annot h3 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--fg1); letter-spacing: -0.4px; }
+  .annot code { font-family: var(--font-mono); font-size: 11px; background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; color: var(--brand); }
+</style></head>
+<body>
+<div class="dlv">
+  <div class="stage">
+    <div class="checker"></div>
+    <div class="core">
+      <div class="stack">
+        <input type="checkbox" id="safe-tog" class="safe-toggle"/>
+        <label for="safe-tog" class="safe-label">show 828 × 828 safe area</label>
+        <div class="device">
+          <div class="screen">
+            <div class="wordmark"><span class="w">Tap</span><span class="talk">Talk</span></div>
+            <div class="safe"></div>
+          </div>
+        </div>
+      </div>
+      <div class="annot">
+        <h3>Continuation, not interruption.</h3>
+        <p>The splash is the welcome screen with the chrome stripped away — same wordmark, same dark canvas, same position. When the app finishes booting, the chrome fades in around it; nothing moves.</p>
+        <p style="margin-top:14px;">Position the wordmark on the optical center (slightly above geometric center, ~46% from top) so it sits behind the user's thumb-reach line.</p>
+        <p style="margin-top:14px;color:var(--fg3);">Wired in <code>app.json</code> under <code>expo-splash-screen</code>.</p>
+      </div>
+    </div>
+  </div>
+
+  <aside class="specs">
+    <span class="step"><span class="n">2</span>iPhone Launch / Splash</span>
+    <h1>One image. One mark. Black.</h1>
+    <p class="lede">No animation, no text, no progress bar. The OS shows this for 200–400ms before the app's own React tree takes over.</p>
+
+    <dl class="table">
+      <dt>Master</dt><dd>1284 × 2778 px</dd>
+      <dt>Device</dt><dd>iPhone Pro Max @3x</dd>
+      <dt>Format</dt><dd>PNG · sRGB</dd>
+      <dt>Background</dt><dd class="swatch" style="--c:#000000;">#000000</dd>
+      <dt>Mark</dt><dd>Wordmark · centered</dd>
+      <dt>Safe area</dt><dd>828 × 828 centered</dd>
+    </dl>
+
+    <div class="divider"></div>
+
+    <p class="notes" style="margin:0;font-weight:600;color:var(--fg1);font-family:var(--font-body);font-size:13px;">Required PNG sizes</p>
+    <dl class="table">
+      <dt>@3x</dt><dd>1284 × 2778 — iPhone Pro Max</dd>
+      <dt>@3x</dt><dd>1170 × 2532 — iPhone Pro</dd>
+      <dt>@2x</dt><dd>828 × 1792 — iPhone XR class</dd>
+      <dt>@2x</dt><dd>750 × 1334 — iPhone SE class</dd>
+    </dl>
+
+    <div class="divider"></div>
+
+    <p class="notes">The codebase already wires <code>./assets/icon/splash-icon.png</code> + <code>backgroundColor: "#0A0A0F"</code> via the <code>expo-splash-screen</code> plugin. Replace that PNG with the production wordmark export and the wiring is complete.</p>
+  </aside>
+</div>
+</body></html>

@@ -1,0 +1,188 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Motion tokens · playground</title>
+<link rel="stylesheet" href="_card.css">
+<script src="https://unpkg.com/popmotion@11.0.5/dist/popmotion.min.js"></script>
+<style>
+  .card { padding: 22px 24px; min-height: 320px; flex-direction: column; gap: 14px; position: relative; }
+  .h { font-size: 11px; color: var(--fg3); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .springs {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .row {
+    display:grid; grid-template-columns: 78px 60px 60px 1fr 120px;
+    gap: 12px; align-items: center;
+    padding: 8px 12px; border-radius: 10px;
+    cursor: pointer; transition: background 160ms;
+    font-family: var(--font-mono); font-size: 11px;
+  }
+  .row:hover { background: rgba(255,255,255,0.04); }
+  .row .nm  { color: var(--fg1); font-family: var(--font-body); font-weight: 600; font-size: 13px; }
+  .row .v   { color: var(--fg2); }
+  .row .use { color: var(--fg3); font-family: var(--font-body); font-size: 11px; }
+
+  /* Track that the ball rolls across — gives a real sense of each spring */
+  .track {
+    position: relative; height: 26px;
+    background: rgba(255,255,255,0.04);
+    border: 0.5px solid var(--hairline);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .track .ball {
+    position: absolute; top: 50%;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--brand);
+    box-shadow: 0 0 12px rgba(10,132,255,0.55);
+    transform: translate(0, -50%);
+    left: 4px;
+  }
+  .track .trail {
+    position: absolute; left: 4px; top: 50%;
+    height: 2px; width: 0; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, rgba(10,132,255,0.55));
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .row.active { background: rgba(10,132,255,0.10); }
+  .row.active .nm { color: var(--brand); }
+
+  /* Durations + staggers row */
+  .h2 { font-family: var(--font-body); font-weight: 600; font-size: 12px; color: var(--fg1); margin-top: 6px; }
+  .durations {
+    display: grid; grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  .dr {
+    background: rgba(255,255,255,0.03);
+    border: 0.5px solid var(--hairline);
+    border-radius: 10px;
+    padding: 8px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 160ms, border-color 160ms;
+    font-family: var(--font-mono); font-size: 11px;
+  }
+  .dr b { display: block; font-family: var(--font-body); color: var(--fg1); font-weight: 600; font-size: 12px; }
+  .dr span { color: var(--fg3); }
+  .dr:hover { background: rgba(10,132,255,0.10); border-color: rgba(10,132,255,0.35); }
+
+  .demo-strip {
+    position: relative;
+    height: 36px;
+    background: rgba(255,255,255,0.03);
+    border: 0.5px solid var(--hairline);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .demo-strip .bar {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 0;
+    background: linear-gradient(90deg, var(--brand), #5A6EFF);
+    border-radius: 10px;
+  }
+  .demo-strip .label {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    font-family: var(--font-mono); font-size: 11px; color: var(--fg2);
+    pointer-events: none;
+  }
+</style></head>
+<body>
+<div class="card">
+  <div class="h">Springs · click to feel each one</div>
+  <div class="springs" id="springs">
+    <div class="row" data-stiff="320" data-damp="18">
+      <span class="nm">snappy</span><span class="v">d 18</span><span class="v">s 320</span>
+      <div class="track"><span class="trail"></span><span class="ball"></span></div>
+      <span class="use">toggles · segmented</span>
+    </div>
+    <div class="row" data-stiff="170" data-damp="18">
+      <span class="nm">smooth</span><span class="v">d 18</span><span class="v">s 170</span>
+      <div class="track"><span class="trail"></span><span class="ball"></span></div>
+      <span class="use">iOS default</span>
+    </div>
+    <div class="row" data-stiff="180" data-damp="13">
+      <span class="nm">bouncy</span><span class="v">d 13</span><span class="v">s 180</span>
+      <div class="track"><span class="trail"></span><span class="ball"></span></div>
+      <span class="use">entrances · celebrations</span>
+    </div>
+    <div class="row" data-stiff="110" data-damp="22">
+      <span class="nm">gentle</span><span class="v">d 22</span><span class="v">s 110</span>
+      <div class="track"><span class="trail"></span><span class="ball"></span></div>
+      <span class="use">ambient idle motion</span>
+    </div>
+    <div class="row" data-stiff="280" data-damp="12">
+      <span class="nm">press</span><span class="v">d 12</span><span class="v">s 280</span>
+      <div class="track"><span class="trail"></span><span class="ball"></span></div>
+      <span class="use">button press feedback</span>
+    </div>
+  </div>
+
+  <div class="h2">Durations · click to time the bar</div>
+  <div class="durations">
+    <div class="dr" data-d="100"><b>instant</b><span>100 ms</span></div>
+    <div class="dr" data-d="180"><b>fast</b><span>180 ms</span></div>
+    <div class="dr" data-d="240"><b>base</b><span>240 ms</span></div>
+    <div class="dr" data-d="320"><b>medium</b><span>320 ms</span></div>
+    <div class="dr" data-d="420"><b>slow</b><span>420 ms</span></div>
+    <div class="dr" data-d="560"><b>xslow</b><span>560 ms</span></div>
+  </div>
+  <div class="demo-strip"><div class="bar" id="bar"></div><span class="label" id="bar-label">tap a duration</span></div>
+</div>
+
+<script>
+  const pm = window.popmotion;
+  const rows = document.querySelectorAll('#springs .row');
+  let active = null;
+
+  function runSpring(row) {
+    if (active) active.stop();
+    rows.forEach(r => r.classList.toggle('active', r === row));
+    const ball  = row.querySelector('.ball');
+    const trail = row.querySelector('.trail');
+    const track = row.querySelector('.track');
+    const stiff = +row.dataset.stiff;
+    const damp  = +row.dataset.damp;
+    const max   = track.getBoundingClientRect().width - 22;
+
+    ball.style.left = '4px';
+    trail.style.width = '0px';
+
+    active = pm.animate({
+      from: 0,
+      to: max,
+      type: 'spring',
+      stiffness: stiff,
+      damping: damp,
+      mass: 1,
+      restDelta: 0.5,
+      onUpdate: (v) => {
+        ball.style.left = (4 + v) + 'px';
+        trail.style.width = Math.max(0, v) + 'px';
+      },
+    });
+  }
+
+  rows.forEach(r => r.addEventListener('click', () => runSpring(r)));
+  // Initial show
+  setTimeout(() => runSpring(rows[1]), 400);
+
+  // Duration demo bar
+  const bar = document.getElementById('bar');
+  const barLabel = document.getElementById('bar-label');
+  let barAnim = null;
+  document.querySelectorAll('.dr').forEach(dr => {
+    dr.addEventListener('click', () => {
+      if (barAnim) barAnim.stop();
+      bar.style.width = '0%';
+      barLabel.textContent = dr.querySelector('b').textContent + ' · ' + dr.dataset.d + ' ms';
+      barAnim = pm.animate({
+        from: 0, to: 100, duration: +dr.dataset.d,
+        ease: pm.easeInOut,
+        onUpdate: (v) => { bar.style.width = v + '%'; },
+      });
+    });
+  });
+</script>
+</body></html>

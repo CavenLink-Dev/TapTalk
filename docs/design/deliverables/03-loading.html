@@ -1,0 +1,173 @@
+<!doctype html><html><head><meta charset="utf-8"><title>3 · In-App Loading — TapTalk</title>
+<link rel="stylesheet" href="_dlv.css">
+<style>
+  .stage > .core { position: relative; z-index: 1; display:flex; gap: 40px; align-items: center; }
+
+  /* 512×512 logical canvas, rendered at 320 to fit the stage */
+  .canvas-wrap { display:flex; flex-direction:column; align-items:center; gap: 12px; }
+  .canvas {
+    width: 320px; height: 320px;
+    border-radius: 32px;
+    background:
+      radial-gradient(circle at 50% 40%, rgba(10,132,255,0.18), transparent 60%),
+      #0A0A0F;
+    border: 0.5px solid var(--hairline);
+    box-shadow: var(--shadow-lg), 0 0 60px rgba(10,132,255,0.20);
+    display:flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 28px;
+    position: relative; overflow: hidden;
+  }
+  .canvas::after {
+    /* outer dim ring marking 512×512 logical area */
+    content:''; position:absolute; inset: 18px;
+    border: 1px dashed rgba(255,255,255,0.04);
+    border-radius: 22px;
+    pointer-events: none;
+  }
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 48px;
+    line-height: 1;
+    letter-spacing: -1.5px;
+  }
+  .wordmark .w { color: #fff; }
+  .wordmark .a { color: var(--rainbow-T); }
+  .wordmark .b { color: var(--rainbow-a); }
+  .wordmark .c { color: var(--rainbow-l); }
+  .wordmark .d { color: var(--rainbow-k); }
+
+  .dots { display:flex; gap: 12px; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--brand);
+    animation: pulse 600ms infinite cubic-bezier(0.4, 0, 0.6, 1);
+    will-change: transform, opacity;
+  }
+  .dot:nth-child(2) { animation-delay: 150ms; }
+  .dot:nth-child(3) { animation-delay: 300ms; }
+  @keyframes pulse {
+    0%   { transform: scale(0.6); opacity: 0.55; }
+    50%  { transform: scale(1);   opacity: 1; }
+    100% { transform: scale(0.6); opacity: 0.55; }
+  }
+
+  /* Reassurance string — rotates every 2200ms */
+  .reassure {
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: var(--fg2);
+    height: 18px;
+    overflow: hidden;
+    position: relative;
+    width: 240px;
+    text-align: center;
+  }
+  .reassure span {
+    position: absolute; inset: 0;
+    opacity: 0;
+    animation: rotateMsg 8800ms infinite;
+  }
+  .reassure span:nth-child(1) { animation-delay: 0ms; }
+  .reassure span:nth-child(2) { animation-delay: 2200ms; }
+  .reassure span:nth-child(3) { animation-delay: 4400ms; }
+  .reassure span:nth-child(4) { animation-delay: 6600ms; }
+  @keyframes rotateMsg {
+    0%   { opacity: 0; transform: translateY(8px); }
+    4%   { opacity: 1; transform: translateY(0); }
+    25%  { opacity: 1; transform: translateY(0); }
+    29%  { opacity: 0; transform: translateY(-8px); }
+    100% { opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dot { animation: none; transform: scale(1); opacity: 1; }
+    .reassure span { animation: none; opacity: 1; }
+    .reassure span:not(:first-child) { display: none; }
+  }
+
+  .canvas-wrap .lbl { font-family: var(--font-mono); font-size: 11px; color: var(--fg3); }
+
+  .anatomy { display:flex; flex-direction: column; gap: 16px; max-width: 240px; }
+  .anatomy h3 { margin:0; font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--fg1); letter-spacing: -0.4px; }
+  .anatomy p { margin: 0; font-family: var(--font-body); font-size: 13px; line-height: 1.55; color: var(--fg2); }
+  .anatomy code { font-family: var(--font-mono); font-size: 11px; background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; color: var(--brand); }
+
+  .timeline {
+    background: #0A0A0F;
+    border: 0.5px solid var(--hairline);
+    border-radius: 12px;
+    padding: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--fg2);
+    line-height: 1.6;
+  }
+  .timeline b { color: var(--fg1); font-family: var(--font-body); }
+</style></head>
+<body>
+<div class="dlv">
+  <div class="stage">
+    <div class="checker"></div>
+    <div class="core">
+      <div class="canvas-wrap">
+        <div class="canvas">
+          <div class="wordmark"><span class="w">Tap</span><span class="a">T</span><span class="b">a</span><span class="c">l</span><span class="d">k</span></div>
+          <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="reassure">
+            <span>Setting things up.</span>
+            <span>Almost ready.</span>
+            <span>Syncing your boards.</span>
+            <span>Just a moment.</span>
+          </div>
+        </div>
+        <span class="lbl">512 × 512 logical canvas</span>
+      </div>
+      <div class="anatomy">
+        <h3>No spinners. Pulse.</h3>
+        <p>Three 8pt dots, spaced 12pt apart. Each scales 0.6 → 1.0 over 600ms with a 150ms stagger; the loop repeats indefinitely.</p>
+        <div class="timeline">
+          <div><b>Dot 1</b> · t = 0ms</div>
+          <div><b>Dot 2</b> · t = 150ms</div>
+          <div><b>Dot 3</b> · t = 300ms</div>
+          <div style="margin-top:6px;color:var(--fg3);">cycle 600ms · ease-in-out</div>
+        </div>
+        <p style="font-size:12.5px;color:var(--fg3);">Reduce Motion → static dots, no pulse. Max perceived dwell ~2s.</p>
+      </div>
+    </div>
+  </div>
+
+  <aside class="specs">
+    <span class="step"><span class="n">3</span>In-App Loading Animation</span>
+    <h1>Pulse, then go.</h1>
+    <p class="lede">Used between auth → app and during data syncs. Lives on a transparent canvas so it can sit over the brand mesh, a card, or a sheet.</p>
+    <span class="pill">Lottie .json · transparent</span>
+
+    <dl class="table">
+      <dt>Canvas</dt><dd>512 × 512 px</dd>
+      <dt>Mark</dt><dd>Wordmark, centered</dd>
+      <dt>Dot size</dt><dd>8 pt</dd>
+      <dt>Dot gap</dt><dd>12 pt</dd>
+      <dt>Color</dt><dd class="swatch" style="--c:#0A84FF;">#0A84FF</dd>
+      <dt>Scale</dt><dd>0.6 → 1.0</dd>
+      <dt>Cycle</dt><dd>600 ms</dd>
+      <dt>Stagger</dt><dd>150 ms</dd>
+      <dt>Loop</dt><dd>infinite</dd>
+    </dl>
+
+    <div class="divider"></div>
+
+    <p class="notes" style="margin:0;font-weight:600;color:var(--fg1);font-family:var(--font-body);font-size:13px;">Reassurance strings (rotate every ~2.2s)</p>
+    <ul style="margin:0; padding-left: 18px; font-family: var(--font-body); font-size: 13px; color: var(--fg2); line-height: 1.7;">
+      <li>Setting things up.</li>
+      <li>Almost ready.</li>
+      <li>Syncing your boards.</li>
+      <li>Just a moment.</li>
+    </ul>
+
+    <div class="divider"></div>
+
+    <p class="notes">Reduce Motion → static dots, no pulse. Component lives in <code>components/SkeletonLoader.tsx</code> + a new <code>LoadingScreen</code> wrapping the wordmark + pulsing dots. See README for the React Native variant.</p>
+  </aside>
+</div>
+</body></html>

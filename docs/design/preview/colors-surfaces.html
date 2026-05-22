@@ -1,0 +1,138 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Surfaces · layered depth</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 22px 24px; min-height: 240px; flex-direction: column; gap: 14px; }
+  .h { font-size: 11px; color: var(--fg3); letter-spacing: 0.08em; text-transform: uppercase; }
+  .top {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 18px;
+    align-items: stretch;
+  }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .sw { display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: transform 220ms cubic-bezier(0.34,1.56,0.64,1); }
+  .sw:hover { transform: translateY(-3px); }
+  .sw .chip {
+    height: 76px; border-radius: 12px;
+    border: 0.5px solid var(--hairline);
+    position: relative;
+    transition: transform 220ms, box-shadow 220ms, border-color 220ms;
+  }
+  .sw:hover .chip { border-color: rgba(255,255,255,0.30); }
+  .sw.active .chip { box-shadow: 0 0 0 2px var(--brand), 0 8px 22px rgba(10,132,255,0.30); border-color: var(--brand); }
+  .sw .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .sw .name { font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--fg1); }
+  .sw .hex { font-family: var(--font-mono); font-size: 10px; color: var(--fg3); }
+  .sw .role { font-family: var(--font-body); font-size: 11px; color: var(--fg2); }
+
+  /* Stack — the surfaces appear as layered sheets sliding up to reveal each level */
+  .stack {
+    position: relative;
+    height: 200px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 0.5px solid var(--hairline);
+    background: #000;
+  }
+  .layer {
+    position: absolute; left: 16px; right: 16px;
+    border-radius: 12px;
+    height: 36px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px;
+    font-family: var(--font-body); font-size: 12px; color: var(--fg1);
+    transition: transform 520ms cubic-bezier(0.34, 1.26, 0.5, 1), opacity 400ms, top 520ms;
+    border: 0.5px solid var(--hairline);
+  }
+  .layer .lbl { font-weight: 600; }
+  .layer .tag { font-family: var(--font-mono); font-size: 10px; color: var(--fg3); }
+  .layer.l0 { background: #000000; top: 162px; }
+  .layer.l1 { background: #0A0A0F; top: 130px; }
+  .layer.l2 { background: #1C1C1E; top: 98px;  }
+  .layer.l3 { background: #2C2C2E; top: 66px;  }
+  .layer.l4 { background: #3A3A3C; top: 34px;  }
+
+  /* When a layer is "selected", everything above slides off-screen up */
+  .stack[data-sel="l0"] .l1,
+  .stack[data-sel="l0"] .l2,
+  .stack[data-sel="l0"] .l3,
+  .stack[data-sel="l0"] .l4 { transform: translateY(-200%); opacity: 0; }
+  .stack[data-sel="l1"] .l2,
+  .stack[data-sel="l1"] .l3,
+  .stack[data-sel="l1"] .l4 { transform: translateY(-200%); opacity: 0; }
+  .stack[data-sel="l2"] .l3,
+  .stack[data-sel="l2"] .l4 { transform: translateY(-200%); opacity: 0; }
+  .stack[data-sel="l3"] .l4 { transform: translateY(-200%); opacity: 0; }
+
+  /* Hairlines between layers — drawn as inset shadows */
+  .layer::after {
+    content: ''; position: absolute; left: 0; right: 0; top: -0.5px;
+    height: 0.5px; background: rgba(255,255,255,0.04);
+  }
+  .layer.l0::after { display: none; }
+</style></head>
+<body>
+<div class="card">
+  <div class="h">Brand surfaces · click a swatch to drop into that elevation</div>
+  <div class="top">
+    <div class="stack" id="stack" data-sel="l4">
+      <div class="layer l0"><span class="lbl">deepest</span><span class="tag">#000000 · splash · OLED</span></div>
+      <div class="layer l1"><span class="lbl">base</span><span class="tag">#0A0A0F · canvas</span></div>
+      <div class="layer l2"><span class="lbl">surface</span><span class="tag">#1C1C1E · cards · sheets</span></div>
+      <div class="layer l3"><span class="lbl">surface-2</span><span class="tag">#2C2C2E · grouped tables</span></div>
+      <div class="layer l4"><span class="lbl">surface-3</span><span class="tag">#3A3A3C · elevated cards</span></div>
+    </div>
+    <div class="grid">
+      <div class="sw" data-l="l0">
+        <div class="chip" style="background:#000000"></div>
+        <div class="row"><span class="name">deepest</span><span class="hex">#000000</span></div>
+        <span class="role">splash · OLED</span>
+      </div>
+      <div class="sw" data-l="l1">
+        <div class="chip" style="background:#0A0A0F"></div>
+        <div class="row"><span class="name">base</span><span class="hex">#0A0A0F</span></div>
+        <span class="role">canvas</span>
+      </div>
+      <div class="sw" data-l="l2">
+        <div class="chip" style="background:#1C1C1E"></div>
+        <div class="row"><span class="name">surface</span><span class="hex">#1C1C1E</span></div>
+        <span class="role">cards · sheets</span>
+      </div>
+      <div class="sw" data-l="l3">
+        <div class="chip" style="background:#2C2C2E"></div>
+        <div class="row"><span class="name">surface-2</span><span class="hex">#2C2C2E</span></div>
+        <span class="role">grouped tables</span>
+      </div>
+      <div class="sw active" data-l="l4">
+        <div class="chip" style="background:#3A3A3C"></div>
+        <div class="row"><span class="name">surface-3</span><span class="hex">#3A3A3C</span></div>
+        <span class="role">elevated cards</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const stack = document.getElementById('stack');
+  const swatches = document.querySelectorAll('.sw');
+  swatches.forEach(sw => {
+    sw.addEventListener('click', () => {
+      swatches.forEach(s => s.classList.toggle('active', s === sw));
+      stack.dataset.sel = sw.dataset.l;
+    });
+    sw.addEventListener('pointerenter', () => {
+      stack.dataset.sel = sw.dataset.l;
+    });
+  });
+  // Auto-demo cycle once
+  const order = ['l4','l3','l2','l1','l0','l4'];
+  let i = 0;
+  const tick = () => {
+    const tgt = document.querySelector(`.sw[data-l="${order[i]}"]`);
+    if (tgt) { swatches.forEach(s => s.classList.toggle('active', s === tgt)); stack.dataset.sel = order[i]; }
+    i++;
+    if (i < order.length) setTimeout(tick, 700);
+  };
+  setTimeout(tick, 500);
+</script>
+</body></html>

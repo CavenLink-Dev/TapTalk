@@ -1,0 +1,139 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Wordmark — hero</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  html, body { background: transparent; }
+  .card {
+    padding: 0; min-height: 200px;
+    background: transparent;
+    align-items: center; justify-content: center;
+  }
+  .stage {
+    width: 100%; height: 100%; min-height: 200px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 40px 24px;
+  }
+
+  /* ── Wordmark ──────────────────────────────────────────────────────── */
+  .mark {
+    font-family: var(--font-display);
+    font-weight: 700;          /* SF Pro Rounded Bold */
+    font-size: 88px;
+    line-height: 1;
+    letter-spacing: -2.6px;
+    white-space: nowrap;
+    display: inline-flex;
+    color: #FFFFFF;
+  }
+  .mark .tap { color: #FFFFFF; }
+
+  /* Rainbow letters — iOS-style 3-stop vertical gradient per letter */
+  .mark .talk span {
+    display: inline-block;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  /* T — iOS systemBlue */
+  .mark .talk .l1 { background-image: linear-gradient(180deg, #5AB4FF 0%, #0A84FF 50%, #0060CC 100%); }
+  /* a — systemIndigo */
+  .mark .talk .l2 { background-image: linear-gradient(180deg, #9088FF 0%, #5E5CE6 55%, #4A48C8 100%); }
+  /* l — systemPurple */
+  .mark .talk .l3 { background-image: linear-gradient(180deg, #DA8BFA 0%, #BF5AF2 55%, #A23ED8 100%); }
+  /* k — systemPink */
+  .mark .talk .l4 { background-image: linear-gradient(180deg, #FF6E8E 0%, #FF375F 55%, #D8214A 100%); }
+
+  /* Flat-color variant (toggle via tweak) */
+  .mark.flat .talk .l1 { background: none; -webkit-text-fill-color: #0A84FF; color: #0A84FF; }
+  .mark.flat .talk .l2 { background: none; -webkit-text-fill-color: #5E5CE6; color: #5E5CE6; }
+  .mark.flat .talk .l3 { background: none; -webkit-text-fill-color: #BF5AF2; color: #BF5AF2; }
+  .mark.flat .talk .l4 { background: none; -webkit-text-fill-color: #FF375F; color: #FF375F; }
+
+  /* "Tap" color presets */
+  .mark.tap-white .tap { color: #FFFFFF; }
+  .mark.tap-black .tap { color: #0A0A0F; }
+  .mark.tap-gray  .tap { color: #8E8E93; }
+
+  /* Reduce motion */
+  @media (prefers-reduced-motion: reduce) {
+    .mark, .mark span { animation: none !important; }
+  }
+</style></head>
+<body>
+<div class="card">
+  <div class="stage" id="stage">
+    <div class="mark tap-white" id="mark">
+      <span class="tap">Tap</span><span class="talk"><span class="l1">T</span><span class="l2">a</span><span class="l3">l</span><span class="l4">k</span></span>
+    </div>
+  </div>
+</div>
+
+<div id="tweaks-root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+
+<script type="text/babel">
+const { useEffect } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "size": 88,
+  "weight": 700,
+  "tracking": -2.6,
+  "tapColor": "white",
+  "rainbowStyle": "gradient",
+  "spacing": 0
+}/*EDITMODE-END*/;
+
+function TweaksApp() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+  useEffect(() => {
+    const mark = document.getElementById('mark');
+    if (!mark) return;
+    mark.style.fontSize  = t.size + 'px';
+    mark.style.fontWeight = t.weight;
+    mark.style.letterSpacing = t.tracking + 'px';
+    mark.classList.remove('tap-white', 'tap-black', 'tap-gray');
+    mark.classList.add('tap-' + t.tapColor);
+    mark.classList.toggle('flat', t.rainbowStyle === 'flat');
+    // Spacing between "Tap" and "Talk"
+    const tap  = mark.querySelector('.tap');
+    if (tap) tap.style.marginRight = t.spacing + 'px';
+  }, [t]);
+
+  return (
+    <TweaksPanel title="Wordmark">
+      <TweakSection title="Type">
+        <TweakSlider  label="Size"     value={t.size}     min={32} max={180} step={1}    onChange={v => setTweak('size', v)} unit="px"/>
+        <TweakSelect  label="Weight"   value={t.weight}   options={[
+          { value: 500, label: 'Medium' },
+          { value: 600, label: 'Semibold' },
+          { value: 700, label: 'Bold' },
+          { value: 800, label: 'Heavy' },
+          { value: 900, label: 'Black' },
+        ]} onChange={v => setTweak('weight', v)}/>
+        <TweakSlider  label="Tracking" value={t.tracking} min={-6}  max={2}   step={0.1}  onChange={v => setTweak('tracking', v)} unit="px"/>
+        <TweakSlider  label="Tap ↔ Talk gap" value={t.spacing} min={-4} max={12} step={1} onChange={v => setTweak('spacing', v)} unit="px"/>
+      </TweakSection>
+
+      <TweakSection title="Color">
+        <TweakRadio label='"Tap" color' value={t.tapColor} options={[
+          { value: 'white', label: 'White' },
+          { value: 'gray',  label: 'Gray' },
+          { value: 'black', label: 'Black' },
+        ]} onChange={v => setTweak('tapColor', v)}/>
+        <TweakRadio label='"Talk" style' value={t.rainbowStyle} options={[
+          { value: 'gradient', label: 'Gradient' },
+          { value: 'flat',     label: 'Flat' },
+        ]} onChange={v => setTweak('rainbowStyle', v)}/>
+      </TweakSection>
+    </TweaksPanel>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('tweaks-root')).render(<TweaksApp />);
+</script>
+</body></html>

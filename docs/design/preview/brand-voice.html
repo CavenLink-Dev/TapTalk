@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Brand voice</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 24px 28px; min-height: 280px; flex-direction: column; gap: 16px; }
+  .head { display:flex; align-items: baseline; gap: 14px; }
+  .head h2 { margin:0; font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.5px; color: var(--fg1); }
+  .head em { font-style: normal; color: var(--fg3); font-size: 12px; font-family: var(--font-mono); }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .col { background: rgba(255,255,255,0.04); border: 0.5px solid var(--hairline); border-radius: 14px; padding: 14px 16px; }
+  .col h4 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .col.yes h4 { color: var(--success); }
+  .col.no  h4 { color: var(--danger); }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { font-size: 14px; line-height: 1.55; color: var(--fg2); padding-left: 18px; position: relative; margin-bottom: 6px; }
+  .yes li::before { content:'✓'; position:absolute; left:0; color: var(--success); font-weight: 700; }
+  .no  li::before { content:'×'; position:absolute; left:0; color: var(--danger); font-weight: 700; font-size: 16px; line-height: 1.4; }
+  li b { color: var(--fg1); font-weight: 600; }
+</style></head>
+<body>
+<div class="card">
+  <div class="head"><h2>Voice</h2><em>calm · friendly · accessible · professional</em></div>
+  <div class="grid">
+    <div class="col yes">
+      <h4>Do</h4>
+      <ul>
+        <li>Speak in <b>second person</b> — "your boards"</li>
+        <li><b>Sentence case</b> on every label and button</li>
+        <li>Name the action: "Speak", "Save", "Send"</li>
+        <li>Short sentences. Plain words. Confidence.</li>
+      </ul>
+    </div>
+    <div class="col no">
+      <h4>Don't</h4>
+      <ul>
+        <li>No emoji in product UI</li>
+        <li>No "kid-friendly", "fun!", "magic"</li>
+        <li>No "Click here" — name the verb</li>
+        <li>No Title Case headings, no ALL CAPS</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body></html>

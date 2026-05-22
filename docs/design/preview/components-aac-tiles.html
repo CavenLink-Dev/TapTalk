@@ -1,0 +1,240 @@
+<!doctype html><html><head><meta charset="utf-8"><title>AAC tiles · interactive</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 18px 22px; min-height: 280px; flex-direction: column; gap: 12px; }
+  .h { font-size: 11px; color: var(--fg3); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* Speech bar — the line of tapped tiles, fed by clicks */
+  .speech {
+    position: relative;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-surface);
+    border: 0.5px solid var(--hairline);
+    border-radius: 14px;
+    padding: 8px 10px 8px 14px;
+    min-height: 48px;
+    overflow: hidden;
+  }
+  .speech .chips { display: flex; gap: 6px; flex: 1; align-items: center; flex-wrap: wrap; min-height: 28px; }
+  .speech .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 26px; padding: 0 10px; border-radius: 999px;
+    background: var(--brand-tint-22); color: var(--brand);
+    font-family: var(--font-body); font-weight: 600; font-size: 13px;
+    border: 0.5px solid rgba(10,132,255,0.30);
+    transform-origin: left center;
+    animation: chipIn 240ms cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+  }
+  @keyframes chipIn {
+    from { transform: scale(0.7); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+  .speech .chip.out { animation: chipOut 180ms ease-in forwards; }
+  @keyframes chipOut { to { transform: scale(0.7) translateX(-6px); opacity: 0; } }
+  .speech .ghost {
+    color: var(--fg3); font-family: var(--font-body); font-size: 13px;
+    pointer-events: none;
+  }
+  .speech .actions { display: flex; gap: 6px; align-items: center; }
+  .speech button {
+    appearance: none; border: none; cursor: pointer;
+    width: 32px; height: 32px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; color: var(--fg2);
+    transition: transform var(--dur-fast) var(--ease-snappy), background var(--dur-fast);
+  }
+  .speech button:hover { background: rgba(255,255,255,0.06); color: var(--fg1); }
+  .speech button:active { transform: scale(0.92); }
+  .speech button.speak { background: var(--brand); color: #fff; box-shadow: 0 0 0 0 rgba(10,132,255,0.55); }
+  .speech button.speak:hover { background: var(--brand-hover, #2196FF); }
+  .speech.speaking button.speak { animation: speakPulse 1.4s ease-out infinite; }
+  @keyframes speakPulse {
+    0%   { box-shadow: 0 0 0 0   rgba(10,132,255,0.55); }
+    70%  { box-shadow: 0 0 0 14px rgba(10,132,255,0.00); }
+    100% { box-shadow: 0 0 0 0   rgba(10,132,255,0.00); }
+  }
+  .speech button svg { width: 16px; height: 16px; fill: currentColor; }
+
+  /* Sound bars that emanate when speaking */
+  .waves {
+    position: absolute; right: 84px; top: 50%; transform: translateY(-50%);
+    display: flex; gap: 3px; align-items: center; opacity: 0;
+    transition: opacity 200ms;
+  }
+  .speech.speaking .waves { opacity: 1; }
+  .waves span {
+    width: 3px; height: 14px; border-radius: 2px;
+    background: var(--brand);
+    animation: wave 800ms ease-in-out infinite;
+  }
+  .waves span:nth-child(1) { animation-delay: 0ms;   }
+  .waves span:nth-child(2) { animation-delay: 100ms; }
+  .waves span:nth-child(3) { animation-delay: 200ms; }
+  .waves span:nth-child(4) { animation-delay: 100ms; }
+  .waves span:nth-child(5) { animation-delay: 0ms;   }
+  @keyframes wave {
+    0%, 100% { transform: scaleY(0.4); }
+    50%      { transform: scaleY(1.4); }
+  }
+
+  /* Tile board */
+  .grid { display:grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .tile {
+    appearance: none; border: 0.5px solid var(--hairline); cursor: pointer;
+    aspect-ratio: 1 / 1; border-radius: 22px;
+    background: var(--bg-surface);
+    display:flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 0;
+    box-shadow: var(--shadow-tile);
+    position: relative; overflow: hidden;
+    transition: transform 120ms var(--ease-snappy), background 160ms, border-color 160ms;
+  }
+  .tile:hover { background: var(--bg-surface-2); }
+  .tile:active { transform: scale(0.94); }
+  .tile.tapped { animation: tilePop 360ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes tilePop {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(0.92); }
+    100% { transform: scale(1); }
+  }
+  .tile::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit;
+    background: radial-gradient(circle at 50% 50%, currentColor, transparent 60%);
+    opacity: 0; transition: opacity 400ms;
+    color: var(--accent, var(--brand));
+    pointer-events: none;
+  }
+  .tile.tapped::after { animation: ripple 600ms ease-out; }
+  @keyframes ripple {
+    0%   { opacity: 0.35; transform: scale(0.4); }
+    100% { opacity: 0;    transform: scale(1.4); }
+  }
+  .tile .art {
+    width: 50%; aspect-ratio: 1/1;
+    border-radius: 14px;
+    display:flex; align-items:center; justify-content:center;
+    transition: transform 240ms var(--ease-snappy);
+  }
+  .tile:hover .art { transform: scale(1.06) rotate(-2deg); }
+  .tile .art svg { width: 60%; height: 60%; fill: #fff; stroke: #fff; stroke-width: 2; }
+  .tile .lbl {
+    font-family: var(--font-body); font-weight: 600;
+    font-size: 12px; color: var(--fg1); letter-spacing: -0.2px;
+  }
+  .tile.core { --accent: #0A84FF; } .tile.core .art { background: #0A84FF; }
+  .tile.food { --accent: #FF9F0A; } .tile.food .art { background: #FF9F0A; }
+  .tile.feel { --accent: #BF5AF2; } .tile.feel .art { background: #BF5AF2; }
+  .tile.place{ --accent: #30D158; } .tile.place .art { background: #30D158; }
+  .tile.act  { --accent: #FF375F; } .tile.act .art  { background: #FF375F; }
+  .tile.med  { --accent: #64D2FF; } .tile.med .art  { background: #64D2FF; }
+
+  .tile.folder { --accent: #0A84FF; background: rgba(10,132,255,0.10); border-color: rgba(10,132,255,0.30); }
+  .tile.folder .art { background: transparent; }
+  .tile.folder .art svg { stroke: var(--brand); fill: none; width: 70%; height: 70%; }
+
+  .hint { font-family: var(--font-mono); font-size: 10px; color: var(--fg3); text-align: right; }
+  .hint kbd {
+    font-family: var(--font-mono); font-size: 10px;
+    padding: 1px 6px; border-radius: 4px;
+    background: rgba(255,255,255,0.06); border: 0.5px solid var(--hairline);
+    color: var(--fg2);
+  }
+</style></head>
+<body>
+<div class="card">
+  <div class="h">AAC tiles · tap to build a phrase, then speak</div>
+
+  <div class="speech" id="speech">
+    <div class="chips" id="chips"><span class="ghost">Tap a symbol to start talking.</span></div>
+    <div class="waves"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="actions">
+      <button class="clear" id="clear" title="Clear" aria-label="Clear phrase"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button>
+      <button class="speak" id="speak" title="Speak" aria-label="Speak"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    </div>
+  </div>
+
+  <div class="grid" id="board">
+    <button class="tile core" data-w="go"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div><div class="lbl">go</div></button>
+    <button class="tile core" data-w="stop"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M12 19l-7-7 7-7"/></svg></div><div class="lbl">stop</div></button>
+    <button class="tile feel" data-w="happy"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-9-9 9 9 0 0 1 9-9 9 9 0 0 1 9 9z"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/></svg></div><div class="lbl">happy</div></button>
+    <button class="tile food" data-w="drink"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18l-2 9H5l-2-9z"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/></svg></div><div class="lbl">drink</div></button>
+    <button class="tile place" data-w="home"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg></div><div class="lbl">home</div></button>
+    <button class="tile act" data-w="play"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3" fill="#fff"/></svg></div><div class="lbl">play</div></button>
+    <button class="tile med" data-w="hurt"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/></svg></div><div class="lbl">hurt</div></button>
+    <button class="tile folder" data-folder="Feelings"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div><div class="lbl">Feelings</div></button>
+    <button class="tile folder" data-folder="Routine"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div><div class="lbl">Routine</div></button>
+    <button class="tile folder" data-folder="School"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div><div class="lbl">School</div></button>
+    <button class="tile folder" data-folder="People"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div><div class="lbl">People</div></button>
+    <button class="tile folder" data-w="+"><div class="art"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div><div class="lbl">Add</div></button>
+  </div>
+
+  <div class="hint">Tap a tile to add a word · <kbd>Speak</kbd> reads the phrase aloud · <kbd>−</kbd> clears the last word</div>
+</div>
+
+<script>
+  const chips  = document.getElementById('chips');
+  const speech = document.getElementById('speech');
+  const board  = document.getElementById('board');
+  const speak  = document.getElementById('speak');
+  const clear  = document.getElementById('clear');
+  let words = [];
+  let speakTimer = 0;
+
+  function render() {
+    if (words.length === 0) {
+      chips.innerHTML = '<span class="ghost">Tap a symbol to start talking.</span>';
+      return;
+    }
+    chips.innerHTML = words.map(w => `<span class="chip">${w}</span>`).join('');
+  }
+
+  board.addEventListener('click', (e) => {
+    const tile = e.target.closest('.tile'); if (!tile) return;
+    const w = tile.dataset.w;
+    const folder = tile.dataset.folder;
+    tile.classList.remove('tapped'); void tile.offsetWidth;
+    tile.classList.add('tapped');
+
+    if (folder) {
+      // Just flash the tile — we'd open the sub-board in the real app
+      return;
+    }
+    if (w === '+') {
+      // also flash; would open the editor
+      return;
+    }
+    if (words.length >= 8) words.shift();
+    words.push(w);
+    render();
+
+    // Auto-speak when phrase pauses for a moment
+    clearTimeout(speakTimer);
+    speakTimer = setTimeout(() => triggerSpeak(true), 1200);
+  });
+
+  function triggerSpeak(soft) {
+    if (words.length === 0) return;
+    speech.classList.add('speaking');
+    setTimeout(() => speech.classList.remove('speaking'), Math.max(1400, words.length * 350));
+  }
+  speak.addEventListener('click', () => {
+    clearTimeout(speakTimer);
+    triggerSpeak(false);
+  });
+  clear.addEventListener('click', () => {
+    if (words.length === 0) return;
+    const last = chips.lastElementChild;
+    if (last && last.classList.contains('chip')) {
+      last.classList.add('out');
+      setTimeout(() => { words.pop(); render(); }, 160);
+    } else {
+      words.pop(); render();
+    }
+  });
+
+  // Auto-demo on first load: tap two tiles so the surface looks alive
+  setTimeout(() => board.querySelector('[data-w="go"]').click(), 600);
+  setTimeout(() => board.querySelector('[data-w="home"]').click(), 1500);
+</script>
+</body></html>

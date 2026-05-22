@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tile mark</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 28px; min-height: 240px; gap: 28px; align-items: center; }
+  .tiles { display:flex; gap: 20px; align-items: flex-end; }
+  .tiles .frame { display:flex; flex-direction:column; gap: 8px; align-items: center; }
+  .tiles .frame .label { font-size: 10px; color: var(--fg3); font-family: var(--font-mono); }
+  .tile { background: #0A0A0F; border: 0.5px solid var(--hairline); display:flex; align-items:center; justify-content:center; box-shadow: var(--shadow-md); }
+  .tile.x180 { width: 180px; height: 180px; border-radius: 40px; }
+  .tile.x120 { width: 120px; height: 120px; border-radius: 27px; }
+  .tile.x80  { width: 80px;  height: 80px;  border-radius: 18px; }
+  .tile.x48  { width: 48px;  height: 48px;  border-radius: 11px; }
+  .tile img { width: 78%; height: 78%; }
+  .copy { flex: 1; max-width: 280px; }
+  .copy h3 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: -0.4px; color: var(--fg1); }
+  .copy p  { margin: 0; font-size: 13px; line-height: 1.55; color: var(--fg2); }
+</style></head>
+<body>
+<div class="card">
+  <div class="tiles">
+    <div class="frame"><div class="tile x180"><img src="../assets/tile-mark.svg" alt=""/></div><span class="label">180 · app icon</span></div>
+    <div class="frame"><div class="tile x120"><img src="../assets/tile-mark.svg" alt=""/></div><span class="label">120</span></div>
+    <div class="frame"><div class="tile x80"><img src="../assets/tile-mark.svg" alt=""/></div><span class="label">80 · pull-refresh</span></div>
+    <div class="frame"><div class="tile x48"><img src="../assets/tile-mark.svg" alt=""/></div><span class="label">48</span></div>
+  </div>
+  <div class="copy">
+    <h3>Tile mark companion</h3>
+    <p>Used below 24pt where the full wordmark loses legibility. White T with a vertical rainbow stripe through the down-stroke; #0A0A0F rounded-square background. iOS auto-rounds at 22.4%.</p>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Wordmark anatomy</title>
+    <link rel="stylesheet" href="_card.css" />
+    <style>
+      .card {
+        padding: 24px 28px;
+        min-height: 220px;
+        gap: 32px;
+      }
+      .specimen {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-weight: 900;
+        font-size: 84px;
+        line-height: 1;
+        letter-spacing: -2.6px;
+      }
+      .specimen .w {
+        color: #fff;
+      }
+      .specimen .a {
+        color: var(--rainbow-T);
+      }
+      .specimen .b {
+        color: var(--rainbow-a);
+      }
+      .specimen .c {
+        color: var(--rainbow-l);
+      }
+      .specimen .d {
+        color: var(--rainbow-k);
+      }
+      .legend {
+        width: 280px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .legend .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--fg2);
+      }
+      .legend .dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        flex-shrink: 0;
+      }
+      .legend .letter {
+        font-family: var(--font-display);
+        font-weight: 900;
+        width: 28px;
+        color: var(--fg1);
+        font-size: 18px;
+      }
+      .legend .hex {
+        color: var(--fg2);
+      }
+      .legend .role {
+        color: var(--fg3);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="specimen">
+        <span class="w">Tap</span><span class="a">T</span
+        ><span class="b">a</span><span class="c">l</span
+        ><span class="d">k</span>
+      </div>
+      <div class="legend">
+        <div class="row">
+          <span class="dot" style="background: #fff"></span
+          ><span class="letter">Tap</span><span class="hex">#FFFFFF</span
+          ><span class="role">— white</span>
+        </div>
+        <div class="row">
+          <span class="dot" style="background: #0a84ff"></span
+          ><span class="letter">T</span><span class="hex">#0A84FF</span
+          ><span class="role">— iOS systemBlue</span>
+        </div>
+        <div class="row">
+          <span class="dot" style="background: #5a6eff"></span
+          ><span class="letter">a</span><span class="hex">#5A6EFF</span
+          ><span class="role">— soft indigo</span>
+        </div>
+        <div class="row">
+          <span class="dot" style="background: #bf5af2"></span
+          ><span class="letter">l</span><span class="hex">#BF5AF2</span
+          ><span class="role">— systemPurple</span>
+        </div>
+        <div class="row">
+          <span class="dot" style="background: #ff375f"></span
+          ><span class="letter">k</span><span class="hex">#FF375F</span
+          ><span class="role">— systemPink</span>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Rainbow + brand · animated</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 22px 24px; min-height: 240px; flex-direction: column; gap: 14px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .h { font-size: 11px; color: var(--fg3); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* Live wordmark preview that previews the highlighted swatch */
+  .demo {
+    font-family: var(--font-display);
+    font-weight: 900; font-size: 22px;
+    line-height: 1; letter-spacing: -0.7px;
+    color: var(--fg1); display: inline-flex; gap: 0;
+  }
+  .demo .w { color: #fff; }
+  .demo span[data-letter] { transition: color 200ms, transform 220ms cubic-bezier(0.34,1.56,0.64,1); }
+  .demo span[data-letter].pop { transform: translateY(-3px) scale(1.15); }
+
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .sw {
+    display: flex; flex-direction: column; gap: 8px;
+    cursor: pointer;
+    transition: transform 220ms cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .sw:hover { transform: translateY(-3px); }
+  .sw .chip {
+    height: 90px; border-radius: 14px;
+    border: 0.5px solid var(--hairline);
+    position: relative; overflow: hidden;
+    transition: box-shadow 220ms, border-color 220ms;
+  }
+  .sw:hover .chip { border-color: rgba(255,255,255,0.25); }
+  .sw .chip .letter {
+    position:absolute; inset: 0;
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-weight: 900;
+    font-size: 38px; color: rgba(255,255,255,0.95);
+    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    transition: transform 280ms cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .sw:hover .chip .letter { transform: scale(1.18) rotate(-6deg); }
+  .sw .chip::after {
+    /* Sheen sweep on hover */
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.32) 50%, transparent 70%);
+    transform: translateX(-110%);
+    transition: transform 700ms cubic-bezier(0.22,1,0.36,1);
+    pointer-events: none;
+  }
+  .sw:hover .chip::after { transform: translateX(110%); }
+
+  .sw .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .sw .name { font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--fg1); }
+  .sw .hex  {
+    font-family: var(--font-mono); font-size: 10px; color: var(--fg3);
+    cursor: pointer;
+    transition: color 200ms;
+  }
+  .sw .hex:hover { color: var(--fg1); }
+  .sw .hex.copied { color: var(--success); }
+  .sw .role { font-family: var(--font-body); font-size: 11px; color: var(--fg2); }
+
+  /* Stripe chip animation — gradient slowly rotates */
+  .stripe-chip {
+    background: linear-gradient(180deg, #0A84FF 0%, #5A6EFF 33%, #BF5AF2 66%, #FF375F 100%);
+    background-size: 100% 220%;
+    animation: stripeFlow 6s ease-in-out infinite;
+  }
+  @keyframes stripeFlow {
+    0%, 100% { background-position: 0% 0%; }
+    50%      { background-position: 0% 100%; }
+  }
+
+  /* Pulse marker that auto-cycles each chip */
+  .sw.marked .chip {
+    box-shadow: 0 0 0 0 currentColor;
+    animation: markerPulse 1400ms ease-out;
+  }
+  @keyframes markerPulse {
+    0%   { box-shadow: 0 0 0 0   rgba(255,255,255,0.45); }
+    100% { box-shadow: 0 0 0 14px rgba(255,255,255,0); }
+  }
+
+  .copied-hint { font-family: var(--font-mono); font-size: 10px; color: var(--fg3); }
+</style></head>
+<body>
+<div class="card">
+  <div class="top">
+    <span class="h">Wordmark rainbow · hover to preview</span>
+    <span class="demo" id="demo">
+      <span class="w">Tap</span><span data-letter="T" style="color:#0A84FF">T</span><span data-letter="a" style="color:#5A6EFF">a</span><span data-letter="l" style="color:#BF5AF2">l</span><span data-letter="k" style="color:#FF375F">k</span>
+    </span>
+  </div>
+  <div class="grid" id="grid">
+    <div class="sw" data-letter="T" data-color="#0A84FF">
+      <div class="chip" style="background:#0A84FF"><span class="letter">T</span></div>
+      <div class="row"><span class="name">brand · T</span><span class="hex">#0A84FF</span></div>
+      <span class="role">primary · links</span>
+    </div>
+    <div class="sw" data-letter="a" data-color="#5A6EFF">
+      <div class="chip" style="background:#5A6EFF"><span class="letter">a</span></div>
+      <div class="row"><span class="name">indigo</span><span class="hex">#5A6EFF</span></div>
+      <span class="role">accent</span>
+    </div>
+    <div class="sw" data-letter="l" data-color="#BF5AF2">
+      <div class="chip" style="background:#BF5AF2"><span class="letter">l</span></div>
+      <div class="row"><span class="name">purple</span><span class="hex">#BF5AF2</span></div>
+      <span class="role">feelings</span>
+    </div>
+    <div class="sw" data-letter="k" data-color="#FF375F">
+      <div class="chip" style="background:#FF375F"><span class="letter">k</span></div>
+      <div class="row"><span class="name">pink</span><span class="hex">#FF375F</span></div>
+      <span class="role">privacy · pink</span>
+    </div>
+    <div class="sw">
+      <div class="chip stripe-chip"></div>
+      <div class="row"><span class="name">stripe</span><span class="hex">gradient</span></div>
+      <span class="role">tile mark</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const demo = document.getElementById('demo');
+  const swatches = document.querySelectorAll('.sw[data-letter]');
+
+  swatches.forEach(sw => {
+    const letter = sw.dataset.letter;
+    sw.addEventListener('pointerenter', () => {
+      demo.querySelectorAll('span[data-letter]').forEach(s => s.classList.toggle('pop', s.dataset.letter === letter));
+    });
+    sw.addEventListener('pointerleave', () => {
+      demo.querySelectorAll('span[data-letter]').forEach(s => s.classList.remove('pop'));
+    });
+  });
+
+  // Click hex to copy
+  document.querySelectorAll('.sw .hex').forEach(h => {
+    h.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const txt = h.textContent.trim();
+      try { navigator.clipboard.writeText(txt); } catch (_) {}
+      const orig = h.textContent;
+      h.classList.add('copied');
+      h.textContent = 'copied ✓';
+      setTimeout(() => { h.classList.remove('copied'); h.textContent = orig; }, 900);
+    });
+  });
+
+  // Auto-cycle marker on first load — pulse each chip in turn so user notices interactivity
+  let i = 0;
+  function cycle() {
+    swatches.forEach(s => s.classList.remove('marked'));
+    const sw = swatches[i % swatches.length];
+    sw.classList.add('marked');
+    if (sw.dataset.letter) {
+      demo.querySelectorAll('span[data-letter]').forEach(s => s.classList.toggle('pop', s.dataset.letter === sw.dataset.letter));
+      setTimeout(() => demo.querySelectorAll('span[data-letter]').forEach(s => s.classList.remove('pop')), 700);
+    }
+    i++;
+    if (i < 5) setTimeout(cycle, 800);
+  }
+  setTimeout(cycle, 400);
+</script>
+</body></html>

@@ -1,0 +1,391 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Loading dots</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 22px; min-height: 280px; flex-direction: column; gap: 16px; overflow: hidden; }
+  .top { display: flex; gap: 22px; align-items: stretch; }
+
+  /* ── Phone-screen mock ──────────────────────────────────────────────── */
+  .phone {
+    width: 240px; height: 220px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, #0A0F1E 0%, #0A0A0F 60%, #050509 100%);
+    border: 0.5px solid var(--hairline);
+    box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,0.05);
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .phone::before {
+    content: '9:41';
+    position: absolute; top: 10px; left: 14px;
+    font-family: var(--font-display); font-weight: 600; font-size: 11px;
+    color: var(--fg1); letter-spacing: -0.2px; z-index: 5;
+  }
+  .phone::after {
+    content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 56px; height: 16px; border-radius: 999px; background: #000;
+    border: 0.5px solid rgba(255,255,255,0.06); z-index: 5;
+  }
+
+  /* Single soft blue glow behind everything */
+  .glow-bg {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 240px; height: 240px;
+    background: radial-gradient(circle, rgba(10,132,255,0.40) 0%, transparent 60%);
+    border-radius: 50%;
+    filter: blur(20px);
+    animation: glowPulse 2400ms ease-in-out infinite;
+  }
+  @keyframes glowPulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(0.85); opacity: 0.6; }
+    50%      { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
+  }
+
+  .inner {
+    position: absolute; inset: 30px 0 0; z-index: 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px;
+  }
+
+  /* ── ORBITAL LOADER ──────────────────────────────────────────────────
+     A perfect circle with 8 dots orbiting it; track behind, dots in front,
+     center "T" tile, ring-progress arc on top.
+  ────────────────────────────────────────────────────────────────────── */
+  .orbital {
+    position: relative;
+    width: 96px; height: 96px;
+    opacity: 0; animation: orbIn 600ms cubic-bezier(0.34,1.56,0.64,1) 100ms forwards;
+  }
+  @keyframes orbIn {
+    from { opacity: 0; transform: scale(0.6); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  /* Faint track ring */
+  .orbital .track {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    border: 1.5px solid rgba(10,132,255,0.10);
+  }
+
+  /* Rotating progress arc — uses conic-gradient mask trick */
+  .orbital .arc {
+    position: absolute; inset: -3px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0%, transparent 60%, #0A84FF 85%, #5AB4FF 100%);
+    mask: radial-gradient(circle, transparent 60%, #000 62%);
+    -webkit-mask: radial-gradient(circle, transparent 60%, #000 62%);
+    animation: arcSpin 1400ms linear infinite;
+    filter: drop-shadow(0 0 6px rgba(10,132,255,0.6));
+  }
+  @keyframes arcSpin { to { transform: rotate(360deg); } }
+
+  /* Orbiting dot containers — each rotates the dot around the center */
+  .orbital .orbit {
+    position: absolute; inset: 0;
+    transform-origin: 50% 50%;
+    animation: orbitSpin 2400ms cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  .orbital .orbit::before {
+    content: ''; position: absolute;
+    top: -5px; left: 50%; transform: translateX(-50%);
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #0A84FF;
+    box-shadow: 0 0 10px rgba(10,132,255,0.9), 0 0 18px rgba(10,132,255,0.5);
+    animation: dotScale 2400ms cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  @keyframes orbitSpin { to { transform: rotate(360deg); } }
+  @keyframes dotScale {
+    0%, 100% { transform: translateX(-50%) scale(0.4); opacity: 0.4; }
+    50%      { transform: translateX(-50%) scale(1.2); opacity: 1; }
+  }
+  /* 8 dots, equally spaced, staggered */
+  .orbital .o1 { transform: rotate(0deg);   animation-delay: 0ms; }
+  .orbital .o2 { transform: rotate(45deg);  animation-delay: -300ms; }
+  .orbital .o3 { transform: rotate(90deg);  animation-delay: -600ms; }
+  .orbital .o4 { transform: rotate(135deg); animation-delay: -900ms; }
+  .orbital .o5 { transform: rotate(180deg); animation-delay: -1200ms; }
+  .orbital .o6 { transform: rotate(225deg); animation-delay: -1500ms; }
+  .orbital .o7 { transform: rotate(270deg); animation-delay: -1800ms; }
+  .orbital .o8 { transform: rotate(315deg); animation-delay: -2100ms; }
+  .orbital .o1::before { animation-delay: 0ms; }
+  .orbital .o2::before { animation-delay: -300ms; }
+  .orbital .o3::before { animation-delay: -600ms; }
+  .orbital .o4::before { animation-delay: -900ms; }
+  .orbital .o5::before { animation-delay: -1200ms; }
+  .orbital .o6::before { animation-delay: -1500ms; }
+  .orbital .o7::before { animation-delay: -1800ms; }
+  .orbital .o8::before { animation-delay: -2100ms; }
+
+  /* Center "T" tile — the brand companion mark */
+  .orbital .center {
+    position: absolute; top: 50%; left: 50%;
+    width: 40px; height: 40px;
+    transform: translate(-50%, -50%);
+    border-radius: 10px;
+    background: linear-gradient(180deg, #0F1530 0%, #0A0A0F 100%);
+    border: 0.5px solid rgba(10,132,255,0.30);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+    animation: centerBreathe 2400ms ease-in-out infinite;
+  }
+  @keyframes centerBreathe {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50%      { transform: translate(-50%, -50%) scale(1.06); }
+  }
+  .orbital .center::before {
+    content: 'T';
+    font-family: var(--font-display); font-weight: 900;
+    font-size: 22px; letter-spacing: -1px;
+    background: linear-gradient(180deg, #5AB4FF 0%, #0A84FF 60%, #0060CC 100%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+  }
+
+  /* Reassurance copy */
+  .reassure {
+    height: 14px;
+    font-family: var(--font-body); font-size: 11px;
+    color: var(--fg2); letter-spacing: -0.05px;
+    opacity: 0; animation: fadeIn 420ms ease-out 640ms forwards;
+    text-align: center;
+    transition: opacity 220ms ease;
+  }
+  @keyframes fadeIn { to { opacity: 1; } }
+  .reassure b { color: var(--brand); font-weight: 600; }
+
+  /* Bottom progress bar */
+  .bar-wrap {
+    position: absolute; left: 24px; right: 24px; bottom: 18px;
+    height: 3px; border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+    overflow: hidden; z-index: 3;
+  }
+  .bar {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 0%;
+    background: linear-gradient(90deg, transparent, #5AB4FF, #0A84FF, transparent);
+    border-radius: 999px;
+    animation: indet 1600ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    box-shadow: 0 0 10px rgba(10,132,255,0.6);
+  }
+  @keyframes indet {
+    0%   { left: -40%; width: 40%; }
+    50%  { width: 50%; }
+    100% { left: 100%; width: 40%; }
+  }
+
+  /* Tap hint */
+  .tap-hint {
+    position: absolute; right: 10px; top: 10px;
+    font-family: var(--font-mono); font-size: 9px;
+    color: var(--fg3); letter-spacing: 0.06em; text-transform: uppercase;
+    z-index: 4;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .tap-hint::before {
+    content:''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--brand); box-shadow: 0 0 8px var(--brand);
+    animation: blink 1400ms ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* Replay state */
+  .phone.replay .orbital,
+  .phone.replay .reassure,
+  .phone.replay .bar {
+    animation: none !important;
+  }
+
+  /* ── Right column — variant menu ───────────────────────────────────── */
+  .variants {
+    flex: 1; display: flex; flex-direction: column; gap: 10px;
+    min-width: 0;
+  }
+  .row {
+    display: grid; grid-template-columns: 110px 1fr auto; gap: 10px;
+    align-items: center;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.03);
+    border: 0.5px solid var(--hairline);
+    border-radius: 12px;
+    font-family: var(--font-body); font-size: 12px;
+    color: var(--fg2);
+  }
+  .row .nm { font-weight: 600; color: var(--fg1); font-size: 12px; }
+  .row .vis { display: flex; align-items: center; justify-content: center; }
+
+  /* Mini orbital — same logic, miniature */
+  .v-orb {
+    width: 32px; height: 32px; position: relative;
+  }
+  .v-orb::before {
+    content:''; position: absolute; inset: 0; border-radius: 50%;
+    border: 1px solid rgba(10,132,255,0.18);
+  }
+  .v-orb .od {
+    position: absolute; inset: 0; transform-origin: 50% 50%;
+    animation: orbitSpin 1600ms linear infinite;
+  }
+  .v-orb .od::before {
+    content: ''; position: absolute;
+    top: -2px; left: 50%; transform: translateX(-50%);
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--brand);
+    box-shadow: 0 0 6px var(--brand);
+  }
+
+  /* Pulse — three classic dots (single color) */
+  .v-pulse { display:flex; gap: 6px; }
+  .v-pulse span {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--brand);
+    animation: pulse 600ms infinite var(--ease-snappy);
+    box-shadow: 0 0 6px rgba(10,132,255,0.6);
+  }
+  .v-pulse span:nth-child(2) { animation-delay: 150ms; }
+  .v-pulse span:nth-child(3) { animation-delay: 300ms; }
+  @keyframes pulse {
+    0%, 100% { transform: scale(0.55); opacity: 0.45; }
+    50%      { transform: scale(1);    opacity: 1; }
+  }
+
+  /* Skeleton shimmer */
+  .v-skel {
+    width: 100%; max-width: 120px; height: 8px; border-radius: 4px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.06) 0%, rgba(10,132,255,0.25) 50%, rgba(255,255,255,0.06) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1400ms linear infinite;
+  }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  /* Bouncing dots — vertical sine wave */
+  .v-bounce { display:flex; gap: 5px; align-items: center; height: 12px; }
+  .v-bounce span {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--brand);
+    box-shadow: 0 0 5px rgba(10,132,255,0.6);
+    animation: bounce 800ms ease-in-out infinite;
+  }
+  .v-bounce span:nth-child(2) { animation-delay: 100ms; }
+  .v-bounce span:nth-child(3) { animation-delay: 200ms; }
+  .v-bounce span:nth-child(4) { animation-delay: 300ms; }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(3px); opacity: 0.5; }
+    50%      { transform: translateY(-3px); opacity: 1; }
+  }
+
+  .meta { display: flex; gap: 6px; }
+  .meta code {
+    font-family: var(--font-mono); font-size: 10px;
+    background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;
+    color: var(--brand);
+  }
+
+  .footer {
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+    padding-top: 8px; border-top: 0.5px solid var(--hairline);
+    font-family: var(--font-mono); font-size: 10px; color: var(--fg3);
+    line-height: 1.6;
+  }
+  .footer b { color: var(--fg1); font-family: var(--font-body); font-weight: 600; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; margin-right: 4px; }
+  .footer code {
+    font-family: var(--font-mono); color: var(--brand);
+    background: rgba(10,132,255,0.10); padding: 1px 6px; border-radius: 4px;
+    margin-right: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glow-bg, .orbital, .orbital .arc, .orbital .orbit, .orbital .orbit::before,
+    .orbital .center, .reassure, .bar, .v-orb .od, .v-pulse span, .v-skel, .v-bounce span,
+    .tap-hint::before {
+      animation: none !important;
+      transform: none;
+      opacity: 1;
+    }
+    .bar { width: 100%; }
+  }
+</style></head>
+<body>
+<div class="card">
+  <div class="top">
+    <div class="phone" id="phone" title="Tap to replay">
+      <span class="tap-hint">Tap · replay</span>
+      <div class="glow-bg"></div>
+      <div class="inner">
+        <div class="orbital">
+          <div class="track"></div>
+          <div class="arc"></div>
+          <div class="orbit o1"></div>
+          <div class="orbit o2"></div>
+          <div class="orbit o3"></div>
+          <div class="orbit o4"></div>
+          <div class="orbit o5"></div>
+          <div class="orbit o6"></div>
+          <div class="orbit o7"></div>
+          <div class="orbit o8"></div>
+          <div class="center"></div>
+        </div>
+        <div class="reassure" id="reassure">Setting things up <b>just for you</b>…</div>
+      </div>
+      <div class="bar-wrap"><span class="bar"></span></div>
+    </div>
+
+    <div class="variants">
+      <div class="row">
+        <span class="nm">Orbital</span>
+        <span class="vis"><span class="v-orb"><span class="od"></span></span></span>
+        <span class="meta"><code>2.4s</code><code>8 dots</code></span>
+      </div>
+      <div class="row">
+        <span class="nm">Three dots</span>
+        <span class="vis"><span class="v-pulse"><span></span><span></span><span></span></span></span>
+        <span class="meta"><code>600ms</code><code>0.6→1</code></span>
+      </div>
+      <div class="row">
+        <span class="nm">Bouncing</span>
+        <span class="vis"><span class="v-bounce"><span></span><span></span><span></span><span></span></span></span>
+        <span class="meta"><code>800ms</code><code>±3px</code></span>
+      </div>
+      <div class="row">
+        <span class="nm">Skeleton</span>
+        <span class="vis"><span class="v-skel"></span></span>
+        <span class="meta"><code>1.4s</code><code>shimmer</code></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span><b>Color</b><code>#0A84FF</code> single brand · no rainbow</span>
+    <span><b>Sequence</b><code>0ms</code> ring fade in <code>·</code> dots stagger every 300ms <code>·</code> "T" breathes</span>
+    <span><b>Honors</b><code>prefers-reduced-motion</code> → static</span>
+  </div>
+</div>
+<script>
+  const phone = document.getElementById('phone');
+  const reassure = document.getElementById('reassure');
+  const lines = [
+    'Setting things up <b>just for you</b>…',
+    '<b>Almost ready</b> — syncing your boards',
+    'Finding your <b>care team</b>…',
+    'Loading your <b>favourite words</b>',
+  ];
+  let idx = 0;
+  function rotateLine() {
+    idx = (idx + 1) % lines.length;
+    reassure.style.opacity = 0;
+    setTimeout(() => {
+      reassure.innerHTML = lines[idx];
+      reassure.style.opacity = 1;
+    }, 220);
+  }
+  setInterval(rotateLine, 2400);
+
+  // Tap-to-replay
+  phone.addEventListener('click', () => {
+    phone.classList.add('replay');
+    void phone.offsetWidth;
+    phone.classList.remove('replay');
+    idx = -1; rotateLine();
+  });
+</script>
+</body></html>

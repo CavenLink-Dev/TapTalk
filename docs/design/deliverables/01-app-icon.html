@@ -1,0 +1,124 @@
+<!doctype html><html><head><meta charset="utf-8"><title>1 · iOS App Icon — TapTalk</title>
+<link rel="stylesheet" href="_dlv.css">
+<style>
+  .stage > .core { position: relative; z-index: 1; display:flex; flex-direction: column; align-items: center; gap: 32px; }
+
+  .lineup { display:flex; align-items: flex-end; gap: 32px; }
+  .lineup .ic { display:flex; flex-direction: column; align-items: center; gap: 8px; }
+  .lineup .ic img {
+    background: #0A0A0F;
+    box-shadow: var(--shadow-lg), 0 0 80px rgba(10,132,255,0.20);
+    border: 0.5px solid rgba(255,255,255,0.05);
+  }
+  .lineup .ic .lbl { font-family: var(--font-mono); font-size: 11px; color: var(--fg3); }
+
+  .ic-1024 img { width: 360px; height: 360px; border-radius: 80px; }
+  .ic-dark img { width: 220px; height: 220px; border-radius: 49px; background:#000;}
+  .ic-tint img { width: 220px; height: 220px; border-radius: 49px; background:#000;}
+
+  .small-strip { display:flex; align-items: flex-end; gap: 22px; }
+  .small-strip .ic { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .small-strip img { background: #0A0A0F; border: 0.5px solid var(--hairline); box-shadow: var(--shadow-md); }
+  .small-strip .x180 { width: 180px; height: 180px; border-radius: 40px; }
+  .small-strip .x152 { width: 152px; height: 152px; border-radius: 34px; }
+  .small-strip .x120 { width: 120px; height: 120px; border-radius: 27px; }
+  .small-strip .x80  { width: 80px;  height: 80px;  border-radius: 18px; }
+  .small-strip .x64  { width: 64px;  height: 64px;  border-radius: 14.5px; }
+  .small-strip .x40  { width: 40px;  height: 40px;  border-radius: 9px; }
+  .small-strip .x29  { width: 29px;  height: 29px;  border-radius: 6.5px; }
+  .small-strip .lbl { font-family: var(--font-mono); font-size: 10px; color: var(--fg3); }
+
+  .home-screen {
+    width: 360px; padding: 24px;
+    border-radius: 36px;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(94,92,230,0.35), transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(10,132,255,0.30), transparent 55%),
+      #050509;
+    border: 0.5px solid var(--hairline);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px 18px;
+  }
+  .home-screen .slot {
+    aspect-ratio: 1/1;
+    border-radius: 14.5px;
+    background: rgba(255,255,255,0.05);
+    border: 0.5px dashed rgba(255,255,255,0.10);
+  }
+  .home-screen .slot.real {
+    background: none; border: none;
+    overflow: hidden;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+  }
+  .home-screen .slot.real img { width: 100%; height: 100%; border-radius: 14.5px; }
+  .home-screen .row-labels { grid-column: 1 / -1; display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
+  .home-screen .row-labels .dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.30); }
+  .home-screen .row-labels .dot.on { background: #fff; }
+</style></head>
+<body>
+<div class="dlv">
+  <div class="stage">
+    <div class="tt-mesh" style="opacity: 0.5;"></div>
+    <div class="checker"></div>
+    <div class="core">
+      <div class="lineup">
+        <div class="ic ic-tint"><img src="../assets/app-icon-1024-tinted.svg" alt="Tinted"/><span class="lbl">Tinted</span></div>
+        <div class="ic ic-1024"><img src="../assets/app-icon-1024.svg" alt="Light"/><span class="lbl">Light · 1024 master</span></div>
+        <div class="ic ic-dark"><img src="../assets/app-icon-1024-dark.svg" alt="Dark"/><span class="lbl">Dark</span></div>
+      </div>
+
+      <div class="small-strip">
+        <div class="ic"><img class="x180" src="../assets/app-icon-1024.svg"/><span class="lbl">180</span></div>
+        <div class="ic"><img class="x152" src="../assets/app-icon-1024.svg"/><span class="lbl">152</span></div>
+        <div class="ic"><img class="x120" src="../assets/app-icon-1024.svg"/><span class="lbl">120</span></div>
+        <div class="ic"><img class="x80"  src="../assets/app-icon-1024.svg"/><span class="lbl">80</span></div>
+        <div class="ic"><img class="x64"  src="../assets/app-icon-1024.svg"/><span class="lbl">64</span></div>
+        <div class="ic"><img class="x40"  src="../assets/app-icon-1024.svg"/><span class="lbl">40</span></div>
+        <div class="ic"><img class="x29"  src="../assets/app-icon-1024.svg"/><span class="lbl">29</span></div>
+      </div>
+
+      <div class="home-screen">
+        <div class="slot"></div>
+        <div class="slot real"><img src="../assets/app-icon-1024.svg" alt=""/></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="row-labels"><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="specs">
+    <span class="step"><span class="n">1</span>iOS App Icon</span>
+    <h1>Calm, professional, unmistakable.</h1>
+    <p class="lede">The "T" tile companion mark, set in the safe area on a dark mesh canvas. iOS auto-rounds the corners; the master ships square.</p>
+    <span class="pill">PNG · sRGB · no transparency</span>
+
+    <dl class="table">
+      <dt>Master</dt><dd>1024 × 1024 px</dd>
+      <dt>Safe area</dt><dd>820 × 820 centered</dd>
+      <dt>Background</dt><dd class="swatch" style="--c:#0A0A0F;">#0A0A0F + blue/purple mesh</dd>
+      <dt>Mark</dt><dd>White T + rainbow down-stroke</dd>
+      <dt>Variants</dt><dd>Light · Dark · Tinted</dd>
+    </dl>
+
+    <div class="divider"></div>
+
+    <p class="notes" style="margin:0;font-weight:600;color:var(--fg1);font-family:var(--font-body);font-size:13px;">iOS rendered sizes (PNG required)</p>
+    <dl class="table">
+      <dt>iPhone</dt><dd>180 · 120 · 80 · 60 · 40 · 29</dd>
+      <dt>iPad</dt><dd>167 · 152 · 80 · 76 · 40 · 29</dd>
+      <dt>Spotlight</dt><dd>120 · 80 · 64 · 40</dd>
+      <dt>Web</dt><dd>64 (favicon · adaptive)</dd>
+    </dl>
+
+    <div class="divider"></div>
+
+    <p class="notes">Files: <code>assets/app-icon-1024.svg</code>, <code>-dark.svg</code>, <code>-tinted.svg</code>. The codebase wires these in <code>app.json</code> under <code>ios.icon.{light,dark,tinted}</code>. Tinted ships as a flat white-on-black silhouette — iOS desaturates and tints at render time.</p>
+  </aside>
+</div>
+</body></html>

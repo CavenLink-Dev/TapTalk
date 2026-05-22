@@ -1,0 +1,62 @@
+/* ============================================================
+   TapTalk — brand mesh background
+   Reusable layer that approximates the AuthBackground "iOS liquid"
+   look in static HTML: dark navy/indigo gradient base + soft colored
+   blobs softened by a subtle blur veil.
+
+   Drop one element with class="tt-mesh" inside a position:relative
+   container. Use modifiers --hero, --calm, --screenshot to tune.
+   ============================================================ */
+
+.tt-mesh {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -10%, #0F0A24 0%, transparent 65%),
+    radial-gradient(ellipse 60% 50% at 90% 110%, #070C1A 0%, transparent 60%),
+    linear-gradient(180deg, #070C1A 0%, #0F0A24 45%, #050810 100%);
+}
+
+.tt-mesh::before,
+.tt-mesh::after,
+.tt-mesh > .tt-blob {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(46px);
+  pointer-events: none;
+}
+
+/* Pre-baked blob set — matches DARK_BLOBS positioning in AuthBackground.tsx */
+.tt-mesh::before {
+  width: 360px; height: 360px;
+  top: -110px; left: -110px;
+  background: #0A84FF;
+  opacity: 0.42;
+}
+.tt-mesh::after {
+  width: 280px; height: 280px;
+  top: -60px; right: -40px;
+  background: #BF5AF2;
+  opacity: 0.38;
+}
+.tt-mesh .tt-blob.b3 { width:200px; height:200px; top:18%; right:14%; background:#FF9F0A; opacity:.28; }
+.tt-mesh .tt-blob.b4 { width:260px; height:260px; top:42%; left:-60px; background:#30D158; opacity:.24; }
+.tt-mesh .tt-blob.b5 { width:160px; height:160px; top:48%; left:46%; background:#FF375F; opacity:.32; }
+.tt-mesh .tt-blob.b6 { width:220px; height:220px; top:62%; left:56%; background:#5E5CE6; opacity:.30; }
+.tt-mesh .tt-blob.b7 { width:140px; height:140px; top:72%; left:12%; background:#64D2FF; opacity:.30; }
+.tt-mesh .tt-blob.b8 { width:200px; height:200px; top:84%; left:66%; background:#FFD60A; opacity:.22; }
+
+/* Foreground veil — the iOS frosted "thin material" overlay */
+.tt-mesh-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.52);
+  pointer-events: none;
+}
+
+/* Subtler variant for cards/loading panels */
+.tt-mesh--calm::before { opacity: 0.30; filter: blur(60px); }
+.tt-mesh--calm::after  { opacity: 0.28; filter: blur(60px); }
+.tt-mesh--calm .tt-blob { filter: blur(60px); }

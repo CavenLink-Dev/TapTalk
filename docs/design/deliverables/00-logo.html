@@ -1,0 +1,255 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>0 · Logo — TapTalk</title>
+    <link rel="stylesheet" href="_dlv.css" />
+    <style>
+      /* ── Wordmark ───────────────────────────────────────────────── */
+      .wordmark {
+        font-family: var(--font-display);
+        font-weight: 900;
+        font-size: 160px;
+        line-height: 1;
+        letter-spacing: -5px;
+        white-space: nowrap;
+        user-select: text;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: geometricPrecision;
+      }
+
+      /* "Tap" — pure white */
+      .wordmark .w { color: #FFFFFF; }
+
+      /*
+        "Talk" — one <span> wrapping all four letters.
+        Single gradient = the blend starts inside the T itself,
+        well before the a begins. No hard edges anywhere.
+
+        Stop positions tuned so each letter sits at its brand colour
+        near its visual centre, not its boundary:
+          T  lives roughly 0–25% of the word width
+          a  lives roughly 25–50%
+          l  lives roughly 50–75%
+          k  lives roughly 75–100%
+
+        By placing the indigo stop at 38% (inside the a) and letting
+        the blue already shift at 14% (still inside the T), the T-to-a
+        transition is fully in motion before the eye reaches the a.
+      */
+      .wordmark .talk,
+      .scale-strip .talk {
+        background: linear-gradient(
+          90deg,
+          #0A84FF  0%,    /* T left edge  — iOS systemBlue */
+          #3575FF  14%,   /* T right side — already shifting */
+          #5A6EFF  38%,   /* a centre     — indigo */
+          #8F58F4  58%,   /* l left side  — blending to purple */
+          #BF5AF2  74%,   /* l centre     — iOS systemPurple */
+          #E8447A  88%,   /* k left side  — blending to pink */
+          #FF375F  100%   /* k right edge — iOS systemPink */
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      /* ── Scale strip ────────────────────────────────────────────── */
+      .stage > .core {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 48px;
+      }
+      .ruler {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--fg3);
+      }
+      .ruler .line {
+        width: 60px;
+        height: 1px;
+        background: var(--fg3);
+      }
+
+      .scale-strip {
+        display: flex;
+        align-items: baseline;
+        gap: 40px;
+      }
+      .scale-strip .unit {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .scale-strip .mini {
+        font-family: var(--font-display);
+        font-weight: 900;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+      .scale-strip .m1 { font-size: 64px; letter-spacing: -2.2px; }
+      .scale-strip .m2 { font-size: 40px; letter-spacing: -1.4px; }
+      .scale-strip .m3 { font-size: 24px; letter-spacing: -0.8px; }
+
+      .scale-strip .w { color: #FFFFFF; }
+
+      .scale-strip .label {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--fg3);
+        text-align: center;
+      }
+
+      /* ── Colour swatches in spec panel ──────────────────────────── */
+      .color-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+      }
+      .color-row .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        border: 0.5px solid rgba(255,255,255,0.14);
+      }
+      .color-row .name {
+        font-family: var(--font-body);
+        font-weight: 600;
+        font-size: 13px;
+        min-width: 36px;
+      }
+      .color-row .hex { color: var(--fg3); }
+    </style>
+  </head>
+
+  <body>
+    <div class="dlv">
+
+      <!-- ── Stage ─────────────────────────────────────────────────── -->
+      <div class="stage">
+        <div class="tt-mesh" style="opacity: 0.55">
+          <span class="tt-blob b3"></span>
+          <span class="tt-blob b4"></span>
+          <span class="tt-blob b5"></span>
+          <span class="tt-blob b6"></span>
+          <span class="tt-blob b7"></span>
+          <span class="tt-blob b8"></span>
+        </div>
+        <div class="tt-mesh-veil"></div>
+        <div class="checker"></div>
+
+        <div class="core">
+
+          <div class="ruler">
+            <span class="line"></span>
+            SF Pro Rounded Black · 900 · −1.8 tracking
+            <span class="line"></span>
+          </div>
+
+          <!-- Hero wordmark — "Talk" is ONE span, gradient flows through all 4 letters -->
+          <div class="wordmark" aria-label="TapTalk">
+            <span class="w">Tap</span><span class="talk">Talk</span>
+          </div>
+
+          <!-- Scale strip -->
+          <div class="scale-strip">
+            <div class="unit">
+              <div class="mini m1" aria-label="TapTalk">
+                <span class="w">Tap</span><span class="talk">Talk</span>
+              </div>
+              <span class="label">64pt</span>
+            </div>
+            <div class="unit">
+              <div class="mini m2" aria-label="TapTalk">
+                <span class="w">Tap</span><span class="talk">Talk</span>
+              </div>
+              <span class="label">40pt</span>
+            </div>
+            <div class="unit">
+              <div class="mini m3" aria-label="TapTalk">
+                <span class="w">Tap</span><span class="talk">Talk</span>
+              </div>
+              <span class="label">24pt · floor</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── Specs panel ────────────────────────────────────────────── -->
+      <aside class="specs">
+        <span class="step"><span class="n">0</span>Hero / Logo</span>
+        <h1>The wordmark is the brand.</h1>
+        <p class="lede">
+          "TapTalk" set as one continuous word: <strong>Tap</strong> in solid
+          white, then "Talk" as a single smooth gradient — blue into indigo
+          into purple into pink — with the transition starting inside the T
+          itself so no two letters ever feel like different colours.
+        </p>
+        <span class="pill">Never recolor · never shadow</span>
+
+        <dl class="table">
+          <dt>Typeface</dt><dd>SF Pro Rounded Black</dd>
+          <dt>Weight</dt><dd>900</dd>
+          <dt>Size base</dt><dd>56pt</dd>
+          <dt>Tracking</dt><dd>−1.8 px</dd>
+          <dt>Leading</dt><dd>64 px</dd>
+          <dt>Floor</dt><dd>24pt → swap to tile mark</dd>
+        </dl>
+
+        <div class="divider"></div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="color-row">
+            <span class="dot" style="background:#FFFFFF;"></span>
+            <span class="name" style="color:#FFFFFF;">Tap</span>
+            <span class="hex">#FFFFFF</span>
+          </div>
+          <div class="color-row">
+            <span class="dot" style="background:#0A84FF;"></span>
+            <span class="name" style="color:#0A84FF;">T</span>
+            <span class="hex">#0A84FF — systemBlue</span>
+          </div>
+          <div class="color-row">
+            <span class="dot" style="background:#5A6EFF;"></span>
+            <span class="name" style="color:#5A6EFF;">a</span>
+            <span class="hex">#5A6EFF — indigo</span>
+          </div>
+          <div class="color-row">
+            <span class="dot" style="background:#BF5AF2;"></span>
+            <span class="name" style="color:#BF5AF2;">l</span>
+            <span class="hex">#BF5AF2 — systemPurple</span>
+          </div>
+          <div class="color-row">
+            <span class="dot" style="background:#FF375F;"></span>
+            <span class="name" style="color:#FF375F;">k</span>
+            <span class="hex">#FF375F — systemPink</span>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <p class="notes">
+          Files: <code>assets/wordmark-static.svg</code>. Render only on dark
+          surfaces (<code>#0A0A0F</code> or the brand mesh). Below 24pt swap
+          to the "T" tile companion (deliverable&nbsp;1). In React Native,
+          use flat per-letter colours from
+          <code>constants/designBridge.ts → Rainbow</code> — iOS does not
+          support background-clip on Text.
+        </p>
+      </aside>
+
+    </div>
+  </body>
+</html>

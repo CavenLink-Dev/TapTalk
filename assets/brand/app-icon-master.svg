@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="TapTalk iOS app icon (light)">
+  
+  <defs>
+    
+    <radialGradient id="halo-tl" cx="22%" cy="14%" r="55%">
+      <stop offset="0%" stop-color="#0A84FF" stop-opacity="0.45"></stop>
+      <stop offset="60%" stop-color="#0A84FF" stop-opacity="0.10"></stop>
+      <stop offset="100%" stop-color="#0A84FF" stop-opacity="0"></stop>
+    </radialGradient>
+    <radialGradient id="halo-br" cx="86%" cy="92%" r="55%">
+      <stop offset="0%" stop-color="#BF5AF2" stop-opacity="0.35"></stop>
+      <stop offset="60%" stop-color="#BF5AF2" stop-opacity="0.08"></stop>
+      <stop offset="100%" stop-color="#BF5AF2" stop-opacity="0"></stop>
+    </radialGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#11111A"></stop>
+      <stop offset="55%" stop-color="#0A0A0F"></stop>
+      <stop offset="100%" stop-color="#050509"></stop>
+    </linearGradient>
+    <linearGradient id="rainbow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0A84FF"></stop>
+      <stop offset="33%" stop-color="#5A6EFF"></stop>
+      <stop offset="66%" stop-color="#BF5AF2"></stop>
+      <stop offset="100%" stop-color="#FF375F"></stop>
+    </linearGradient>
+    <clipPath id="downstroke">
+      <rect x="440" y="338" width="144" height="480"></rect>
+    </clipPath>
+    
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.06"></stop>
+      <stop offset="40%" stop-color="#FFFFFF" stop-opacity="0"></stop>
+    </linearGradient>
+  </defs>
+
+  
+  <rect width="1024" height="1024" fill="url(#base)"></rect>
+  
+  <rect width="1024" height="1024" fill="url(#halo-tl)"></rect>
+  <rect width="1024" height="1024" fill="url(#halo-br)"></rect>
+  
+  <rect width="1024" height="1024" fill="url(#sheen)"></rect>
+
+  
+  
+  <rect x="218" y="246" width="588" height="124" rx="22" ry="22" fill="#FFFFFF"></rect>
+  
+  <rect x="440" y="246" width="144" height="572" rx="22" ry="22" fill="#FFFFFF"></rect>
+  
+  <g clip-path="url(#downstroke)">
+    <rect x="476" y="338" width="72" height="480" rx="12" ry="12" fill="url(#rainbow)"></rect>
+  </g>
+</svg>

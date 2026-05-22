@@ -1,0 +1,157 @@
+<!doctype html><html><head><meta charset="utf-8"><title>4 · Pull-to-Refresh — TapTalk</title>
+<link rel="stylesheet" href="_dlv.css">
+<style>
+  .stage > .core { position: relative; z-index: 1; display:flex; gap: 36px; align-items: center; }
+
+  /* Loop demo: tile bounces + rotates while refresh is pending */
+  .stack { display: flex; flex-direction: column; gap: 18px; align-items: center; }
+  .canvas {
+    width: 240px; height: 240px;
+    background: #0A0A0F;
+    border: 0.5px solid var(--hairline);
+    border-radius: 24px;
+    box-shadow: var(--shadow-lg), 0 0 60px rgba(10,132,255,0.20);
+    display:flex; align-items:center; justify-content:center;
+    position: relative; overflow: hidden;
+  }
+  .canvas .ring {
+    position: absolute;
+    width: 110px; height: 110px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(10,132,255,0.20);
+    animation: spinRing 1200ms linear infinite;
+  }
+  @keyframes spinRing { to { transform: rotate(360deg); } }
+
+  .canvas .tile {
+    width: 80px; height: 80px;
+    background: #0A0A0F;
+    border: 0.5px solid var(--hairline);
+    border-radius: 18px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 6px 20px rgba(10,132,255,0.30);
+    animation: bouncerot 1000ms cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  }
+  .canvas .tile img { width: 78%; height: 78%; }
+
+  @keyframes bouncerot {
+    0%   { transform: translateY(8px) rotate(-8deg); }
+    50%  { transform: translateY(-6px) rotate(8deg); }
+    100% { transform: translateY(8px) rotate(-8deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .canvas .tile { animation: none; }
+    .canvas .ring { animation: none; opacity: 0.4; }
+  }
+  .canvas-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--fg3); }
+
+  /* Scroll-view demo on the right: a phone-ish surface where the user has pulled down */
+  .phone {
+    width: 230px; height: 480px;
+    background: #0A0A0F;
+    border-radius: 36px;
+    border: 0.5px solid var(--hairline);
+    box-shadow: var(--shadow-lg);
+    padding: 14px 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .phone::before {
+    content:''; position:absolute; left: 50%; top: 12px; transform: translateX(-50%);
+    width: 80px; height: 22px; border-radius: 11px; background:#000;
+    z-index: 4;
+  }
+  .phone .pulled {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    top: 64px;
+    display:flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .phone .pulled .small-tile {
+    width: 40px; height: 40px;
+    border-radius: 9px;
+    background: #0A0A0F;
+    border: 0.5px solid var(--hairline);
+    display:flex; align-items:center; justify-content:center;
+    animation: bouncerot 1000ms cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  }
+  .phone .pulled .small-tile img { width: 78%; height: 78%; }
+  .phone .pulled .hint { font-family: var(--font-body); font-size: 11px; color: var(--fg3); }
+  .phone .feed {
+    margin-top: 120px;
+    display:flex; flex-direction: column; gap: 8px;
+  }
+  .phone .feed .row {
+    background: rgba(255,255,255,0.04);
+    border: 0.5px solid var(--hairline);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-family: var(--font-body);
+    font-size: 12px;
+    color: var(--fg2);
+    display:flex; align-items: center; gap: 10px;
+  }
+  .phone .feed .row .av { width: 22px; height: 22px; border-radius:50%; background: linear-gradient(135deg,#0A84FF,#5A6EFF); }
+
+  .anatomy { display:flex; flex-direction: column; gap: 14px; max-width: 220px; }
+  .anatomy h3 { margin:0; font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--fg1); letter-spacing: -0.4px; }
+  .anatomy p { margin:0; font-family: var(--font-body); font-size: 13px; line-height: 1.55; color: var(--fg2); }
+  .anatomy code { font-family: var(--font-mono); font-size: 11px; background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; color: var(--brand); }
+</style></head>
+<body>
+<div class="dlv">
+  <div class="stage">
+    <div class="checker"></div>
+    <div class="core">
+      <div class="stack">
+        <div class="canvas">
+          <div class="ring"></div>
+          <div class="tile"><img src="../assets/tile-mark.svg" alt=""/></div>
+        </div>
+        <span class="canvas-lbl">80 × 80 px logical canvas</span>
+      </div>
+
+      <div class="phone">
+        <div class="pulled">
+          <div class="small-tile"><img src="../assets/tile-mark.svg" alt=""/></div>
+          <span class="hint">Releasing…</span>
+        </div>
+        <div class="feed">
+          <div class="row"><span class="av"></span><span>Saturday playdate · 2:30</span></div>
+          <div class="row"><span class="av"></span><span>OT session log added</span></div>
+          <div class="row"><span class="av"></span><span>Bedtime routine updated</span></div>
+          <div class="row"><span class="av"></span><span>New phrase: "more please"</span></div>
+        </div>
+      </div>
+
+      <div class="anatomy">
+        <h3>Gentle, not jittery.</h3>
+        <p>The tile dips and rocks <code>±8°</code>, never spins. Bounce uses our <code>bouncy</code> spring; we don't want to imply anxiety.</p>
+        <p>Sized small (80pt) because it sits in the pull-down area, which is already constrained.</p>
+        <p style="color:var(--fg3);font-size:12.5px;">Reduce Motion → tile holds still with a 0.4-opacity dashed ring.</p>
+      </div>
+    </div>
+  </div>
+
+  <aside class="specs">
+    <span class="step"><span class="n">4</span>Pull-to-Refresh</span>
+    <h1>The tile takes a breath.</h1>
+    <p class="lede">A tiny "T" tile mark gently rotates and bounces while a list refreshes. Loop is 1s and runs as long as the request is pending.</p>
+    <span class="pill">Lottie .json · transparent</span>
+
+    <dl class="table">
+      <dt>Canvas</dt><dd>80 × 80 px</dd>
+      <dt>Mark</dt><dd>"T" tile companion</dd>
+      <dt>Tint</dt><dd class="swatch" style="--c:#0A84FF;">#0A84FF</dd>
+      <dt>Rotate</dt><dd>−8° ↔ +8°</dd>
+      <dt>Bounce</dt><dd>±7 px vertical</dd>
+      <dt>Spring</dt><dd>bouncy · d 13 / s 180</dd>
+      <dt>Cycle</dt><dd>1000 ms</dd>
+      <dt>Loop</dt><dd>infinite while pending</dd>
+    </dl>
+
+    <div class="divider"></div>
+
+    <p class="notes">In React Native we render <code>tile-mark.svg</code> at 80×80 with a Reanimated <code>withRepeat(withSpring(...))</code>. On the web export we use the same timing via CSS keyframes. Honor <code>useReduceMotion()</code>.</p>
+  </aside>
+</div>
+</body></html>

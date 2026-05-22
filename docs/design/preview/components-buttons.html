@@ -1,0 +1,155 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Buttons · interactive</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 22px 26px; min-height: 240px; flex-direction: column; gap: 14px; }
+  .h { font-size: 11px; color: var(--fg3); letter-spacing: 0.08em; text-transform: uppercase; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+  .btn {
+    appearance: none; border: none; cursor: pointer;
+    font-family: var(--font-body); font-weight: 600;
+    font-size: 17px; letter-spacing: -0.3px;
+    height: 44px; padding: 0 22px;
+    border-radius: 9999px;
+    border: 0.5px solid transparent;
+    display: inline-flex; align-items: center; gap: 6px; justify-content: center;
+    transition: transform 140ms cubic-bezier(0.34,1.56,0.64,1), background 160ms, opacity 160ms, box-shadow 200ms;
+    position: relative; overflow: hidden;
+    user-select: none;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:active { transform: scale(0.94); }
+  .btn.lg { height: 52px; padding: 0 28px; font-size: 17px; border-radius: 14px; box-shadow: var(--shadow-sm); }
+  .btn.lg:active { transform: scale(0.96); }
+  .btn.sm { height: 32px; padding: 0 14px; font-size: 14px; font-weight: 500; }
+
+  .btn.filled       { background: var(--brand);                 color: #fff; box-shadow: var(--shadow-sm); }
+  .btn.filled:hover { background: #2196FF; box-shadow: 0 4px 14px rgba(10,132,255,0.45); }
+  .btn.tinted       { background: rgba(10,132,255,0.18);        color: var(--brand); }
+  .btn.tinted:hover { background: rgba(10,132,255,0.28); }
+  .btn.plain        { background: transparent;                  color: var(--brand); }
+  .btn.plain:hover  { background: rgba(10,132,255,0.10); }
+  .btn.destructive  { background: var(--danger);                color: #fff; box-shadow: var(--shadow-sm); }
+  .btn.destructive:hover { background: #FF6359; box-shadow: 0 4px 14px rgba(255,69,58,0.45); }
+  .btn.secondary    { background: rgba(118,118,128,0.24);       color: #fff; border-color: rgba(255,255,255,0.08); }
+  .btn.secondary:hover { background: rgba(118,118,128,0.34); }
+  .btn[disabled]    { opacity: 0.45; cursor: default; pointer-events: none; }
+
+  /* Material-style ripple */
+  .ripple {
+    position: absolute; border-radius: 50%;
+    background: rgba(255,255,255,0.45);
+    transform: scale(0); opacity: 0.55;
+    pointer-events: none;
+    animation: rippleOut 600ms cubic-bezier(0.4,0,0.2,1) forwards;
+  }
+  .btn.tinted .ripple,
+  .btn.plain  .ripple { background: rgba(10,132,255,0.30); }
+  @keyframes rippleOut {
+    to { transform: scale(2.6); opacity: 0; }
+  }
+
+  /* Loading state for the primary CTA */
+  .btn.loading { pointer-events: none; }
+  .btn.loading .label { opacity: 0.18; }
+  .btn .spinner {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 18px; height: 18px;
+    opacity: 0; transition: opacity 160ms;
+  }
+  .btn.loading .spinner { opacity: 1; }
+  .btn .spinner span {
+    position: absolute; top: 50%; left: 50%;
+    width: 4px; height: 4px; margin: -2px 0 0 -2px;
+    border-radius: 50%; background: currentColor;
+    animation: loadPulse 600ms ease-in-out infinite;
+  }
+  .btn .spinner span:nth-child(1) { transform: translateX(-9px); animation-delay: 0ms; }
+  .btn .spinner span:nth-child(2) { transform: translateX(0);    animation-delay: 150ms; }
+  .btn .spinner span:nth-child(3) { transform: translateX(9px);  animation-delay: 300ms; }
+  @keyframes loadPulse {
+    0%, 100% { transform: var(--tx, translateX(0)) scale(0.4); opacity: 0.45; }
+    50%      { transform: var(--tx, translateX(0)) scale(1);   opacity: 1; }
+  }
+  .btn .spinner span:nth-child(1) { --tx: translateX(-9px); }
+  .btn .spinner span:nth-child(2) { --tx: translateX(0); }
+  .btn .spinner span:nth-child(3) { --tx: translateX(9px); }
+
+  .btn .ic { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; transition: transform 200ms var(--ease-snappy); }
+  .btn:hover .ic { transform: translateX(2px); }
+
+  /* Toast feedback when the CTA "completes" */
+  .toast {
+    position: absolute; right: 26px; top: 20px;
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(48,209,88,0.16); color: var(--success);
+    border: 0.5px solid rgba(48,209,88,0.40);
+    border-radius: 999px; padding: 4px 12px;
+    font-family: var(--font-body); font-size: 12px; font-weight: 600;
+    opacity: 0; transform: translateY(-6px);
+    transition: opacity 200ms, transform 220ms var(--ease-snappy);
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+  .group-h { font-family: var(--font-body); font-size: 11px; font-weight: 600; color: var(--fg2); margin-bottom: 6px; }
+  .card { position: relative; }
+</style></head>
+<body>
+<div class="card">
+  <div class="toast" id="toast"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Saved</div>
+  <div class="h">Buttons · click to feel the press + ripple</div>
+  <div>
+    <div class="group-h">Variants — md</div>
+    <div class="row">
+      <button class="btn filled"      data-act="save"><span class="label">Get Started</span> <svg class="ic" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+      <button class="btn tinted">Speak</button>
+      <button class="btn plain">Learn more</button>
+      <button class="btn destructive">Delete</button>
+      <button class="btn secondary">Cancel</button>
+    </div>
+  </div>
+  <div>
+    <div class="group-h">Sizes — filled · the lg CTA shows a loading state, then a toast</div>
+    <div class="row">
+      <button class="btn filled sm">Small</button>
+      <button class="btn filled">Medium · 44pt</button>
+      <button class="btn filled lg" data-act="cta"><span class="label">Continue · 52pt CTA</span>
+        <span class="spinner"><span></span><span></span><span></span></span>
+      </button>
+      <button class="btn filled" disabled>Disabled</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const toast = document.getElementById('toast');
+  document.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('pointerdown', (e) => {
+      if (btn.hasAttribute('disabled')) return;
+      const r = btn.getBoundingClientRect();
+      const size = Math.max(r.width, r.height) * 0.9;
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple';
+      ripple.style.width = ripple.style.height = size + 'px';
+      ripple.style.left = (e.clientX - r.left - size/2) + 'px';
+      ripple.style.top  = (e.clientY - r.top  - size/2) + 'px';
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 620);
+    });
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.act;
+      if (act === 'cta' && !btn.classList.contains('loading')) {
+        btn.classList.add('loading');
+        setTimeout(() => {
+          btn.classList.remove('loading');
+          toast.classList.add('show');
+          setTimeout(() => toast.classList.remove('show'), 1600);
+        }, 1100);
+      }
+    });
+  });
+</script>
+</body></html>

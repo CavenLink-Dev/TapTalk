@@ -1,0 +1,145 @@
+/* Shared deliverable page chrome.
+   Each deliverable is a self-contained HTML page that shows the asset at
+   real spec size, plus the spec metadata in a side panel. Designed to be
+   screenshotted or exported.
+*/
+
+@import url('../colors_and_type.css');
+@import url('../brand-mesh.css');
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  color: var(--fg1);
+  background: #050509;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dlv {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  min-height: 100vh;
+}
+
+.dlv .stage {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background:
+    radial-gradient(circle at 50% 50%, #0F0A24 0%, #07060F 70%, #050509 100%);
+}
+
+.dlv .stage .checker {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(45deg, rgba(255,255,255,0.014) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.014) 75%),
+    linear-gradient(45deg, rgba(255,255,255,0.014) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.014) 75%);
+  background-position: 0 0, 12px 12px;
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+
+.dlv .specs {
+  background: #0A0A0F;
+  border-left: 0.5px solid var(--hairline);
+  padding: 36px 30px;
+  display: flex; flex-direction: column; gap: 22px;
+  overflow-y: auto;
+}
+
+.dlv .specs .step {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg3);
+  letter-spacing: 0.06em;
+}
+.dlv .specs .step .n {
+  display: inline-flex; align-items:center; justify-content:center;
+  width: 22px; height: 22px;
+  border-radius: 6px;
+  background: rgba(10,132,255,0.18);
+  color: var(--brand);
+  font-family: var(--font-body); font-weight: 700; font-size: 11px;
+}
+
+.dlv .specs h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -0.7px;
+}
+.dlv .specs .lede {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--fg2);
+  max-width: 320px;
+}
+
+.dlv .specs .table {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  row-gap: 8px;
+  column-gap: 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  margin-top: 6px;
+}
+.dlv .specs .table dt { color: var(--fg3); }
+.dlv .specs .table dd { color: var(--fg1); margin: 0; }
+.dlv .specs .table .swatch { display:inline-flex; align-items:center; gap:6px; }
+.dlv .specs .table .swatch::before {
+  content:''; width: 10px; height: 10px; border-radius: 3px;
+  background: var(--c, currentColor);
+  border: 0.5px solid var(--hairline);
+}
+
+.dlv .specs .divider { height: 0.5px; background: var(--hairline); margin: 6px 0; }
+
+.dlv .specs .pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(10,132,255,0.14);
+  border: 0.5px solid rgba(10,132,255,0.30);
+  color: var(--brand);
+  font-family: var(--font-body); font-size: 11px; font-weight: 600;
+  width: fit-content;
+}
+
+.dlv .specs .notes {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--fg2);
+}
+.dlv .specs .notes code {
+  font-family: var(--font-mono); font-size: 11px;
+  background: rgba(255,255,255,0.06);
+  padding: 1px 5px; border-radius: 4px;
+  color: var(--brand);
+}
+
+/* Asset wrappers — explicit border so frame is visible */
+.frame {
+  background: #0A0A0F;
+  border: 0.5px solid var(--hairline);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg), 0 0 60px rgba(10,132,255,0.18);
+  position: relative; z-index: 1;
+}
+
+@media (max-width: 980px) {
+  .dlv { grid-template-columns: 1fr; }
+  .dlv .specs { border-left: none; border-top: 0.5px solid var(--hairline); }
+}

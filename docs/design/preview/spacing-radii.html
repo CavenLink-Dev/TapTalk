@@ -1,0 +1,132 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Radii · interactive</title>
+<link rel="stylesheet" href="_card.css">
+<style>
+  .card { padding: 24px; min-height: 260px; flex-direction: column; gap: 14px; }
+  .h { font-size: 11px; color: var(--fg3); letter-spacing: 0.08em; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; }
+  .sq {
+    display: flex; flex-direction: column; gap: 8px; align-items: center;
+    cursor: pointer;
+    transition: transform 220ms cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .sq:hover { transform: translateY(-3px); }
+  .sq .shape {
+    width: 64px; height: 64px;
+    background: var(--brand-tint-22);
+    border: 0.5px solid rgba(10,132,255,0.45);
+    transition: border-radius 360ms cubic-bezier(0.34, 1.26, 0.5, 1), background 220ms, box-shadow 220ms;
+  }
+  .sq:hover .shape { background: rgba(10,132,255,0.32); box-shadow: 0 8px 22px rgba(10,132,255,0.25); }
+  .sq.active .shape { box-shadow: 0 0 0 2px var(--brand), 0 10px 24px rgba(10,132,255,0.40); background: rgba(10,132,255,0.34); }
+  .sq .nm { font-family: var(--font-body); font-size: 10px; font-weight: 600; color: var(--fg1); }
+  .sq .px { font-family: var(--font-mono); font-size: 10px; color: var(--fg3); }
+  .sq.active .nm { color: var(--brand); }
+
+  /* Live morphing demo */
+  .live {
+    background: rgba(255,255,255,0.03);
+    border: 0.5px solid var(--hairline);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: grid;
+    grid-template-columns: 96px 1fr 80px;
+    gap: 18px;
+    align-items: center;
+  }
+  .live .pad {
+    height: 96px;
+    background: linear-gradient(135deg, #0A84FF, #5A6EFF);
+    border-radius: 22px;
+    box-shadow: 0 8px 22px rgba(10,132,255,0.40);
+    transition: border-radius 360ms cubic-bezier(0.34, 1.26, 0.5, 1);
+  }
+  .live .controls {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .live .controls label {
+    font-family: var(--font-body); font-size: 11px; color: var(--fg2);
+    display: flex; justify-content: space-between;
+  }
+  .live .controls label .name { font-weight: 600; color: var(--fg1); }
+  .live .controls label .v { font-family: var(--font-mono); color: var(--brand); }
+  .live .controls input[type=range] {
+    width: 100%; accent-color: var(--brand);
+  }
+  .live .out {
+    font-family: var(--font-mono); font-size: 11px; color: var(--fg2);
+    text-align: right; line-height: 1.4;
+  }
+  .live .out b { color: var(--fg1); display: block; }
+</style></head>
+<body>
+<div class="card">
+  <div class="h">Corner radius · drag the slider or pick a token</div>
+  <div class="grid" id="grid">
+    <div class="sq" data-r="10"><div class="shape" style="border-radius:10px"></div><span class="nm">sm</span><span class="px">10</span></div>
+    <div class="sq" data-r="14"><div class="shape" style="border-radius:14px"></div><span class="nm">md</span><span class="px">14</span></div>
+    <div class="sq" data-r="20"><div class="shape" style="border-radius:20px"></div><span class="nm">lg</span><span class="px">20</span></div>
+    <div class="sq active" data-r="22"><div class="shape" style="border-radius:22px"></div><span class="nm">tile</span><span class="px">22</span></div>
+    <div class="sq" data-r="24"><div class="shape" style="border-radius:24px"></div><span class="nm">card</span><span class="px">24</span></div>
+    <div class="sq" data-r="26"><div class="shape" style="border-radius:26px"></div><span class="nm">xl</span><span class="px">26</span></div>
+    <div class="sq" data-r="34"><div class="shape" style="border-radius:34px"></div><span class="nm">xxl</span><span class="px">34</span></div>
+    <div class="sq" data-r="9999"><div class="shape" style="border-radius:9999px"></div><span class="nm">full</span><span class="px">∞</span></div>
+  </div>
+
+  <div class="live">
+    <div class="pad" id="pad" style="border-radius: 22px;"></div>
+    <div class="controls">
+      <label><span class="name">radius</span><span class="v" id="rval">22 px</span></label>
+      <input type="range" id="slider" min="0" max="48" step="1" value="22"/>
+    </div>
+    <div class="out"><b id="oname">tile</b><span id="oapp">aac tile · 22 px</span></div>
+  </div>
+</div>
+
+<script>
+  const grid = document.getElementById('grid');
+  const slider = document.getElementById('slider');
+  const pad = document.getElementById('pad');
+  const rval = document.getElementById('rval');
+  const oname = document.getElementById('oname');
+  const oapp = document.getElementById('oapp');
+
+  const tokens = [
+    { v: 10,   nm: 'sm',   app: 'inline form field' },
+    { v: 14,   nm: 'md',   app: 'banner · pill icon' },
+    { v: 20,   nm: 'lg',   app: 'modal · large card' },
+    { v: 22,   nm: 'tile', app: 'aac tile · 22 px' },
+    { v: 24,   nm: 'card', app: 'product card' },
+    { v: 26,   nm: 'xl',   app: 'sheet · prominent card' },
+    { v: 34,   nm: 'xxl',  app: 'bottom-sheet · top corners' },
+    { v: 9999, nm: 'full', app: 'pill · brand chip' },
+  ];
+
+  function closest(v) {
+    let best = tokens[0], dist = Infinity;
+    for (const t of tokens) {
+      const d = Math.abs(t.v - v);
+      if (d < dist) { dist = d; best = t; }
+    }
+    return best;
+  }
+
+  function apply(v) {
+    pad.style.borderRadius = v >= 9999 ? '9999px' : (v + 'px');
+    rval.textContent = v >= 9999 ? '∞' : (v + ' px');
+    const t = closest(v);
+    grid.querySelectorAll('.sq').forEach(sq => sq.classList.toggle('active', +sq.dataset.r === t.v));
+    oname.textContent = t.nm;
+    oapp.textContent  = t.app;
+  }
+
+  slider.addEventListener('input', () => apply(+slider.value));
+  grid.querySelectorAll('.sq').forEach(sq => sq.addEventListener('click', () => {
+    const v = +sq.dataset.r;
+    const sv = v >= 9999 ? 48 : v;
+    slider.value = sv;
+    apply(v);
+  }));
+  // initial
+  apply(22);
+</script>
+</body></html>

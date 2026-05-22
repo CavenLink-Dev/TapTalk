@@ -60,7 +60,13 @@
           "fonts": ["./fonts/SF-Pro-Rounded-Black.otf"]
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/brand/notification-icon-96.png",
+          "color": "#0A0A0F"
+        }
+      ],
       "expo-camera",
       "expo-audio",
       "expo-asset",

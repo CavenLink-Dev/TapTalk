@@ -1,0 +1,124 @@
+<!doctype html><html><head><meta charset="utf-8"><title>7 · Notification icon — TapTalk</title>
+<link rel="stylesheet" href="_dlv.css">
+<style>
+  .stage > .core { position: relative; z-index: 1; display:flex; gap: 36px; align-items: center; }
+  .stack { display:flex; flex-direction: column; gap: 14px; align-items: center; }
+
+  /* 96×96 master canvas */
+  .canvas {
+    width: 200px; height: 200px;
+    background: #0A0A0F;
+    border-radius: 24px;
+    border: 0.5px solid var(--hairline);
+    box-shadow: var(--shadow-lg);
+    display:flex; align-items:center; justify-content:center;
+    position: relative;
+  }
+  .canvas img { width: 96px; height: 96px; }
+  .lbl { font-family: var(--font-mono); font-size: 11px; color: var(--fg3); }
+
+  /* Mock notification banner — context */
+  .banner {
+    width: 320px;
+    background: rgba(28,28,30,0.92);
+    border: 0.5px solid var(--hairline);
+    border-radius: 22px;
+    padding: 12px 14px;
+    display:grid;
+    grid-template-columns: 36px 1fr auto;
+    gap: 10px;
+    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    align-items: center;
+  }
+  .banner .ic {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: #0A0A0F;
+    display:flex; align-items:center; justify-content:center;
+    overflow: hidden;
+  }
+  .banner .ic img { width: 24px; height: 24px; }
+  .banner .body { display:flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .banner .row { display:flex; gap: 6px; align-items: baseline; }
+  .banner .app { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--fg1); }
+  .banner .time { font-family: var(--font-body); font-size: 11px; color: var(--fg3); }
+  .banner .title { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--fg1); }
+  .banner .msg { font-family: var(--font-body); font-size: 13px; color: var(--fg2); line-height: 1.35; }
+
+  .scale-strip { display:flex; gap: 24px; align-items: flex-end; }
+  .scale-strip .one { display:flex; flex-direction: column; gap: 6px; align-items: center; }
+  .scale-strip .well {
+    background: #0A0A0F; border: 0.5px solid var(--hairline);
+    border-radius: 14px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .scale-strip .w96 { width: 96px; height: 96px; }
+  .scale-strip .w48 { width: 48px; height: 48px; border-radius: 9px; }
+  .scale-strip .w24 { width: 24px; height: 24px; border-radius: 6px; }
+  .scale-strip .well img { width: 75%; height: 75%; }
+  .scale-strip .lbl { font-family: var(--font-mono); font-size: 10px; color: var(--fg3); }
+
+  .copy { max-width: 240px; font-family: var(--font-body); font-size: 13px; line-height: 1.55; color: var(--fg2); }
+  .copy h3 { margin:0 0 8px; font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--fg1); letter-spacing: -0.4px; }
+  .copy code { font-family: var(--font-mono); font-size: 11px; background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px; color: var(--brand); }
+</style></head>
+<body>
+<div class="dlv">
+  <div class="stage">
+    <div class="checker"></div>
+    <div class="core">
+      <div class="stack">
+        <div class="canvas"><img src="../assets/notification-icon.svg" alt=""/></div>
+        <span class="lbl">96 × 96 px master · white-on-transparent</span>
+        <div class="scale-strip">
+          <div class="one"><div class="well w96"><img src="../assets/notification-icon.svg"/></div><span class="lbl">96</span></div>
+          <div class="one"><div class="well w48"><img src="../assets/notification-icon.svg"/></div><span class="lbl">48</span></div>
+          <div class="one"><div class="well w24"><img src="../assets/notification-icon.svg"/></div><span class="lbl">24 · status bar</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction: column; gap: 16px;">
+        <div class="banner">
+          <div class="ic"><img src="../assets/notification-icon.svg" alt=""/></div>
+          <div class="body">
+            <div class="row"><span class="app">TapTalk</span><span class="time">now</span></div>
+            <span class="msg">Your board "Mornings" was saved.</span>
+          </div>
+        </div>
+        <div class="banner">
+          <div class="ic"><img src="../assets/notification-icon.svg" alt=""/></div>
+          <div class="body">
+            <div class="row"><span class="app">TapTalk</span><span class="time">2m ago</span></div>
+            <span class="msg">Liam has finished today's routine.</span>
+          </div>
+        </div>
+        <div class="copy">
+          <h3>Just enough silhouette.</h3>
+          <p>iOS strips both color and detail from notification icons. We submit the simplest possible "T" — crossbar plus down-stroke, no rainbow stripe, no fill — so the system tint reads cleanly at every render size.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="specs">
+    <span class="step"><span class="n">7</span>Notification Icon</span>
+    <h1>Stripped down. Still recognisable.</h1>
+    <p class="lede">A single-glyph silhouette of the tile mark. White on transparent. iOS / Android tint it themselves; never ship color.</p>
+    <span class="pill">PNG · transparent · white</span>
+
+    <dl class="table">
+      <dt>Master</dt><dd>96 × 96 px</dd>
+      <dt>Color</dt><dd>#FFFFFF on transparent</dd>
+      <dt>Detail</dt><dd>None — crossbar + stem only</dd>
+      <dt>iOS</dt><dd>Strips color, applies tint</dd>
+      <dt>Android</dt><dd>Status-bar @ 24 px</dd>
+    </dl>
+
+    <div class="divider"></div>
+
+    <p class="notes">Files: <code>assets/notification-icon.svg</code>. Export to PNG at the listed sizes. Hook into <code>expo-notifications</code> via the <code>NSE</code> service-extension target.</p>
+  </aside>
+</div>
+</body></html>

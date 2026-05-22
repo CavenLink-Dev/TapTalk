@@ -1,0 +1,57 @@
+/* Shared preview-card base.
+   Cards target ~700×140–400px. Each card is a single HTML file that
+   includes this stylesheet and renders content edge-to-edge — the
+   Design System tab adds its own frame around it.
+   Default surface: dark, matching the brand's canonical canvas.
+*/
+
+@import url('../colors_and_type.css');
+@import url('../brand-mesh.css');
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-body);
+  color: var(--fg1);
+  background: var(--bg-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+.card {
+  position: relative;
+  padding: var(--sp-lg);
+  min-height: 140px;
+  display: flex;
+  align-items: stretch;
+}
+
+.card.center { justify-content: center; align-items: center; }
+.card.pad-sm { padding: var(--sp-md); }
+
+.row { display: flex; gap: var(--sp-md); align-items: center; }
+.col { display: flex; gap: var(--sp-md); flex-direction: column; }
+
+.swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-mono);
+}
+.swatch .chip {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 12px;
+  border: 0.5px solid var(--hairline);
+}
+.swatch .name { font-size: 11px; font-weight: 600; color: var(--fg1); font-family: var(--font-body); }
+.swatch .hex { font-size: 10px; color: var(--fg3); }
+.swatch .role { font-size: 10px; color: var(--fg2); font-family: var(--font-body); }
+
+.label-eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
