@@ -203,7 +203,8 @@ function OnboardingCarousel({ skip }: { skip: boolean }) {
 }
 
 const car = StyleSheet.create({
-  wrapper: { alignItems: "center", gap: 16, width: SW - 40 },
+  // wrapper fills the full-width container; card provides its own 20pt insets
+  wrapper: { alignItems: "center", gap: 16, width: SW },
   card: {
     width: SW - 40,
     borderRadius: 22,
@@ -370,33 +371,38 @@ export default function WelcomeScreen() {
         <View style={s.scroll}>
           {/* ── Hero ── */}
           <View style={s.hero}>
-            {/* Wordmark — "Tap" white + "Talk" rainbow per-letter colours */}
-            <Animated.View style={rise(0)}>
-              <Text
-                style={s.wordmarkRow}
-                accessibilityLabel="TapTalk"
-                accessibilityRole="header"
-              >
-                <Text style={s.wWhite}>Tap</Text>
-                <Text style={s.wR}>T</Text>
-                <Text style={s.wA}>a</Text>
-                <Text style={s.wL}>l</Text>
-                <Text style={s.wK}>k</Text>
-              </Text>
-            </Animated.View>
+            {/* Text elements — padded 20pt from edges */}
+            <View style={s.heroText}>
+              {/* Wordmark — "Tap" white + "Talk" rainbow per-letter colours */}
+              <Animated.View style={rise(0)}>
+                <Text
+                  style={s.wordmarkRow}
+                  accessibilityLabel="TapTalk"
+                  accessibilityRole="header"
+                  adjustsFontSizeToFit
+                  numberOfLines={1}
+                >
+                  <Text style={s.wWhite}>Tap</Text>
+                  <Text style={s.wR}>T</Text>
+                  <Text style={s.wA}>a</Text>
+                  <Text style={s.wL}>l</Text>
+                  <Text style={s.wK}>k</Text>
+                </Text>
+              </Animated.View>
 
-            <Animated.Text style={[s.eyebrow, rise(1)]}>
-              Where All Is Connected
-            </Animated.Text>
+              <Animated.Text style={[s.eyebrow, rise(1)]}>
+                Where All Is Connected
+              </Animated.Text>
 
-            <Animated.Text style={[s.bodyCopy, rise(2)]}>
-              TapTalk — made especially for NDIS participants, workers {"&"}{" "}
-              businesses
-            </Animated.Text>
+              <Animated.Text style={[s.bodyCopy, rise(2)]}>
+                TapTalk — made especially for NDIS participants, workers {"&"}{" "}
+                businesses
+              </Animated.Text>
+            </View>
 
-            {/* Paged carousel — single card + dots */}
+            {/* Paged carousel — full width, card insets its own 20pt margins */}
             <Animated.View
-              style={[{ alignItems: "center", width: SW - 40 }, rise(3)]}
+              style={[{ alignItems: "center", width: SW }, rise(3)]}
             >
               <OnboardingCarousel skip={skip} />
             </Animated.View>
@@ -453,49 +459,56 @@ const s = StyleSheet.create({
   safe: { flex: 1 },
   scroll: {
     flex: 1,
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
     paddingTop: Spacing.xl,
     paddingBottom: Spacing.lg,
-    gap: 24,
   },
 
-  hero: { alignItems: "center", gap: 16, paddingTop: 8, paddingHorizontal: 20 },
+  // Hero — no horizontal padding; text wrapper handles its own insets
+  hero: { alignItems: "center", gap: 16, paddingTop: 8 },
+  // Text-only content — inset 20pt from screen edges (iOS standard content margin)
+  heroText: {
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 20,
+    width: "100%",
+  },
 
-  // Wordmark
+  // Wordmark — SF Pro Rounded Black, 56pt, -1.8 tracking (iOS display text standard)
   wordmarkRow: { textAlign: "center" },
   wWhite: {
-    fontFamily: Fonts.heavy,
-    fontSize: 66,
-    letterSpacing: -2.5,
-    lineHeight: 72,
+    fontFamily: Fonts.black,
+    fontSize: 56,
+    letterSpacing: -1.8,
+    lineHeight: 64,
     color: "#FFFFFF",
   },
   wR: {
-    fontFamily: Fonts.heavy,
-    fontSize: 66,
-    letterSpacing: -2.5,
-    lineHeight: 72,
+    fontFamily: Fonts.black,
+    fontSize: 56,
+    letterSpacing: -1.8,
+    lineHeight: 64,
     color: "#0A84FF",
   },
   wA: {
-    fontFamily: Fonts.heavy,
-    fontSize: 66,
-    letterSpacing: -2.5,
-    lineHeight: 72,
+    fontFamily: Fonts.black,
+    fontSize: 56,
+    letterSpacing: -1.8,
+    lineHeight: 64,
     color: "#5A6EFF",
   },
   wL: {
-    fontFamily: Fonts.heavy,
-    fontSize: 66,
-    letterSpacing: -2.5,
-    lineHeight: 72,
+    fontFamily: Fonts.black,
+    fontSize: 56,
+    letterSpacing: -1.8,
+    lineHeight: 64,
     color: "#BF5AF2",
   },
   wK: {
-    fontFamily: Fonts.heavy,
-    fontSize: 66,
-    letterSpacing: -2.5,
-    lineHeight: 72,
+    fontFamily: Fonts.black,
+    fontSize: 56,
+    letterSpacing: -1.8,
+    lineHeight: 64,
     color: "#FF375F",
   },
 
@@ -541,6 +554,7 @@ const s = StyleSheet.create({
     borderRadius: 20,
     padding: 16,
     marginHorizontal: 20,
+    marginTop: "auto",
   },
 
   primaryBtn: {
