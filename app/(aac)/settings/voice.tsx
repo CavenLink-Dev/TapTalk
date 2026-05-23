@@ -16,6 +16,7 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { CardRowSkeleton } from "@/components/SkeletonLoader";
 import Slider from "@react-native-community/slider";
 import * as Speech from "expo-speech";
@@ -35,8 +36,10 @@ import {
   curateElevenLabsVoices,
   CURATED_VOICE_PROFILES,
   getCuratedVoiceProfileByName,
+  getCuratedVoiceProfileById,
   getVoiceGender,
   getVoiceAvatar,
+  type CuratedVoiceProfile,
 } from "@/constants/voiceCatalog";
 import {
   Spacing,
@@ -52,10 +55,7 @@ import { useTheme } from "@/lib/theme";
 import { router } from "expo-router";
 
 type CuratedElevenLabsVoice = ElevenLabsVoice & {
-  curatedProfile: {
-    description: string;
-    sampleText: string;
-  };
+  curatedProfile: CuratedVoiceProfile;
 };
 
 async function playElevenLabsPreview(
@@ -78,19 +78,19 @@ async function playElevenLabsPreview(
   return player;
 }
 
-// ── VoiceAvatar component ───────────────────────────────────────────────
-// 48x48 colored circle with emoji glyph. When `playing` is true a soft
-// ring pulses around it to signal the preview is active.
+// ── VoiceAvatarCircle — gradient circle with pulsing ring when playing ──────
 type VoiceAvatarCircleProps = Readonly<{
   profileKey: string | null;
   voiceName: string;
   playing: boolean;
+  size?: number;
 }>;
 
 function VoiceAvatarCircle({
   profileKey,
   voiceName,
   playing,
+  size = 56,
 }: VoiceAvatarCircleProps) {
   const avatar = profileKey ? getVoiceAvatar(profileKey) : null;
   const ringScale = useRef(new Animated.Value(1)).current;
@@ -105,28 +105,12 @@ function VoiceAvatarCircle({
     const loop = Animated.loop(
       Animated.parallel([
         Animated.sequence([
-          Animated.timing(ringScale, {
-            toValue: 1.35,
-            duration: 900,
-            useNativeDriver: true,
-          }),
-          Animated.timing(ringScale, {
-            toValue: 1,
-            duration: 0,
-            useNativeDriver: true,
-          }),
+          Animated.timing(ringScale, { toValue: 1.45, duration: 900, useNativeDriver: true }),
+          Animated.timing(ringScale, { toValue: 1, duration: 0, useNativeDriver: true }),
         ]),
         Animated.sequence([
-          Animated.timing(ringOpacity, {
-            toValue: 0.5,
-            duration: 100,
-            useNativeDriver: true,
-          }),
-          Animated.timing(ringOpacity, {
-            toValue: 0,
-            duration: 800,
-            useNativeDriver: true,
-          }),
+          Animated.timing(ringOpacity, { toValue: 0.55, duration: 120, useNativeDriver: true }),
+          Animated.timing(ringOpacity, { toValue: 0, duration: 780, useNativeDriver: true }),
         ]),
       ]),
     );
@@ -134,51 +118,53 @@ function VoiceAvatarCircle({
     return () => loop.stop();
   }, [playing]);
 
-  const bg = avatar?.color ?? "#5C7CFF";
-  const initials = avatar?.initials ?? "VO";
+  const gradientColors = avatar?.gradientColors ?? ['#5A6EFF', '#0A84FF'];
+  const accentColor = avatar?.accentColor ?? '#5A6EFF';
+  const initials = avatar?.initials ?? voiceName.slice(0, 2).toUpperCase();
+  const r = size / 2;
 
   return (
-    <View
-      style={{
-        width: 48,
-        height: 48,
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
+    <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+      {/* Pulsing ring */}
       <Animated.View
         pointerEvents="none"
         style={{
-          position: "absolute",
-          width: 48,
-          height: 48,
-          borderRadius: 24,
-          borderWidth: 2,
-          borderColor: bg,
+          position: 'absolute',
+          width: size,
+          height: size,
+          borderRadius: r,
+          borderWidth: 2.5,
+          borderColor: accentColor,
           opacity: ringOpacity,
           transform: [{ scale: ringScale }],
         }}
       />
-      <View
+      {/* Gradient circle */}
+      <LinearGradient
+        colors={gradientColors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
         style={{
-          width: 48,
-          height: 48,
-          borderRadius: 24,
-          backgroundColor: bg,
-          justifyContent: "center",
-          alignItems: "center",
+          width: size,
+          height: size,
+          borderRadius: r,
+          justifyContent: 'center',
+          alignItems: 'center',
         }}
-        accessibilityLabel={`${voiceName} avatar`}
       >
-        <Text style={{ fontSize: 16, fontWeight: "800", color: "#FFFFFF", letterSpacing: 0.5 }} maxFontSizeMultiplier={1}>
+        <Text
+          style={{ fontSize: size * 0.3, fontFamily: Fonts.black, color: '#FFFFFF', letterSpacing: 0.5 }}
+          maxFontSizeMultiplier={1}
+          accessibilityLabel={`${voiceName} avatar`}
+        >
           {initials}
         </Text>
-      </View>
+      </LinearGradient>
     </View>
   );
 }
 
-function PlayingWaveform() {
+function PlayingWaveform({ accentColor }: { accentColor?: string }) {
   const bars = useRef([
     new Animated.Value(0.35),
     new Animated.Value(0.7),
@@ -186,6 +172,7 @@ function PlayingWaveform() {
   ]).current;
   const barNames = ["left", "middle", "right"];
   const { colors } = useTheme();
+  const barColor = accentColor ?? colors.primary;
 
   useEffect(() => {
     const loops = bars.map((bar, index) =>
@@ -217,14 +204,14 @@ function PlayingWaveform() {
             width: 4,
             height: 16,
             borderRadius: 2,
-            backgroundColor: colors.primary,
+            backgroundColor: barColor,
             transform: [{ scaleY: bar }],
           }}
         />
       ))}
       <Text
         style={{
-          color: colors.primary,
+          color: barColor,
           fontFamily: Fonts.semibold,
           fontSize: FontSize.sm,
           marginLeft: 4,
@@ -549,8 +536,10 @@ export default function VoiceSettingsScreen() {
     const prefixed = toPrefixedVoiceId(voice.voice_id);
     const isSelected = selectedVoice === prefixed;
     const isPreviewing = previewingId === prefixed;
-    const profileKey = getCuratedVoiceProfileByName(voice.name)?.key ?? null;
-    const gender = profileKey ? getVoiceGender(profileKey) : null;
+    const profile = voice.curatedProfile;
+    const profileKey = profile.key;
+    const gender = getVoiceGender(profileKey);
+    const accentColor = profile.accentColor;
 
     return (
       <View key={voice.voice_id} style={styles.voiceCardWrap}>
@@ -558,76 +547,78 @@ export default function VoiceSettingsScreen() {
           style={[
             styles.voiceItem,
             themed.voiceItem,
-            isSelected && styles.voiceItemActive,
-            isSelected && themed.voiceItemActive,
+            isSelected && { borderColor: accentColor, borderWidth: 2, backgroundColor: profile.tagColor },
           ]}
           onPress={() => selectVoice(prefixed)}
           accessibilityRole="radio"
-          accessibilityLabel={`${voice.name} AI voice. ${voice.curatedProfile.description}`}
+          accessibilityLabel={`${profile.displayName} AI voice. ${profile.description}`}
           accessibilityState={{ checked: isSelected }}
           activeOpacity={0.85}
         >
           <VoiceAvatarCircle
             profileKey={profileKey}
-            voiceName={voice.name}
+            voiceName={profile.displayName}
             playing={isPreviewing}
+            size={56}
           />
           <View style={styles.voiceInfo}>
+            {/* Name row */}
             <View style={styles.voiceNameRow}>
               <Text
-                style={[
-                  styles.voiceName,
-                  themed.voiceName,
-                  isSelected && themed.voiceNameActive,
-                ]}
+                style={[styles.voiceName, themed.voiceName, isSelected && { color: accentColor }]}
                 maxFontSizeMultiplier={MaxFontScale.body}
               >
-                {voice.name}
+                {profile.displayName}
               </Text>
-              <View style={[styles.aiBadge, themed.aiBadge]}>
-                <Text
-                  style={[styles.aiBadgeText, themed.aiBadgeText]}
-                  maxFontSizeMultiplier={MaxFontScale.body}
-                >
+              {/* AI badge */}
+              <View style={[styles.aiBadge, { backgroundColor: profile.tagColor }]}>
+                <Text style={[styles.aiBadgeText, { color: accentColor }]} maxFontSizeMultiplier={MaxFontScale.body}>
                   AI
                 </Text>
               </View>
-              {renderGenderPill(gender)}
+              {/* Gender pill */}
+              {gender && renderGenderPill(gender)}
             </View>
+            {/* Tag pill — personality descriptor */}
+            <View style={[styles.tagPill, { backgroundColor: profile.tagColor }]}>
+              <Text style={[styles.tagText, { color: accentColor }]} maxFontSizeMultiplier={1}>
+                {profile.tag}
+              </Text>
+            </View>
+            {/* Description */}
             <Text
               style={[styles.voiceDesc, themed.voiceDesc]}
               numberOfLines={2}
               maxFontSizeMultiplier={MaxFontScale.body}
             >
-              {voice.curatedProfile.description}
+              {profile.description}
             </Text>
           </View>
+          {/* Preview button */}
           <TouchableOpacity
             style={styles.previewBtn}
-            onPress={() =>
-              handlePreview(prefixed, true, voice.curatedProfile.sampleText)
-            }
+            onPress={() => handlePreview(prefixed, true, profile.sampleText)}
             accessibilityRole="button"
-            accessibilityLabel={`Preview ${voice.name}`}
+            accessibilityLabel={`Preview ${profile.displayName}`}
           >
-            {isPreviewing ? (
-              <Ionicons name="stop-circle" size={32} color={colors.primary} />
-            ) : (
-              <Ionicons name="play-circle" size={32} color={colors.primary} />
-            )}
+            <Ionicons
+              name={isPreviewing ? 'stop-circle' : 'play-circle'}
+              size={34}
+              color={accentColor}
+            />
           </TouchableOpacity>
           {isSelected && (
             <Ionicons
               name="checkmark-circle"
               size={20}
-              color={colors.primary}
-              style={{ position: "absolute", top: 8, right: 8 }}
+              color={accentColor}
+              style={{ position: 'absolute', top: 8, right: 8 }}
             />
           )}
         </TouchableOpacity>
         {isPreviewing && (
-          <View style={styles.playingRow}>
-            <PlayingWaveform />
+          <View style={[styles.playingRow, { backgroundColor: profile.tagColor }]}>
+            <PlayingWaveform accentColor={accentColor} />
           </View>
         )}
       </View>
@@ -1020,6 +1011,19 @@ function useStyles() {
           color: colors.textSecondary,
           lineHeight: 18,
           fontFamily: Fonts.regular,
+        },
+        // Tag pill — e.g. "Warm · Australian"
+        tagPill: {
+          alignSelf: 'flex-start',
+          borderRadius: Radius.full,
+          paddingHorizontal: 8,
+          paddingVertical: 2,
+          marginBottom: 2,
+        },
+        tagText: {
+          fontSize: FontSize.caption2,
+          fontFamily: Fonts.bold,
+          letterSpacing: 0.2,
         },
         genderPill: {
           flexDirection: "row",

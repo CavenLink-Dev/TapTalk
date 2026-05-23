@@ -16,24 +16,33 @@
  *   <LoadingScreen message="Custom." />  ← override reassurance string
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import AuthBackground from "@/components/AuthBackground";
 import {
-  Animated,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import AuthBackground from '@/components/AuthBackground';
-import { Fonts } from '@/constants/theme';
-import { AnimSpec, Rainbow, Fg, Canvas } from '@/constants/designBridge';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
+  AnimSpec,
+  Canvas,
+  Fg,
+  Rainbow,
+  WordmarkSpec,
+} from "@/constants/designBridge";
+import { Fonts } from "@/constants/theme";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const { loadingDots, } = AnimSpec;
+const { loadingDots } = AnimSpec;
 
 // ─── Pulsing dot ──────────────────────────────────────────────────────────
-function PulseDot({ delay, reduceMotion }: { delay: number; reduceMotion: boolean }) {
-  const scale = useRef(new Animated.Value(reduceMotion ? 1 : loadingDots.scaleFrom)).current;
+function PulseDot({
+  delay,
+  reduceMotion,
+}: {
+  delay: number;
+  reduceMotion: boolean;
+}) {
+  const scale = useRef(
+    new Animated.Value(reduceMotion ? 1 : loadingDots.scaleFrom),
+  ).current;
   const opacity = useRef(new Animated.Value(reduceMotion ? 1 : 0.55)).current;
 
   useEffect(() => {
@@ -72,14 +81,7 @@ function PulseDot({ delay, reduceMotion }: { delay: number; reduceMotion: boolea
     return () => anim.stop();
   }, [reduceMotion]);
 
-  return (
-    <Animated.View
-      style={[
-        s.dot,
-        { transform: [{ scale }], opacity },
-      ]}
-    />
-  );
+  return <Animated.View style={[s.dot, { transform: [{ scale }], opacity }]} />;
 }
 
 // ─── Reassurance string rotator ───────────────────────────────────────────
@@ -92,8 +94,16 @@ function ReassureText({ reduceMotion }: { reduceMotion: boolean }) {
 
     const interval = setInterval(() => {
       Animated.sequence([
-        Animated.timing(fadeAnim, { toValue: 0, duration: 200, useNativeDriver: true }),
-        Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.timing(fadeAnim, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
       ]).start();
       setIdx((i) => (i + 1) % loadingDots.strings.length);
     }, loadingDots.reassureInterval);
@@ -110,18 +120,25 @@ function ReassureText({ reduceMotion }: { reduceMotion: boolean }) {
 
 // ─── Main component ───────────────────────────────────────────────────────
 interface LoadingScreenProps {
-  overlay?: boolean;       // if true, renders transparent (no bg)
-  message?: string;        // override all reassurance strings
+  overlay?: boolean; // if true, renders transparent (no bg)
+  message?: string; // override all reassurance strings
 }
 
-export default function LoadingScreen({ overlay = false, message }: LoadingScreenProps) {
+export default function LoadingScreen({
+  overlay = false,
+  message,
+}: LoadingScreenProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
 
   const content = (
     <View style={[s.inner, { paddingBottom: insets.bottom + 32 }]}>
       {/* Wordmark — row of individual Text views avoids RN nested-span clipping */}
-      <View style={s.wordmarkRow} accessibilityLabel="TapTalk" accessibilityRole="text">
+      <View
+        style={s.wordmarkRow}
+        accessibilityLabel="TapTalk"
+        accessibilityRole="text"
+      >
         <Text style={s.wTap}>Tap</Text>
         <Text style={[s.wLetter, { color: Rainbow.T }]}>T</Text>
         <Text style={[s.wLetter, { color: Rainbow.a }]}>a</Text>
@@ -130,10 +147,14 @@ export default function LoadingScreen({ overlay = false, message }: LoadingScree
       </View>
 
       {/* Pulsing dots */}
-      <View style={s.dotsRow} accessibilityLabel="Loading" accessibilityRole="progressbar">
-        <PulseDot delay={0}                        reduceMotion={reduceMotion} />
-        <PulseDot delay={loadingDots.stagger}      reduceMotion={reduceMotion} />
-        <PulseDot delay={loadingDots.stagger * 2}  reduceMotion={reduceMotion} />
+      <View
+        style={s.dotsRow}
+        accessibilityLabel="Loading"
+        accessibilityRole="progressbar"
+      >
+        <PulseDot delay={0} reduceMotion={reduceMotion} />
+        <PulseDot delay={loadingDots.stagger} reduceMotion={reduceMotion} />
+        <PulseDot delay={loadingDots.stagger * 2} reduceMotion={reduceMotion} />
       </View>
 
       {/* Reassurance string */}
@@ -169,36 +190,36 @@ const s = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   inner: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     gap: 28,
   },
   wordmarkRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
+    flexDirection: "row",
+    alignItems: "baseline",
     // No width constraint — let letters size naturally
   },
   wTap: {
     fontFamily: Fonts.black,
-    fontSize: 48,
-    letterSpacing: -1.5,
-    lineHeight: 56,
-    color: '#FFFFFF',
+    fontSize: WordmarkSpec.fontSize,
+    letterSpacing: WordmarkSpec.letterSpacing,
+    lineHeight: WordmarkSpec.lineHeight,
+    color: "#FFFFFF",
   },
   wLetter: {
     fontFamily: Fonts.black,
-    fontSize: 48,
-    letterSpacing: -1.5,
-    lineHeight: 56,
+    fontSize: WordmarkSpec.fontSize,
+    letterSpacing: WordmarkSpec.letterSpacing,
+    lineHeight: WordmarkSpec.lineHeight,
   },
   dotsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: loadingDots.dotGap,
   },
   dot: {
@@ -211,6 +232,6 @@ const s = StyleSheet.create({
     fontFamily: Fonts.regular,
     fontSize: 14,
     color: Fg.secondary,
-    textAlign: 'center',
+    textAlign: "center",
   },
 });

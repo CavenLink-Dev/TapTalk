@@ -277,11 +277,11 @@ export const useAppStore = create<AppStore>()(
           return;
         }
         const role = resolveRole(data as Profile);
-        // New users have no preferred_voice — default them to Rachel (ElevenLabs),
-        // a warm natural-sounding voice. We patch the DB so it persists.
+        // New users have no preferred_voice — default to Charlotte (ElevenLabs),
+        // the warmest, most natural-sounding voice for AAC. Patched to DB so it persists.
         const profile = data as Profile;
         if (!profile.preferred_voice) {
-          const defaultVoice = 'elevenlabs:21m00Tcm4TlvDq8ikWAM'; // Rachel
+          const defaultVoice = 'elevenlabs:XB0fDUnXU5powFXDhCwa'; // Charlotte — warm, natural, best for AAC
           supabase
             .from('profiles')
             .update({ preferred_voice: defaultVoice })

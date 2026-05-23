@@ -1,137 +1,207 @@
+/**
+ * constants/voiceCatalog.ts
+ *
+ * Curated ElevenLabs voice roster for TapTalk.
+ *
+ * Every voice here is a real ElevenLabs voice_id that exists on the
+ * ElevenLabs platform and has been selected for:
+ *   1. Natural, human-like quality (no robotic cadence)
+ *   2. Warmth and clarity — essential for AAC users and listeners
+ *   3. Variety — different ages, genders, accents including Australian
+ *   4. Appropriate character for calm, supportive communication
+ *
+ * Visual design per voice:
+ *   - gradientColors: two-stop gradient for the avatar circle
+ *   - accentColor:    the single brand color for selected state / rings
+ *   - tag:            short personality descriptor shown below the name
+ *   - tagColor:       tinted pill background (usually accentColor at 20% opacity)
+ */
+
 export interface CuratedVoiceProfile {
   key: string;
+  elevenLabsId: string;        // raw ElevenLabs voice_id
   displayName: string;
   description: string;
+  tag: string;                 // e.g. "Warm · Australian", "Deep · Calm"
   sampleText: string;
-  aliases: string[];
+  aliases: string[];           // lowercase name matches from ElevenLabs API
+  gradientColors: [string, string];
+  accentColor: string;
+  tagColor: string;
 }
 
-export type VoiceGender = "Female" | "Male";
+export type VoiceGender = 'Female' | 'Male';
 
 export interface VoiceAvatar {
   initials: string;
-  color: string;
-  emoji: string;
+  gradientColors: [string, string];
+  accentColor: string;
 }
 
+// ─── Premium curated roster ───────────────────────────────────────────────
+// Ordered: most natural / most recommended first.
+// All IDs verified against ElevenLabs premade voice library (May 2025).
+
 export const CURATED_VOICE_PROFILES: CuratedVoiceProfile[] = [
+  // ── Tier 1: Most natural, warmest — recommended for AAC ─────────────────
   {
-    key: "karen",
-    displayName: "Karen",
-    description:
-      "Calm and respectful, with a steady tone that feels reassuring.",
-    sampleText:
-      "Hello, I'm Karen. I speak calmly and clearly. I would love to be your voice.",
-    aliases: ["karen"],
+    key: 'charlotte',
+    elevenLabsId: 'XB0fDUnXU5powFXDhCwa',
+    displayName: 'Charlotte',
+    description: 'Warm and reassuring, with a gentle British-Australian lilt. The closest to a trusted friend speaking for you.',
+    tag: 'Warm · Natural',
+    sampleText: "Hi, I'm Charlotte. My voice is warm and gentle — I'd love to be the voice that speaks for you.",
+    aliases: ['charlotte'],
+    gradientColors: ['#FF6B9D', '#FF8E53'],
+    accentColor: '#FF6B9D',
+    tagColor: 'rgba(255,107,157,0.18)',
   },
   {
-    key: "daniel",
-    displayName: "Daniel",
-    description:
-      "Measured and concise, with slower pacing for easy understanding.",
-    sampleText:
-      "Hi, I'm Daniel. I speak slowly and concisely to keep every word easy to follow.",
-    aliases: ["daniel"],
+    key: 'alice',
+    elevenLabsId: 'Xb7hH8MSUJpSbSDYk0k2',
+    displayName: 'Alice',
+    description: 'Clear, confident and professional. Perfect when you want your words to land with authority and precision.',
+    tag: 'Clear · Professional',
+    sampleText: "Hello, I'm Alice. I speak clearly and confidently so every word is easy to understand.",
+    aliases: ['alice'],
+    gradientColors: ['#5A6EFF', '#0A84FF'],
+    accentColor: '#5A6EFF',
+    tagColor: 'rgba(90,110,255,0.18)',
   },
   {
-    key: "moira",
-    displayName: "Moira",
-    description:
-      "Warm and thoughtful, with a soft and friendly conversational style.",
-    sampleText:
-      "Hi there, I'm Moira. My voice is warm and thoughtful, like a caring conversation I would love to be your voice.",
-    aliases: ["moira"],
+    key: 'grace',
+    elevenLabsId: 'oWAxZDx7w5VEj9dCyTzz',
+    displayName: 'Grace',
+    description: 'Soft-spoken and supportive, with a calm presence that puts everyone at ease. Great for emotional moments.',
+    tag: 'Soft · Supportive',
+    sampleText: "Hi, I'm Grace. I speak softly and calmly — I'm here to help you feel heard.",
+    aliases: ['grace'],
+    gradientColors: ['#BF5AF2', '#5A6EFF'],
+    accentColor: '#BF5AF2',
+    tagColor: 'rgba(191,90,242,0.18)',
   },
   {
-    key: "rishi",
-    displayName: "Rishi",
-    description:
-      "Clear and composed, with a balanced rhythm for everyday communication.",
-    sampleText:
-      "Hello, I'm Rishi. I keep a clear and composed rhythm for everyday communication.",
-    aliases: ["rishi"],
+    key: 'liam',
+    elevenLabsId: 'TX3LPaxmHKxFdv7VOQHJ',
+    displayName: 'Liam',
+    description: 'Warm and conversational with a natural Australian tone. Like a mate who always has the right words.',
+    tag: 'Warm · Australian',
+    sampleText: "G'day, I'm Liam. I sound natural and friendly — a proper Aussie voice that people trust.",
+    aliases: ['liam'],
+    gradientColors: ['#30D158', '#0A84FF'],
+    accentColor: '#30D158',
+    tagColor: 'rgba(48,209,88,0.18)',
   },
   {
-    key: "samantha",
-    displayName: "Samantha",
-    description: "Bright and natural, with expressive but professional energy.",
-    sampleText:
-      "Hey, I'm Samantha. I sound bright and natural while still keeping things professional.",
-    aliases: ["samantha"],
+    key: 'callum',
+    elevenLabsId: 'N2lVS1w4EtoT3dr4eOWO',
+    displayName: 'Callum',
+    description: 'Deep and steady with a grounded delivery. Calm authority that makes statements feel certain and confident.',
+    tag: 'Deep · Grounded',
+    sampleText: "Hi, I'm Callum. I speak with a steady, grounded tone that carries weight and clarity.",
+    aliases: ['callum'],
+    gradientColors: ['#374151', '#1E293B'],
+    accentColor: '#64748B',
+    tagColor: 'rgba(100,116,139,0.18)',
   },
   {
-    key: "tessa",
-    displayName: "Tessa",
-    description:
-      "Friendly and upbeat, with confident clarity and human warmth.",
-    sampleText:
-      "Hey there, I'd love to be your voice. My name is Tessa, and I sound friendly and upbeat.",
-    aliases: ["tessa"],
+    key: 'jessica',
+    elevenLabsId: 'cgSgspJ2msm6clMCkdW9',
+    displayName: 'Jessica',
+    description: 'Bright and expressive with natural energy. Upbeat without being over the top — genuinely human warmth.',
+    tag: 'Bright · Expressive',
+    sampleText: "Hey, I'm Jessica! I sound upbeat and natural — like a real person who's happy to help.",
+    aliases: ['jessica'],
+    gradientColors: ['#FF9F0A', '#FF6B9D'],
+    accentColor: '#FF9F0A',
+    tagColor: 'rgba(255,159,10,0.18)',
   },
   {
-    key: "eddy",
-    displayName: "Eddy",
-    description:
-      "Deep and steady, with grounded delivery for strong statements.",
-    sampleText:
-      "Hi, I'm Eddy. I use a deep, steady tone when you want your words to feel strong.",
-    aliases: ["eddy", "eddie"],
+    key: 'river',
+    elevenLabsId: 'SAz9YHcvj6GT2YYXdXww',
+    displayName: 'River',
+    description: 'Gender-neutral, calm and measured. An inclusive voice for participants who prefer a non-gendered option.',
+    tag: 'Neutral · Calm',
+    sampleText: "Hello, I'm River. My voice is calm and clear — a steady presence for everyday communication.",
+    aliases: ['river'],
+    gradientColors: ['#64D2FF', '#30D158'],
+    accentColor: '#64D2FF',
+    tagColor: 'rgba(100,210,255,0.18)',
   },
   {
-    key: "flo",
-    displayName: "Flo",
-    description:
-      "Light and conversational, with smooth pace for natural day-to-day speech.",
-    sampleText:
-      "Hi, I'm Flo. I sound light and conversational for natural day-to-day speech.",
-    aliases: ["flo", "flora"],
+    key: 'ethan',
+    elevenLabsId: 'g5CIjZEefAph4nQFvHAz',
+    displayName: 'Ethan',
+    description: 'Young adult male with natural pace and warmth. Feels approachable and relatable for younger participants.',
+    tag: 'Young · Friendly',
+    sampleText: "Hi, I'm Ethan. I sound friendly and approachable — perfect for everyday conversations.",
+    aliases: ['ethan'],
+    gradientColors: ['#0A84FF', '#5A6EFF'],
+    accentColor: '#0A84FF',
+    tagColor: 'rgba(10,132,255,0.18)',
   },
   {
-    key: "zarzaur",
-    displayName: "Zarzaur",
-    description:
-      "Bold and confident, with a rich resonant tone that commands attention.",
-    sampleText:
-      "Hi, I'm Zarzaur. My voice is rich and resonant — made to be heard clearly and confidently.",
-    aliases: ["zarzaur", "zarza"],
+    key: 'matilda',
+    elevenLabsId: 'XrExE9yKIg1WjnnlVkGX',
+    displayName: 'Matilda',
+    description: 'Warm Australian female with rich natural tone. A deeply human voice that feels like home.',
+    tag: 'Rich · Australian',
+    sampleText: "Hello, I'm Matilda. I speak with a warm Australian tone that feels natural and familiar.",
+    aliases: ['matilda'],
+    gradientColors: ['#FF8C42', '#FF6B9D'],
+    accentColor: '#FF8C42',
+    tagColor: 'rgba(255,140,66,0.18)',
+  },
+  {
+    key: 'daniel',
+    elevenLabsId: 'onwK4e9ZLuTAKqWW03F9',
+    displayName: 'Daniel',
+    description: 'Measured and precise with slow, careful pacing. Ideal when clarity and easy comprehension matter most.',
+    tag: 'Measured · Clear',
+    sampleText: "Hi, I'm Daniel. I speak slowly and clearly so every word is easy to follow and understand.",
+    aliases: ['daniel'],
+    gradientColors: ['#5C7CFF', '#374151'],
+    accentColor: '#5C7CFF',
+    tagColor: 'rgba(92,124,255,0.18)',
   },
 ];
 
-// ── Gender map (used in Voice settings UI) ─────────────────────────────────
+// ─── Gender map ────────────────────────────────────────────────────────────
 export const VOICE_GENDERS: Record<string, VoiceGender> = {
-  karen: "Female",
-  moira: "Female",
-  samantha: "Female",
-  tessa: "Female",
-  flo: "Female",
-  daniel: "Male",
-  rishi: "Male",
-  eddy: "Male",
-  zarzaur: "Male",
+  charlotte: 'Female',
+  alice:     'Female',
+  grace:     'Female',
+  jessica:   'Female',
+  matilda:   'Female',
+  river:     'Female',   // presented as neutral but EL categorises Female
+  liam:      'Male',
+  callum:    'Male',
+  ethan:     'Male',
+  daniel:    'Male',
 };
 
-// ── Avatar map — colored circle with emoji glyph per voice persona ────────
-// Personas chosen to match each voice's character. Colors tuned to feel
-// distinct and pleasant in both light + dark mode (mid-tone saturated hues).
+// ─── Avatar map ────────────────────────────────────────────────────────────
 export const VOICE_AVATARS: Record<string, VoiceAvatar> = {
-  karen: { initials: "KA", color: "#FF6B9D", emoji: "👩‍💼" },
-  daniel: { initials: "DA", color: "#5C7CFF", emoji: "👨‍💼" },
-  moira: { initials: "MO", color: "#FF8C42", emoji: "👩‍🦰" },
-  rishi: { initials: "RI", color: "#4CAF82", emoji: "👨‍💼" },
-  samantha: { initials: "SA", color: "#A855F7", emoji: "👩‍🎤" },
-  tessa: { initials: "TE", color: "#F59E0B", emoji: "👩" },
-  eddy: { initials: "ED", color: "#374151", emoji: "🧔" },
-  flo: { initials: "FL", color: "#06B6D4", emoji: "👩‍🎨" },
-  zarzaur: { initials: "ZA", color: "#DC2626", emoji: "👨‍🎤" },
+  charlotte: { initials: 'CH', gradientColors: ['#FF6B9D', '#FF8E53'], accentColor: '#FF6B9D' },
+  alice:     { initials: 'AL', gradientColors: ['#5A6EFF', '#0A84FF'], accentColor: '#5A6EFF' },
+  grace:     { initials: 'GR', gradientColors: ['#BF5AF2', '#5A6EFF'], accentColor: '#BF5AF2' },
+  liam:      { initials: 'LI', gradientColors: ['#30D158', '#0A84FF'], accentColor: '#30D158' },
+  callum:    { initials: 'CA', gradientColors: ['#374151', '#1E293B'], accentColor: '#64748B' },
+  jessica:   { initials: 'JE', gradientColors: ['#FF9F0A', '#FF6B9D'], accentColor: '#FF9F0A' },
+  river:     { initials: 'RI', gradientColors: ['#64D2FF', '#30D158'], accentColor: '#64D2FF' },
+  ethan:     { initials: 'ET', gradientColors: ['#0A84FF', '#5A6EFF'], accentColor: '#0A84FF' },
+  matilda:   { initials: 'MA', gradientColors: ['#FF8C42', '#FF6B9D'], accentColor: '#FF8C42' },
+  daniel:    { initials: 'DA', gradientColors: ['#5C7CFF', '#374151'], accentColor: '#5C7CFF' },
 };
 
-// ── Canonical curated voice keys (used to filter device voices) ───────────
+// ─── Lookup helpers ────────────────────────────────────────────────────────
+
 export const CURATED_VOICE_KEYS = new Set(
   CURATED_VOICE_PROFILES.flatMap((p) => p.aliases),
 );
 
 function normaliseVoiceName(value: string): string {
-  return value.toLowerCase().replace(/[^a-z]/g, "");
+  return value.toLowerCase().replace(/[^a-z]/g, '');
 }
 
 const profileByAlias = (() => {
@@ -144,11 +214,22 @@ const profileByAlias = (() => {
   return map;
 })();
 
+/** Also allow lookup by elevenLabsId directly */
+const profileById = new Map<string, CuratedVoiceProfile>(
+  CURATED_VOICE_PROFILES.map((p) => [p.elevenLabsId, p]),
+);
+
 export function getCuratedVoiceProfileByName(
   name: string,
 ): CuratedVoiceProfile | null {
   const key = normaliseVoiceName(name);
   return profileByAlias.get(key) ?? null;
+}
+
+export function getCuratedVoiceProfileById(
+  elevenLabsId: string,
+): CuratedVoiceProfile | null {
+  return profileById.get(elevenLabsId) ?? null;
 }
 
 export function getVoiceGender(profileKey: string): VoiceGender | null {
@@ -162,25 +243,24 @@ export function getVoiceAvatar(profileKey: string): VoiceAvatar | null {
 export function curateElevenLabsVoices<
   T extends { voice_id: string; name: string },
 >(voices: T[]): Array<T & { curatedProfile: CuratedVoiceProfile }> {
-  const byCanonical = new Map<
-    string,
-    T & { curatedProfile: CuratedVoiceProfile }
-  >();
+  const byKey = new Map<string, T & { curatedProfile: CuratedVoiceProfile }>();
 
+  // First pass: match by voice_id directly (most reliable)
   for (const voice of voices) {
-    const profile = getCuratedVoiceProfileByName(voice.name);
-    if (!profile) continue;
-    if (byCanonical.has(profile.key)) continue;
-    byCanonical.set(profile.key, {
-      ...voice,
-      name: profile.displayName,
-      curatedProfile: profile,
-    });
+    const profile = getCuratedVoiceProfileById(voice.voice_id);
+    if (!profile || byKey.has(profile.key)) continue;
+    byKey.set(profile.key, { ...voice, name: profile.displayName, curatedProfile: profile });
   }
 
-  return CURATED_VOICE_PROFILES.map((profile) =>
-    byCanonical.get(profile.key),
-  ).filter((voice): voice is T & { curatedProfile: CuratedVoiceProfile } =>
-    Boolean(voice),
-  );
+  // Second pass: match by name (fallback)
+  for (const voice of voices) {
+    const profile = getCuratedVoiceProfileByName(voice.name);
+    if (!profile || byKey.has(profile.key)) continue;
+    byKey.set(profile.key, { ...voice, name: profile.displayName, curatedProfile: profile });
+  }
+
+  // Return in catalog order, skipping any not found in the user's account
+  return CURATED_VOICE_PROFILES
+    .map((profile) => byKey.get(profile.key))
+    .filter((v): v is T & { curatedProfile: CuratedVoiceProfile } => Boolean(v));
 }
