@@ -1,42 +1,44 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  Modal,
-  TextInput,
-  ActivityIndicator,
-  Linking,
-  RefreshControl,
-  Animated,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from "react-native";
+import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import { showActionSheet } from "@/lib/actionSheet";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
-import { toast } from "@/lib/toast";
-
-import { useAppStore } from "@/store/appStore";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Spacing,
-  FontSize,
-  Radius,
-  MIN_TOUCH_TARGET,
-  MaxFontScale,
-} from "@/constants/theme";
-import { useTheme } from "@/lib/theme";
-import { confirmDestructive } from "@/lib/actionSheet";
-import { SupportWorker } from "@/types/database";
-import { Ionicons } from "@expo/vector-icons";
-import { usePressableScale } from "@/hooks/usePressableScale";
+  ActivityIndicator,
+  Animated,
+  FlatList,
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import EmptyState from "@/components/EmptyState";
+import ErrorAnimation from "@/components/ErrorAnimation";
 import NavBar from "@/components/NavBar";
 import SheetGrabber from "@/components/SheetGrabber";
-import EmptyState from "@/components/EmptyState";
 import { CardRowSkeleton } from "@/components/SkeletonLoader";
+import SuccessAnimation from "@/components/SuccessAnimation";
+import {
+  FontSize,
+  MIN_TOUCH_TARGET,
+  MaxFontScale,
+  Radius,
+  Spacing,
+} from "@/constants/theme";
+import { usePressableScale } from "@/hooks/usePressableScale";
+import { confirmDestructive } from "@/lib/actionSheet";
+import { useTheme } from "@/lib/theme";
+import { useAppStore } from "@/store/appStore";
+import { SupportWorker } from "@/types/database";
+import { Ionicons } from "@expo/vector-icons";
 
 const ROLES = [
   "Support Worker",
@@ -63,6 +65,8 @@ export default function SupportNetworkScreen() {
     email: "",
   });
   const [saving, setSaving] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showError, setShowError] = useState(false);
   const themed = useMemo(
     () =>
       StyleSheet.create({
@@ -115,12 +119,11 @@ export default function SupportNetworkScreen() {
     });
     setSaving(false);
     if (error) {
-      toast.error("Error", { description: error.message });
+      setShowError(true);
       return;
     }
-    setForm({ name: "", role: "", agency: "", phone: "", email: "" });
     setShowAdd(false);
-    loadWorkers();
+    setShowSuccess(true);
   };
 
   const removeWorker = (worker: SupportWorker) => {
@@ -140,6 +143,31 @@ export default function SupportNetworkScreen() {
       style={[styles.container, themed.container]}
       edges={["bottom"]}
     >
+      <Modal visible={showSuccess} transparent animationType="fade">
+        <View
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "rgba(0,0,0,0.6)",
+          }}
+        >
+          <SuccessAnimation
+            onComplete={() => {
+              setShowSuccess(false);
+              setForm({ name: "", role: "", agency: "", phone: "", email: "" });
+              loadWorkers();
+            }}
+          />
+        </View>
+      </Modal>
+      <Modal visible={showError} transparent animationType="none">
+        <View
+          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+        >
+          <ErrorAnimation onComplete={() => setShowError(false)} />
+        </View>
+      </Modal>
       <NavBar title="Support Network" />
       <View style={[styles.header, themed.header]}>
         <Text
@@ -188,6 +216,11 @@ export default function SupportNetworkScreen() {
               onRefresh={loadWorkers}
               tintColor="transparent"
             />
+          }
+          ListHeaderComponent={
+            loading ? (
+              <PullToRefreshIndicator refreshing={loading} />
+            ) : undefined
           }
           renderItem={({ item }) => (
             <WorkerCard
@@ -626,5 +659,3 @@ function useStyles() {
     [colors],
   );
 }
-
-import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';

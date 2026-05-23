@@ -12,6 +12,7 @@
  *      - Fully swipeable by hand
  */
 import AuthBackground from "@/components/AuthBackground";
+import LoadingScreen from "@/components/LoadingScreen";
 import { Fonts, FontSize, Spacing } from "@/constants/theme";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { Ionicons } from "@expo/vector-icons";
@@ -311,6 +312,13 @@ function ShimmerCTA({
 // ─── Main screen ──────────────────────────────────────────────────────────
 export default function WelcomeScreen() {
   const skip = useReduceMotion();
+  const [isNavigating, setIsNavigating] = useState(false);
+
+  const navigate = (path: string) => {
+    setIsNavigating(true);
+    const delay = 2000 + Math.random() * 1000; // 2–3 s
+    setTimeout(() => router.push(path as any), delay);
+  };
 
   // Six independent animated values — NOT in a loop (Rules of Hooks)
   const y0 = useRef(new Animated.Value(skip ? 0 : 16)).current;
@@ -361,6 +369,8 @@ export default function WelcomeScreen() {
     opacity: pairs[i][1],
     transform: [{ translateY: pairs[i][0] }],
   });
+
+  if (isNavigating) return <LoadingScreen />;
 
   return (
     <View style={s.root}>
@@ -421,14 +431,14 @@ export default function WelcomeScreen() {
               skip={skip}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                router.push("/(auth)/login?mode=signup");
+                navigate("/(auth)/login?mode=signup");
               }}
             />
 
             <TouchableOpacity
               onPress={() => {
                 Haptics.selectionAsync();
-                router.push("/(auth)/login");
+                navigate("/(auth)/login");
               }}
               activeOpacity={0.85}
               style={s.secondaryBtn}

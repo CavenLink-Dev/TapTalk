@@ -20,10 +20,12 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import EmptyState from "@/components/EmptyState";
+import ErrorAnimation from "@/components/ErrorAnimation";
 import NavBar from "@/components/NavBar";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import SheetGrabber from "@/components/SheetGrabber";
 import { CardRowSkeleton } from "@/components/SkeletonLoader";
+import SuccessAnimation from "@/components/SuccessAnimation";
 import SymbolImage from "@/components/SymbolImage";
 import {
   FontSize,
@@ -69,6 +71,8 @@ export default function MedicationsScreen() {
     reminder_minute: 0,
   });
   const [saving, setSaving] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showError, setShowError] = useState(false);
 
   const themed = useMemo(
     () =>
@@ -181,7 +185,7 @@ export default function MedicationsScreen() {
       .single();
     if (error) {
       setSaving(false);
-      toast.error("Error", { description: error.message });
+      setShowError(true);
       return;
     }
     // Schedule local notification if reminder enabled.
@@ -205,19 +209,8 @@ export default function MedicationsScreen() {
       }
     }
     setSaving(false);
-    setForm({
-      name: "",
-      dosage: "",
-      frequency: "Once daily",
-      time_of_day: "Morning",
-      is_prn: false,
-      notes: "",
-      reminder_enabled: false,
-      reminder_hour: 8,
-      reminder_minute: 0,
-    });
     setShowAdd(false);
-    loadData();
+    setShowSuccess(true);
   };
 
   const logDose = async (med: Medication, taken: boolean) => {
@@ -245,6 +238,41 @@ export default function MedicationsScreen() {
       style={[styles.container, themed.container]}
       edges={["bottom", "left", "right"]}
     >
+      <Modal visible={showSuccess} transparent animationType="fade">
+        <View
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "rgba(0,0,0,0.6)",
+          }}
+        >
+          <SuccessAnimation
+            onComplete={() => {
+              setShowSuccess(false);
+              setForm({
+                name: "",
+                dosage: "",
+                frequency: "Once daily",
+                time_of_day: "Morning",
+                is_prn: false,
+                notes: "",
+                reminder_enabled: false,
+                reminder_hour: 8,
+                reminder_minute: 0,
+              });
+              loadData();
+            }}
+          />
+        </View>
+      </Modal>
+      <Modal visible={showError} transparent animationType="none">
+        <View
+          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+        >
+          <ErrorAnimation onComplete={() => setShowError(false)} />
+        </View>
+      </Modal>
       <NavBar title="Medications" />
       <View style={[styles.header, themed.header]}>
         <Text

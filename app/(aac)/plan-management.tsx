@@ -5,8 +5,10 @@
  * Core / Capacity Building / Capital with spent-vs-allocated charts.
  */
 
+import ErrorAnimation from "@/components/ErrorAnimation";
 import NavBar from "@/components/NavBar";
 import { CardRowSkeleton } from "@/components/SkeletonLoader";
+import SuccessAnimation from "@/components/SuccessAnimation";
 import {
   FontSize,
   Fonts,
@@ -20,13 +22,13 @@ import { useAppHaptics } from "@/hooks/useAppHaptics";
 import { showActionSheet } from "@/lib/actionSheet";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme";
-import { toast } from "@/lib/toast";
 import { useAppStore } from "@/store/appStore";
 import type { NDISBudget, NDISPlan } from "@/types/database";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -68,6 +70,8 @@ export default function PlanManagementScreen() {
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showError, setShowError] = useState(false);
   const [plan, setPlan] = useState<NDISPlan | null>(null);
   const [budgets, setBudgets] = useState<NDISBudget[]>([]);
 
@@ -160,9 +164,7 @@ export default function PlanManagementScreen() {
               .select("*")
               .single();
             if (error || !newPlan) {
-              toast.error("Could not create", {
-                description: error?.message ?? "Unknown error",
-              });
+              setShowError(true);
               return;
             }
             await supabase.from("ndis_budgets").insert([
@@ -188,8 +190,7 @@ export default function PlanManagementScreen() {
                 spent: 0,
               },
             ]);
-            haptics.success();
-            load();
+            setShowSuccess(true);
           },
         },
         { label: "Cancel", style: "cancel" },
@@ -239,6 +240,30 @@ export default function PlanManagementScreen() {
       style={[styles.container, themed.container]}
       edges={["bottom", "left", "right"]}
     >
+      <Modal visible={showSuccess} transparent animationType="fade">
+        <View
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "rgba(0,0,0,0.6)",
+          }}
+        >
+          <SuccessAnimation
+            onComplete={() => {
+              setShowSuccess(false);
+              load();
+            }}
+          />
+        </View>
+      </Modal>
+      <Modal visible={showError} transparent animationType="none">
+        <View
+          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+        >
+          <ErrorAnimation onComplete={() => setShowError(false)} />
+        </View>
+      </Modal>
       <NavBar title="Plan Management" />
 
       <ScrollView

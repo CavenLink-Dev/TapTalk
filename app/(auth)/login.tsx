@@ -11,8 +11,9 @@
  *  • Improved visual polish following iOS Design Excellence guidelines
  */
 import AuthBackground from "@/components/AuthBackground";
-import SuccessAnimation from "@/components/SuccessAnimation";
 import ErrorAnimation from "@/components/ErrorAnimation";
+import SuccessAnimation from "@/components/SuccessAnimation";
+import GlassButton from "@/components/glass/GlassButton";
 import { Fonts } from "@/constants/theme";
 import { dobToIso, formatDobInput } from "@/lib/formats";
 import { ensureProfileExists } from "@/lib/profiles";
@@ -25,7 +26,6 @@ import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Animated,
   Dimensions,
   KeyboardAvoidingView,
@@ -1501,23 +1501,17 @@ export default function LoginScreen() {
               )}
 
               {/* CTA */}
-              <TouchableOpacity
+              <GlassButton
+                title={isSignup ? "Create Account" : "Sign In"}
                 onPress={handleSubmit}
-                disabled={busy}
-                activeOpacity={0.85}
-                style={[main.cta, busy && { opacity: 0.55 }]}
-                accessibilityRole="button"
+                size="lg"
+                fullWidth
+                loading={busy}
+                iconRight={busy ? undefined : "arrow-forward"}
+                tintColor="rgba(10,132,255,0.22)"
+                haptic="medium"
                 accessibilityLabel={isSignup ? "Create Account" : "Sign In"}
-                accessibilityState={{ disabled: busy }}
-              >
-                {busy ? (
-                  <ActivityIndicator color={LABEL} />
-                ) : (
-                  <Text style={main.ctaLabel}>
-                    {isSignup ? "Create Account" : "Sign In"}
-                  </Text>
-                )}
-              </TouchableOpacity>
+              />
 
               {/* Legal */}
               <Text style={main.legal}>
@@ -1531,26 +1525,30 @@ export default function LoginScreen() {
 
       {/* Success animation overlay */}
       {showSuccess && (
-        <View style={{
-          ...StyleSheet.absoluteFillObject,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: 'rgba(0,0,0,0.6)',
-          zIndex: 999,
-        }}>
-          <SuccessAnimation onComplete={() => router.replace('/')} />
+        <View
+          style={{
+            ...StyleSheet.absoluteFillObject,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "rgba(0,0,0,0.6)",
+            zIndex: 999,
+          }}
+        >
+          <SuccessAnimation onComplete={() => router.replace("/")} />
         </View>
       )}
 
       {/* Error animation overlay */}
       {showError && (
-        <View style={{
-          ...StyleSheet.absoluteFillObject,
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 998,
-          pointerEvents: 'none',
-        }}>
+        <View
+          style={{
+            ...StyleSheet.absoluteFillObject,
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 998,
+            pointerEvents: "none",
+          }}
+        >
           <ErrorAnimation onComplete={() => setShowError(false)} />
         </View>
       )}
