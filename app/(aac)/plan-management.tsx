@@ -5,37 +5,37 @@
  * Core / Capacity Building / Capital with spent-vs-allocated charts.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  RefreshControl,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { PieChart } from "react-native-gifted-charts";
-import { supabase } from "@/lib/supabase";
-import { useAppStore } from "@/store/appStore";
-import {
-  Spacing,
-  FontSize,
-  Fonts,
-  Radius,
-  MIN_TOUCH_TARGET,
-  Shadow,
-  MaxFontScale,
-} from "@/constants/theme";
-import { toast } from "@/lib/toast";
-import { showActionSheet } from "@/lib/actionSheet";
-import { useTheme } from "@/lib/theme";
-import { useAppHaptics } from "@/hooks/useAppHaptics";
 import NavBar from "@/components/NavBar";
 import { CardRowSkeleton } from "@/components/SkeletonLoader";
-import type { NDISPlan, NDISBudget } from "@/types/database";
+import {
+  FontSize,
+  Fonts,
+  MIN_TOUCH_TARGET,
+  MaxFontScale,
+  Radius,
+  Shadow,
+  Spacing,
+} from "@/constants/theme";
+import { useAppHaptics } from "@/hooks/useAppHaptics";
+import { showActionSheet } from "@/lib/actionSheet";
+import { supabase } from "@/lib/supabase";
+import { useTheme } from "@/lib/theme";
+import { toast } from "@/lib/toast";
+import { useAppStore } from "@/store/appStore";
+import type { NDISBudget, NDISPlan } from "@/types/database";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { PieChart } from "react-native-gifted-charts";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const BUDGET_CATEGORIES: {
   key: NDISBudget["category"];
@@ -244,12 +244,7 @@ export default function PlanManagementScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing}
-          ListHeaderComponent={
-            refreshing ? (
-              <PullToRefreshIndicator refreshing={refreshing} />
-            ) : null
-          } onRefresh={onRefresh} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
         {!plan ? (
@@ -648,5 +643,3 @@ const styles = StyleSheet.create({
   },
   linkLabel: { flex: 1, fontSize: FontSize.body, fontFamily: Fonts.regular },
 });
-
-import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';

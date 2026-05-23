@@ -24,45 +24,52 @@
  *   />
  */
 
-import React, { useRef } from 'react';
 import {
+  FontSize,
+  Fonts,
+  Materials,
+  MaterialsDark,
+  Radius,
+  Spacing,
+} from "@/constants/theme";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
+import { useReduceTransparency } from "@/hooks/useReduceTransparency";
+import { useTheme } from "@/lib/theme";
+import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
+import * as Haptics from "expo-haptics";
+import React, { useRef } from "react";
+import {
+  ActivityIndicator,
   Animated,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
-  ActivityIndicator,
   type StyleProp,
-  type ViewStyle,
   type TextStyle,
-} from 'react-native';
-import { BlurView } from 'expo-blur';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useReduceTransparency } from '@/hooks/useReduceTransparency';
-import { useTheme } from '@/lib/theme';
-import { Fonts, FontSize, Radius, Spacing, Materials, MaterialsDark } from '@/constants/theme';
+  type ViewStyle,
+} from "react-native";
 
 // ─── Try to import expo-glass-effect (iOS 26+) ───────────────────────────────
 let GlassView: any = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  GlassView = require('expo-glass-effect').GlassView;
+  GlassView = require("expo-glass-effect").GlassView;
 } catch {
   // Not installed — falls through to BlurView
 }
 
 function isIOS26Plus(): boolean {
-  if (Platform.OS !== 'ios') return false;
+  if (Platform.OS !== "ios") return false;
   return parseInt(String(Platform.Version), 10) >= 26;
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type GlassButtonSize = 'sm' | 'md' | 'lg';
-type HapticStyle = 'light' | 'medium' | 'heavy' | 'success';
+type GlassButtonSize = "sm" | "md" | "lg";
+type HapticStyle = "light" | "medium" | "heavy" | "success";
 
 interface GlassButtonProps {
   title: string;
@@ -89,9 +96,27 @@ interface GlassButtonProps {
 // ─── Size config ──────────────────────────────────────────────────────────────
 
 const SIZE_CONFIG = {
-  sm: { height: 44, padH: Spacing.md,   fontSize: FontSize.base, iconSize: 16, gap: 6  },
-  md: { height: 50, padH: Spacing.lg,   fontSize: FontSize.md,   iconSize: 20, gap: 8  },
-  lg: { height: 60, padH: Spacing.xl,   fontSize: FontSize.lg,   iconSize: 22, gap: 10 },
+  sm: {
+    height: 44,
+    padH: Spacing.md,
+    fontSize: FontSize.sm,
+    iconSize: 16,
+    gap: 6,
+  },
+  md: {
+    height: 50,
+    padH: Spacing.lg,
+    fontSize: FontSize.md,
+    iconSize: 20,
+    gap: 8,
+  },
+  lg: {
+    height: 60,
+    padH: Spacing.xl,
+    fontSize: FontSize.lg,
+    iconSize: 22,
+    gap: 10,
+  },
 } as const;
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -99,14 +124,14 @@ const SIZE_CONFIG = {
 export default function GlassButton({
   title,
   onPress,
-  size = 'md',
+  size = "md",
   icon,
   iconRight,
   tintColor,
-  foregroundColor = '#FFFFFF',
+  foregroundColor = "#FFFFFF",
   loading = false,
   disabled = false,
-  haptic = 'light',
+  haptic = "light",
   fullWidth = false,
   style,
   textStyle,
@@ -124,7 +149,10 @@ export default function GlassButton({
   // ── Press animations ──────────────────────────────────────────────────────
   const handlePressIn = () => {
     if (isDisabled) return;
-    if (reduceMotion) { scale.setValue(0.96); return; }
+    if (reduceMotion) {
+      scale.setValue(0.96);
+      return;
+    }
     Animated.spring(scale, {
       toValue: 0.96,
       useNativeDriver: true,
@@ -135,7 +163,10 @@ export default function GlassButton({
   };
 
   const handlePressOut = () => {
-    if (reduceMotion) { scale.setValue(1); return; }
+    if (reduceMotion) {
+      scale.setValue(1);
+      return;
+    }
     Animated.spring(scale, {
       toValue: 1,
       useNativeDriver: true,
@@ -148,10 +179,18 @@ export default function GlassButton({
   const handlePress = () => {
     if (isDisabled) return;
     switch (haptic) {
-      case 'light':   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); break;
-      case 'medium':  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); break;
-      case 'heavy':   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); break;
-      case 'success': Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); break;
+      case "light":
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        break;
+      case "medium":
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        break;
+      case "heavy":
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+        break;
+      case "success":
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        break;
     }
     onPress?.();
   };
@@ -165,7 +204,7 @@ export default function GlassButton({
           height: cfg.height,
           paddingHorizontal: cfg.padH,
           gap: cfg.gap,
-          alignSelf: fullWidth ? 'stretch' : 'flex-start',
+          alignSelf: fullWidth ? "stretch" : "flex-start",
         },
       ]}
     >
@@ -188,7 +227,11 @@ export default function GlassButton({
             {title}
           </Text>
           {iconRight && (
-            <Ionicons name={iconRight} size={cfg.iconSize} color={foregroundColor} />
+            <Ionicons
+              name={iconRight}
+              size={cfg.iconSize}
+              color={foregroundColor}
+            />
           )}
         </>
       )}
@@ -198,13 +241,11 @@ export default function GlassButton({
   // ── Build the glass backing ───────────────────────────────────────────────
   const containerStyle: ViewStyle = {
     borderRadius: Radius.full,
-    overflow: 'hidden',
-    alignSelf: fullWidth ? 'stretch' : 'flex-start',
+    overflow: "hidden",
+    alignSelf: fullWidth ? "stretch" : "flex-start",
     borderWidth: StyleSheet.hairlineWidth,
     borderColor:
-      scheme === 'dark'
-        ? 'rgba(255,255,255,0.18)'
-        : 'rgba(0,0,0,0.08)',
+      scheme === "dark" ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.08)",
     opacity: isDisabled ? 0.45 : 1,
   };
 
@@ -212,20 +253,25 @@ export default function GlassButton({
     // Reduce Transparency → solid surface
     if (reduceTransparency) {
       return (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(120,120,128,0.36)' }]} />
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: "rgba(120,120,128,0.36)" },
+          ]}
+        />
       );
     }
     // Web / Android → semi-transparent dark fill
-    if (Platform.OS !== 'ios') {
+    if (Platform.OS !== "ios") {
       return (
         <View
           style={[
             StyleSheet.absoluteFill,
             {
               backgroundColor:
-                scheme === 'dark'
-                  ? 'rgba(44,44,46,0.88)'
-                  : 'rgba(255,255,255,0.72)',
+                scheme === "dark"
+                  ? "rgba(44,44,46,0.88)"
+                  : "rgba(255,255,255,0.72)",
             },
           ]}
         />
@@ -241,7 +287,7 @@ export default function GlassButton({
       );
     }
     // iOS 15-25 → BlurView with thin material
-    const mat = scheme === 'dark' ? MaterialsDark.thin : Materials.thin;
+    const mat = scheme === "dark" ? MaterialsDark.thin : Materials.thin;
     return (
       <BlurView
         intensity={mat.intensity}
@@ -288,16 +334,16 @@ export default function GlassButton({
 
 const styles = StyleSheet.create({
   inner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
   },
   label: {
     fontFamily: Fonts.semibold,
-    textAlign: 'center',
+    textAlign: "center",
     includeFontPadding: false,
   },
   fullWidth: {
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
   },
 });

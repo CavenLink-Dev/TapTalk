@@ -5,16 +5,16 @@
 // projects when funds will run out at current rate, and surfaces the
 // daily / weekly burn rate for plan-review discussions.
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const KEY = 'ndisBudget.v1';
+const KEY = "ndisBudget.v1";
 
 export interface NdisBudgetState {
-  totalBudget: number;           // dollars
-  spentToDate: number;           // dollars
-  periodStart: string;           // ISO date (plan start)
-  periodEnd: string;             // ISO date (plan end)
-  updatedAt: string;             // ISO timestamp
+  totalBudget: number; // dollars
+  spentToDate: number; // dollars
+  periodStart: string; // ISO date (plan start)
+  periodEnd: string; // ISO date (plan end)
+  updatedAt: string; // ISO timestamp
 }
 
 export interface BurnRateSummary {
@@ -26,15 +26,15 @@ export interface BurnRateSummary {
   daysElapsed: number;
   daysTotal: number;
   daysRemaining: number;
-  percentSpent: number;          // 0..1
-  percentElapsed: number;        // 0..1
-  dailyBurn: number;             // $/day actual
-  weeklyBurn: number;            // $/week actual
-  expectedSpend: number;         // $ that *should* have been spent by now if even
-  variance: number;              // spentToDate - expectedSpend (positive = overspending)
-  status: 'on-track' | 'under' | 'over' | 'depleted';
+  percentSpent: number; // 0..1
+  percentElapsed: number; // 0..1
+  dailyBurn: number; // $/day actual
+  weeklyBurn: number; // $/week actual
+  expectedSpend: number; // $ that *should* have been spent by now if even
+  variance: number; // spentToDate - expectedSpend (positive = overspending)
+  status: "on-track" | "under" | "over" | "depleted";
   projectedRunoutDate: Date | null; // null if no spend or never depletes within plan
-  projectedSurplus: number;      // $ left at plan end if rate continues (can be negative)
+  projectedSurplus: number; // $ left at plan end if rate continues (can be negative)
 }
 
 export async function loadNdisBudget(): Promise<NdisBudgetState | null> {
@@ -42,7 +42,7 @@ export async function loadNdisBudget(): Promise<NdisBudgetState | null> {
     const raw = await AsyncStorage.getItem(KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as NdisBudgetState;
-    if (typeof parsed?.totalBudget !== 'number') return null;
+    if (typeof parsed?.totalBudget !== "number") return null;
     return parsed;
   } catch {
     return null;
@@ -58,10 +58,16 @@ export async function clearNdisBudget(): Promise<void> {
 }
 
 function diffDays(later: Date, earlier: Date): number {
-  return Math.max(0, Math.round((later.getTime() - earlier.getTime()) / 86_400_000));
+  return Math.max(
+    0,
+    Math.round((later.getTime() - earlier.getTime()) / 86_400_000),
+  );
 }
 
-export function computeBurnRate(state: NdisBudgetState, now: Date = new Date()): BurnRateSummary {
+export function computeBurnRate(
+  state: NdisBudgetState,
+  now: Date = new Date(),
+): BurnRateSummary {
   const periodStart = new Date(state.periodStart);
   const periodEnd = new Date(state.periodEnd);
   const totalBudget = Math.max(0, state.totalBudget);
@@ -72,7 +78,8 @@ export function computeBurnRate(state: NdisBudgetState, now: Date = new Date()):
   const daysElapsed = Math.min(daysTotal, diffDays(now, periodStart));
   const daysRemaining = Math.max(0, daysTotal - daysElapsed);
 
-  const percentSpent = totalBudget > 0 ? Math.min(1, spentToDate / totalBudget) : 0;
+  const percentSpent =
+    totalBudget > 0 ? Math.min(1, spentToDate / totalBudget) : 0;
   const percentElapsed = daysElapsed / daysTotal;
 
   const dailyBurn = daysElapsed > 0 ? spentToDate / daysElapsed : 0;
@@ -80,10 +87,10 @@ export function computeBurnRate(state: NdisBudgetState, now: Date = new Date()):
   const expectedSpend = totalBudget * percentElapsed;
   const variance = spentToDate - expectedSpend;
 
-  let status: BurnRateSummary['status'] = 'on-track';
-  if (remaining <= 0) status = 'depleted';
-  else if (variance > totalBudget * 0.05) status = 'over';
-  else if (variance < -totalBudget * 0.05) status = 'under';
+  let status: BurnRateSummary["status"] = "on-track";
+  if (remaining <= 0) status = "depleted";
+  else if (variance > totalBudget * 0.05) status = "over";
+  else if (variance < -totalBudget * 0.05) status = "under";
 
   // Project run-out at current daily burn
   let projectedRunoutDate: Date | null = null;
@@ -118,10 +125,16 @@ export function computeBurnRate(state: NdisBudgetState, now: Date = new Date()):
 }
 
 export function formatAud(n: number): string {
-  const sign = n < 0 ? '-' : '';
+  const sign = n < 0 ? "-" : "";
   const abs = Math.abs(n);
-  return sign + '
- + abs.toLocaleString('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  return (
+    sign +
+    "$" +
+    abs.toLocaleString("en-AU", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    })
+  );
 }
 
 // ── Helper 8: Budget warning alerts ───────────────────────────────────────────
@@ -134,18 +147,21 @@ export function formatAud(n: number): string {
 export function checkBudgetAlerts(summary: BurnRateSummary): string[] {
   const alerts: string[] = [];
 
-  if (summary.status === 'depleted') {
-    alerts.push('Your NDIS budget is fully used. Contact your plan manager.');
+  if (summary.status === "depleted") {
+    alerts.push("Your NDIS budget is fully used. Contact your plan manager.");
     return alerts;
   }
 
   // Spending faster than planned (>15% over expected)
-  if (summary.percentSpent > summary.percentElapsed + 0.15 && summary.daysRemaining > 0) {
+  if (
+    summary.percentSpent > summary.percentElapsed + 0.15 &&
+    summary.daysRemaining > 0
+  ) {
     const weeksEarly = Math.round(
-      (summary.remaining / Math.max(1, summary.dailyBurn)) / 7,
+      summary.remaining / Math.max(1, summary.dailyBurn) / 7,
     );
     alerts.push(
-      `You are spending faster than planned. At this rate, funds may run out ${weeksEarly} week${weeksEarly !== 1 ? 's' : ''} early.`,
+      `You are spending faster than planned. At this rate, funds may run out ${weeksEarly} week${weeksEarly !== 1 ? "s" : ""} early.`,
     );
   }
 
@@ -155,45 +171,18 @@ export function checkBudgetAlerts(summary: BurnRateSummary): string[] {
     summary.remaining > summary.totalBudget * 0.3
   ) {
     alerts.push(
-      `You have ${summary.daysRemaining} days left but ${Math.round(summary.remaining / summary.totalBudget * 100)}% of your budget unspent. Consider booking additional supports.`,
+      `You have ${summary.daysRemaining} days left but ${Math.round((summary.remaining / summary.totalBudget) * 100)}% of your budget unspent. Consider booking additional supports.`,
     );
   }
 
   // Mild overspend warning (10-15% over, not yet in depleted territory)
   if (
-    summary.status === 'over' &&
+    summary.status === "over" &&
     summary.percentSpent <= summary.percentElapsed + 0.15
   ) {
-    alerts.push('Your spending is slightly above plan. Keep an eye on upcoming bookings.');
-  }
-
-  return alerts;
-}
-
-// ── Helper 8: Budget warning alerts ──────────────────────────────────────────
-/**
- * Returns plain-English warning strings based on current burn rate.
- * Empty array = no warnings. Surface as banner alerts on plan management screen.
- */
-export function checkBudgetAlerts(summary: BurnRateSummary): string[] {
-  const alerts: string[] = [];
-
-  if (summary.status === 'depleted') {
-    alerts.push('Your NDIS budget is fully used. Contact your plan manager.');
-    return alerts;
-  }
-
-  if (summary.percentSpent > summary.percentElapsed + 0.15 && summary.daysRemaining > 0) {
-    const weeksEarly = Math.round((summary.remaining / Math.max(1, summary.dailyBurn)) / 7);
-    alerts.push(`You are spending faster than planned. At this rate, funds may run out ${weeksEarly} week${weeksEarly !== 1 ? 's' : ''} early.`);
-  }
-
-  if (summary.daysRemaining < 30 && summary.remaining > summary.totalBudget * 0.3) {
-    alerts.push(`You have ${summary.daysRemaining} days left but ${Math.round(summary.remaining / summary.totalBudget * 100)}% of your budget unspent. Consider booking additional supports.`);
-  }
-
-  if (summary.status === 'over' && summary.percentSpent <= summary.percentElapsed + 0.15) {
-    alerts.push('Your spending is slightly above plan. Keep an eye on upcoming bookings.');
+    alerts.push(
+      "Your spending is slightly above plan. Keep an eye on upcoming bookings.",
+    );
   }
 
   return alerts;

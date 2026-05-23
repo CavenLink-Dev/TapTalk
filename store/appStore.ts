@@ -405,7 +405,6 @@ export const useAppStore = create<AppStore>()(
         } catch { /* non-fatal */ }
       },
 
-<<<<<<< HEAD
       // Helper 2: Smart capitalisation — first word is capitalised, rest lowercase
       // Helper 10: Increment session counter, fire milestone toast if boundary crossed
       append: (word) => set((s) => {
@@ -424,23 +423,6 @@ export const useAppStore = create<AppStore>()(
           setTimeout(() => {
             const { toast: toastLib } = require('@/lib/toast');
             toastLib.success(`${hitMilestone.toLocaleString()} words communicated!`, {
-=======
-      // Helper 2: Smart capitalisation — first word capitalised
-      // Helper 10: Increment counters, fire milestone toast at boundaries
-      append: (word) => set((s) => {
-        const formatted = s.words.length === 0
-          ? word.charAt(0).toUpperCase() + word.slice(1)
-          : word;
-        const newSession = s.sessionWordCount + 1;
-        const newTotal = s.totalWordsSpoken + 1;
-        const MILESTONES = [100, 500, 1000, 5000, 10000];
-        const hitMilestone = MILESTONES.find(m => s.totalWordsSpoken < m && newTotal >= m);
-        if (hitMilestone) {
-          setTimeout(() => {
-            // eslint-disable-next-line @typescript-eslint/no-var-requires
-            const { toast: t } = require('@/lib/toast');
-            t.success(`${hitMilestone.toLocaleString()} words communicated!`, {
->>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
               description: 'Amazing work — keep going.',
             });
           }, 0);
@@ -456,7 +438,6 @@ export const useAppStore = create<AppStore>()(
       clear: () => set((s) => ({ lastClearedWords: s.words, words: [] })),
 
       // Helper 1: Restore last cleared sentence
-<<<<<<< HEAD
       undoClear: () =>
         set((s) => ({ words: s.lastClearedWords, lastClearedWords: [] })),
 
@@ -465,13 +446,6 @@ export const useAppStore = create<AppStore>()(
         set((s) => ({
           sessionSentences: [sentence, ...s.sessionSentences].slice(0, 5),
         })),
-=======
-      undoClear: () => set((s) => ({ words: s.lastClearedWords, lastClearedWords: [] })),
-
-      // Helper 4: Push to session sentence tray, capped at 5
-      pushSessionSentence: (sentence) =>
-        set((s) => ({ sessionSentences: [sentence, ...s.sessionSentences].slice(0, 5) })),
->>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
 
       // Helper 3: Store current emotion for phrase suggestions
       setCurrentEmotion: (emotion) => set({ currentEmotion: emotion }),

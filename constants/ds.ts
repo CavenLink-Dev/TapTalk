@@ -13,51 +13,50 @@
  */
 
 export {
-  Canvas,
-  Fg,
-  FgLight,
-  Sep,
-  Glass,
-  Rainbow,
-  RAINBOW_LETTERS,
-  Brand,
-  Semantic,
   AACColors,
-  SettingsAccents,
-  RoleTints,
-  DS_Spacing,
+  AnimSpec,
+  Brand,
+  Canvas,
+  DS_Layout,
   DS_Radius,
   DS_Shadow,
-  DS_Layout,
-  DS_TypeScale,
+  DS_Spacing,
   DS_Tracking,
-  WordmarkSpec,
-  AnimSpec,
+  DS_TypeScale,
+  Fg,
+  Glass,
+  GlassStyles,
   // Phase 1 — iOS 26 Liquid Glass tokens
   Materials,
   MaterialsDark,
-  GlassStyles,
+  RAINBOW_LETTERS,
+  Rainbow,
+  RoleTints,
+  Semantic,
+  Sep,
+  SettingsAccents,
   SystemGray,
-  type MaterialKey,
+  WordmarkSpec,
   type GlassStyle,
+  type MaterialKey,
   type SystemGrayKey,
-} from '@/constants/designBridge';
+} from "@/constants/designBridge";
 
 // Re-export with short aliases for convenience
 import {
-  DS_Spacing,
+  DS_Layout,
   DS_Radius,
   DS_Shadow,
-  DS_Layout,
-  DS_TypeScale,
+  DS_Spacing,
   DS_Tracking,
-} from '@/constants/designBridge';
+  DS_TypeScale,
+} from "@/constants/designBridge";
 
 export const DS = {
-  Spacing:   DS_Spacing,
-  Radius:    DS_Radius,
-  Shadow:    DS_Shadow,
-  Layout:    DS_Layout,
+  Spacing: DS_Spacing,
+  Radius: DS_Radius,
+  Shadow: DS_Shadow,
+  Layout: DS_Layout,
   TypeScale: DS_TypeScale,
-  Tracking:  DS_Tracking,
+  Tracking: DS_Tracking,
 } as const;

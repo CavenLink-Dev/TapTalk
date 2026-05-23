@@ -4,13 +4,13 @@ import NavBar from "@/components/NavBar";
 import { CardRowSkeleton } from "@/components/SkeletonLoader";
 import { SA_NDIS_VENUES } from "@/constants/data";
 import {
-  Fonts,
   FontSize,
+  Fonts,
   MIN_TOUCH_TARGET,
+  MaxFontScale,
   Radius,
   Shadow,
   Spacing,
-  MaxFontScale,
 } from "@/constants/theme";
 import { directionsUrl, distanceKm, formatDistance, mapsUrl } from "@/lib/geo";
 import { supabase } from "@/lib/supabase";
@@ -357,14 +357,14 @@ export default function VenuesScreen() {
           data={filtered}
           keyExtractor={(item, index) => item.id ?? `seed-${index}`}
           contentContainerStyle={styles.listContent}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
           ListHeaderComponent={
             refreshing ? (
               <PullToRefreshIndicator refreshing={refreshing} />
             ) : null
           }
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
               onRefresh={() => loadVenues("refresh")}
               tintColor="transparent"
             />
@@ -797,4 +797,4 @@ function useStyles() {
   );
 }
 
-import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
+import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";

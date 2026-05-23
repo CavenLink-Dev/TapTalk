@@ -21,23 +21,23 @@
 
 /** Exact-match tokens (trimmed) that need explicit spoken replacements. */
 const SYMBOL_OVERRIDES: Record<string, string> = {
-  '&':   'and',
-  '+':   'plus',
-  '-':   'minus or dash',
-  '=':   'equals',
-  '<':   'less than',
-  '>':   'greater than',
-  '%':   'percent',
-  '#':   'number',
-  '@':   'at',
-  '...': 'dot dot dot',
-  '?':   'question',
-  '!':   'exclamation',
-  '/':   'or',
-  '\\':  'back-slash',
-  '*':   'star',
-  '^':   'up',
-  '~':   'about',
+  "&": "and",
+  "+": "plus",
+  "-": "minus or dash",
+  "=": "equals",
+  "<": "less than",
+  ">": "greater than",
+  "%": "percent",
+  "#": "number",
+  "@": "at",
+  "...": "dot dot dot",
+  "?": "question",
+  "!": "exclamation",
+  "/": "or",
+  "\\": "back-slash",
+  "*": "star",
+  "^": "up",
+  "~": "about",
 };
 
 // ── Single-letter pronunciation set ─────────────────────────────────────────
@@ -64,46 +64,9 @@ const PHRASE_OVERRIDES: Record<string, string> = {
 const TERMINAL_PUNCTUATION = /[.!?]$/;
 
 function withTerminalPause(text: string): string {
-  return TERMINAL_PUNCTUATION.test(text.trim()) ? text.trim() : `${text.trim()}.`;
-}
-
-// ── Helper 5: Terminal words that signal a sentence boundary ──────────────────
-// When the last word in a sequence contains one of these, the next symbol's
-// utterance gets a slightly heavier pause (achieved via an extra full stop).
-const TERMINAL_WORDS = new Set([
-  'please', 'thanks', 'thank you', 'bye', 'goodbye', 'done', 'finished',
-  'yes', 'no', 'okay', 'ok', 'stop', 'help', 'go',
-]);
-
-export function isTerminalWord(word: string): boolean {
-  return TERMINAL_WORDS.has(word.trim().toLowerCase());
-}
-
-// ── Helper 12: Natural speech formatter for long keyboard sentences ───────────
-/**
- * Inserts commas before coordinating conjunctions in sentences over 60
- * characters, so TTS engines produce natural pauses instead of one long breath.
- *
- * Rules:
- *   - Only triggers for text longer than 60 characters
- *   - Inserts comma before: and, but, so, because, then
- *   - Never inserts two consecutive commas
- *   - Leaves short phrases completely untouched
- *
- * Usage: keyboard.tsx before speak() fires on long typed text.
- */
-export function formatForNaturalSpeech(text: string): string {
-  if (text.trim().length <= 60) return text;
-  const CONJUNCTIONS = /\b(and|but|so|because|then)\b/gi;
-  return text
-    .replace(CONJUNCTIONS, (match, conj, offset, str) => {
-      // Don't insert if there's already a comma immediately before
-      const preceding = str.slice(Math.max(0, offset - 2), offset).trim();
-      if (preceding.endsWith(',')) return match;
-      return `, ${conj}`;
-    })
-    // Clean up any double commas created by edge cases
-    .replace(/,\s*,/g, ',');
+  return TERMINAL_PUNCTUATION.test(text.trim())
+    ? text.trim()
+    : `${text.trim()}.`;
 }
 
 // ── Main export ──────────────────────────────────────────────────────────────
@@ -156,7 +119,7 @@ export function normalizeSpeakSequence(words: string[]): string {
     .map((word) => normalizeSpeakText(word))
     .filter(Boolean)
     .map(withTerminalPause)
-    .join(' ');
+    .join(" ");
 }
 
 /**
@@ -172,8 +135,20 @@ export function normalizePreviewSpeakText(raw: string): string {
 // When the last word in a sequence is a terminal word, the next utterance
 // gets a heavier pause (extra full stop in the normalised string).
 export const TERMINAL_WORDS = new Set([
-  'please', 'thanks', 'thank you', 'bye', 'goodbye', 'done', 'finished',
-  'yes', 'no', 'okay', 'ok', 'stop', 'help', 'go',
+  "please",
+  "thanks",
+  "thank you",
+  "bye",
+  "goodbye",
+  "done",
+  "finished",
+  "yes",
+  "no",
+  "okay",
+  "ok",
+  "stop",
+  "help",
+  "go",
 ]);
 
 export function isTerminalWord(word: string): boolean {
@@ -197,8 +172,8 @@ export function formatForNaturalSpeech(text: string): string {
   return text
     .replace(CONJUNCTIONS, (match, _conj, offset, str) => {
       const preceding = str.slice(Math.max(0, offset - 2), offset).trim();
-      if (preceding.endsWith(',')) return match;
+      if (preceding.endsWith(",")) return match;
       return `, ${match}`;
     })
-    .replace(/,\s*,/g, ',');
+    .replace(/,\s*,/g, ",");
 }
