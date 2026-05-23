@@ -175,11 +175,7 @@ export default function CellEditScreen() {
       });
       return;
     }
-<<<<<<< HEAD
-    // Helper 9: Typo fixer — surface a suggestion if the label looks misspelled
-=======
     // Helper 9: Typo fixer — surface suggestion if label looks misspelled
->>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
     if (type === 'symbol' && !mulberryId && !customUri && !iconName) {
       const suggestion = fuzzyMatchSymbolLabel(trimmed);
       if (suggestion && suggestion.toLowerCase() !== trimmed.toLowerCase()) {
@@ -346,21 +342,6 @@ export default function CellEditScreen() {
       {/* Helper 9: Typo suggestion banner */}
       {typoSuggestion && (
         <View style={{
-<<<<<<< HEAD
-          margin: 16,
-          padding: 12,
-          borderRadius: 12,
-          backgroundColor: 'rgba(255,159,10,0.14)',
-          borderWidth: 0.5,
-          borderColor: 'rgba(255,159,10,0.45)',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-        }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.text, fontFamily: Fonts.semibold, fontSize: 14 }}>
-              Did you mean “{typoSuggestion}”?
-=======
           margin: 16, padding: 12, borderRadius: 12,
           backgroundColor: 'rgba(255,159,10,0.14)',
           borderWidth: 0.5, borderColor: 'rgba(255,159,10,0.45)',
@@ -369,7 +350,6 @@ export default function CellEditScreen() {
           <View style={{ flex: 1 }}>
             <Text style={{ color: colors.text, fontFamily: Fonts.semibold, fontSize: 14 }}>
               Did you mean "{typoSuggestion}"?
->>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
             </Text>
             <Text style={{ color: colors.textSecondary, fontFamily: Fonts.regular, fontSize: 12, marginTop: 2 }}>
               Tap to use that symbol instead
