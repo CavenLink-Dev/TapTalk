@@ -1,10 +1,12 @@
 import SymbolImage from '@/components/SymbolImage';
 import SpeechRateButton from '@/components/SpeechRateButton';
+import SuggestionStrip from '@/components/SuggestionStrip';
 import { Fonts, FontSize, MIN_TOUCH_TARGET, Radius, Shadow, Spacing, MaxFontScale } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { formatForNaturalSpeech } from '@/lib/speakNormalize';
+import { getPredictions, type Prediction } from '@/lib/prediction';
 import { useAppStore } from '@/store/appStore';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -22,16 +24,6 @@ import {
   View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
-const WORD_SUGGESTIONS: Record<string, string[]> = {
-  I: ['want', 'need', 'feel', 'would', 'am', 'like', 'do'],
-  want: ['to', 'some', 'more', 'help', 'this'],
-  need: ['help', 'water', 'food', 'rest', 'support', 'my'],
-  please: ['help', 'wait', 'stop', 'come', 'call'],
-  feel: ['sick', 'tired', 'happy', 'sad', 'anxious', 'calm'],
-  thank: ['you'],
-  can: ['you', 'we', 'I'],
-};
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -173,8 +165,10 @@ export default function KeyboardScreen() {
   const [text, setText] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [scanMode, setScanMode] = useState(false);
+  const [predictions, setPredictions] = useState<Prediction[]>([]);
   // #12 Personal phrase history from communication_logs
   const [personalPhrases, setPersonalPhrases] = useState<string[]>([]);
+  const [personalWordHistory, setPersonalWordHistory] = useState<string[]>([]);
   const inputRef = useRef<TextInput>(null);
   const speakScale = useRef(new Animated.Value(1)).current;
   const speakGlow = useRef(new Animated.Value(0)).current;
@@ -187,6 +181,7 @@ export default function KeyboardScreen() {
   const session = useAppStore((s) => s.session);
   const logEnabled = useAppStore((s) => s.communicationLoggingEnabled);
   const userReduceMotion = useAppStore((s) => s.reduceMotionEnabled);
+  const currentEmotion = useAppStore((s) => s.currentEmotion);
   const osReduceMotion = useReduceMotion();
   const skipAnim = osReduceMotion || userReduceMotion;
   const { colors } = useTheme();
@@ -222,6 +217,36 @@ export default function KeyboardScreen() {
 
   useEffect(() => { loadPersonalPhrases(); }, [loadPersonalPhrases]);
 
+  // ── Load flat personal word history for the prediction engine ────────────
+  useEffect(() => {
+    if (!session?.user.id || !logEnabled) return;
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    supabase
+      .from('communication_logs')
+      .select('utterance')
+      .eq('user_id', session.user.id)
+      .gte('timestamp', since)
+      .limit(500)
+      .then(({ data }) => {
+        if (!data) return;
+        const words: string[] = [];
+        for (const { utterance } of data) words.push(...utterance.trim().split(/\s+/));
+        setPersonalWordHistory(words);
+      });
+  }, [session?.user.id, logEnabled]);
+
+  // ── Recompute predictions whenever text changes ───────────────────────────
+  useEffect(() => {
+    const trimmed = text.trim();
+    if (!trimmed) { setPredictions([]); return; }
+    const words = trimmed.split(/\s+/).filter(Boolean);
+    const next = getPredictions(words, {
+      emotion: currentEmotion,
+      personalHistory: personalWordHistory,
+    });
+    setPredictions(next);
+  }, [text, currentEmotion, personalWordHistory]);
+
   // Pulsing glow ring while speaking - kid-friendly cue, mirrors home screen.
   useEffect(() => {
     if (skipAnim || !isSpeaking) {
@@ -246,8 +271,6 @@ export default function KeyboardScreen() {
     largeTitle: { color: colors.text },
     inputCard: { backgroundColor: colors.surface },
     textInput: { color: colors.text },
-    suggestChip: { backgroundColor: colors.primaryLight },
-    suggestText: { color: colors.primary },
     clearBtnText: { color: '#FF3B30' },
     clearBtnTextDisabled: { color: colors.textMuted },
     speakBtn: { backgroundColor: colors.secondary },
@@ -261,9 +284,6 @@ export default function KeyboardScreen() {
     historyChip: { backgroundColor: colors.surface },
     historyText: { color: colors.textSecondary },
   }), [colors]);
-
-  const lastWord = text.trim().split(' ').at(-1) ?? '';
-  const suggestions = WORD_SUGGESTIONS[lastWord] ?? [];
 
   const handleSpeak = async () => {
     if (!text.trim()) return;
@@ -290,6 +310,22 @@ export default function KeyboardScreen() {
   const appendWord = (word: string) => {
     setText((t) => t.trim() ? `${t.trim()} ${word}` : word);
     append(word);
+  };
+
+  /** Prediction strip: tap a next-word chip → append to input */
+  const handlePredictionWord = (word: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    appendWord(word);
+  };
+
+  /**
+   * Prediction strip: tap a sentence chip → replace whole input then speak.
+   * On keyboard screen we replace the text (not bar) since the user is typing.
+   */
+  const handlePredictionSentence = (sentence: string) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setText(sentence);
+    speak(formatForNaturalSpeech(sentence));
   };
 
   const insertQuick = (phrase: string) => {
@@ -328,23 +364,13 @@ export default function KeyboardScreen() {
                 accessibilityHint="Type text then press Speak"
                 accessibilityLiveRegion="polite"
               />
-              {/* Word suggestions */}
-              {suggestions.length > 0 && (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}
-                  style={styles.suggestBar} contentContainerStyle={styles.suggestList}>
-                  {suggestions.map((word) => (
-                    <TouchableOpacity key={word} style={[styles.suggestChip, themed.suggestChip]}
-                      onPress={() => appendWord(word)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Add word: ${word}`}
-                      accessibilityHint="Appends this word to your typed text">
-                      <Text style={[styles.suggestText, themed.suggestText]}
-            maxFontSizeMultiplier={MaxFontScale.body}
-          >{word}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              )}
+            {/* Prediction strip — replaces the old static word suggestion chips */}
+              <SuggestionStrip
+                predictions={predictions}
+                visible={text.trim().length > 0}
+                onWordTap={handlePredictionWord}
+                onSentenceTap={handlePredictionSentence}
+              />
               {/* Action row */}
               <View style={styles.inputActions}>
                 <ActionPill
@@ -507,13 +533,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xl,
     fontFamily: Fonts.regular, lineHeight: 28, textAlignVertical: 'top',
   },
-  suggestBar: { maxHeight: 44, marginTop: Spacing.xs },
-  suggestList: { gap: Spacing.xs, alignItems: 'center' },
-  suggestChip: {
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md, height: 34, justifyContent: 'center',
-  },
-  suggestText: { fontFamily: Fonts.semibold, fontSize: FontSize.sm },
   inputActions: {
     flexDirection: 'row',
     alignItems: 'center',

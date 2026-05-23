@@ -34,8 +34,10 @@ import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import QuickPhraseStickers from "@/components/QuickPhraseStickers";
 import { TileSkeleton } from "@/components/SkeletonLoader";
 import SpeechRateButton from "@/components/SpeechRateButton";
+import SuggestionStrip from "@/components/SuggestionStrip";
 import SymbolImage from "@/components/SymbolImage";
 import TalkSearch, { TalkSearchResult } from "@/components/TalkSearch";
+import { getPredictions, type Prediction } from "@/lib/prediction";
 import { DEFAULT_CATEGORIES } from "@/constants/data";
 import { Duration, Scale, Spring } from "@/constants/motion";
 import {
@@ -168,7 +170,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flex: 1,
-    gap: 6,
+    gap: 4,
     zIndex: 2,
   },
   chipArea: {
@@ -228,25 +230,25 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   iconBtn: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     justifyContent: "center",
     alignItems: "center",
     borderRadius: Radius.full,
   },
   searchIconBtn: {
-    width: 44,
-    height: 44,
+    width: 36,
+    height: 36,
     borderWidth: 1.5,
   },
   // Row A holds destructive sentence actions to the right of the chip area.
   sentenceActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginLeft: 10,
-    marginRight: 10,
-    paddingRight: 8,
+    gap: 6,
+    marginLeft: 6,
+    marginRight: 6,
+    paddingRight: 4,
   },
   // Bigger touch target for the two top-right sentence actions so they
   // feel substantial and stop looking lost next to the chip area.
@@ -267,10 +269,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: Radius.full,
     paddingVertical: 10,
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: 14,
     gap: Spacing.xs,
     minHeight: 44,
-    minWidth: 124,
+    minWidth: 96,
     ...Shadow.md,
   },
   // Kept as empty objects so the conditional JSX doesn't need changing -
@@ -494,6 +496,7 @@ export default function HomeScreen() {
   const setSymbolPickerMultiResult = useAppStore(
     (s) => s.setSymbolPickerMultiResult,
   );
+  const currentEmotion = useAppStore((s) => s.currentEmotion);
 
   // ── Local state ───────────────────────────────────────────
   const [loading, setLoading] = useState(true);
@@ -505,6 +508,9 @@ export default function HomeScreen() {
   const [breadcrumbPath, setBreadcrumbPath] = useState<BreadcrumbSegment[]>([]);
   // #18 Bilingual language code for second label on tiles
   const [bilingualLang, setBilingualLang] = useState<string>("en");
+  // Prediction strip
+  const [predictions, setPredictions] = useState<Prediction[]>([]);
+  const [personalWordHistory, setPersonalWordHistory] = useState<string[]>([]);
   // Celebration burst state
   const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
   // Helper 1: undo window — shows Undo label on clear button for 3s
@@ -648,6 +654,40 @@ export default function HomeScreen() {
   useEffect(() => {
     loadCaldPrefs().then((p) => setBilingualLang(p.language));
   }, []);
+
+  // ── Prediction: load personal word history once on mount ──────────────────
+  useEffect(() => {
+    if (!session?.user.id || !communicationLogging) return;
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    supabase
+      .from('communication_logs')
+      .select('utterance')
+      .eq('user_id', session.user.id)
+      .gte('timestamp', since)
+      .order('timestamp', { ascending: false })
+      .limit(500)
+      .then(({ data }) => {
+        if (!data) return;
+        const words: string[] = [];
+        for (const { utterance } of data) {
+          words.push(...utterance.trim().split(/\s+/));
+        }
+        setPersonalWordHistory(words);
+      });
+  }, [session?.user.id, communicationLogging]);
+
+  // ── Prediction: recompute whenever speech bar changes ────────────────────
+  useEffect(() => {
+    if (words.length === 0) {
+      setPredictions([]);
+      return;
+    }
+    const next = getPredictions(words, {
+      emotion: currentEmotion,
+      personalHistory: personalWordHistory,
+    });
+    setPredictions(next);
+  }, [words, currentEmotion, personalWordHistory]);
 
   // ── Data loading ──────────────────────────────────────────
   const loadCells = useCallback(async () => {
@@ -963,6 +1003,36 @@ export default function HomeScreen() {
       }
     },
     [append, clear, communicationLogging, haptics, session?.user.id, speak],
+  );
+
+  // ── Prediction strip handlers ────────────────────────────────────────────
+
+  /** Tap a next-word chip: append the word with a tiny haptic. */
+  const handlePredictionWord = useCallback(
+    (word: string) => {
+      haptics.tap();
+      append(word);
+      previewSpeak(word);
+    },
+    [append, haptics, previewSpeak],
+  );
+
+  /**
+   * Tap a sentence chip: stagger each word into the bar with 60ms gaps
+   * so the chips visually "fly in" one by one, then speak the full sentence.
+   */
+  const handlePredictionSentence = useCallback(
+    (sentence: string) => {
+      haptics.success();
+      clear();
+      const parts = sentence.trim().split(/\s+/).filter(Boolean);
+      parts.forEach((word, i) => {
+        setTimeout(() => append(word), i * 60);
+      });
+      // Speak after all chips have landed
+      setTimeout(() => speak(sentence), parts.length * 60 + 80);
+    },
+    [append, clear, haptics, speak],
   );
 
   // Called when user presses "Hear it" on the phrase synthesis card.
@@ -1739,20 +1809,6 @@ export default function HomeScreen() {
                 >
                   {isSpeaking ? "Stop" : "Speak"}
                 </Text>
-                {/* Subtle "again" hint when the sentence bar is empty but we have a last sentence */}
-                {!isSpeaking &&
-                  words.length === 0 &&
-                  lastSpokenRef.current.length > 0 && (
-                    <Text
-                      style={[
-                        styles.speakBtnHint,
-                        { color: "rgba(255,255,255,0.65)" },
-                      ]}
-                      maxFontSizeMultiplier={1}
-                    >
-                      hold = repeat
-                    </Text>
-                  )}
               </TouchableOpacity>
             </Animated.View>
           </View>
@@ -1825,6 +1881,14 @@ export default function HomeScreen() {
           </ScrollView>
         </View>
       )}
+
+      {/* ── Prediction strip — appears after first symbol tap ── */}
+      <SuggestionStrip
+        predictions={predictions}
+        visible={words.length > 0}
+        onWordTap={handlePredictionWord}
+        onSentenceTap={handlePredictionSentence}
+      />
 
       {/* Offline banner — shown when last fetch failed */}
       {isOffline && (

@@ -209,22 +209,24 @@ export default function PhrasesScreen() {
         />
       </View>
 
-      {/* Category Filter */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}
-        style={styles.filterBar} contentContainerStyle={styles.filterList}>
-        {FILTER_CATS.map((cat) => (
-          <TouchableOpacity key={cat.key}
-            style={[styles.filterChip, themed.filterChip, filter === cat.key && { backgroundColor: cat.color, borderColor: cat.color }]}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setFilter(cat.key); }}
-            accessibilityRole="tab" accessibilityState={{ selected: filter === cat.key }}>
-            <Text style={[styles.filterText, themed.filterText, filter === cat.key && themed.filterTextActive]}
-            maxFontSizeMultiplier={MaxFontScale.body}
-          >
-              {cat.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+      {/* Category Filter — elevated above list so it never gets covered */}
+      <View style={styles.filterBarWrap}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}
+          style={styles.filterBar} contentContainerStyle={styles.filterList}>
+          {FILTER_CATS.map((cat) => (
+            <TouchableOpacity key={cat.key}
+              style={[styles.filterChip, themed.filterChip, filter === cat.key && { backgroundColor: cat.color, borderColor: cat.color }]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setFilter(cat.key); }}
+              accessibilityRole="tab" accessibilityState={{ selected: filter === cat.key }}>
+              <Text style={[styles.filterText, themed.filterText, filter === cat.key && themed.filterTextActive]}
+              maxFontSizeMultiplier={MaxFontScale.body}
+            >
+                {cat.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
 
       {/* Seed button */}
       {phrases.length === 0 && !loading && (
@@ -485,6 +487,14 @@ function useStyles() {
   },
   searchIcon: { marginRight: Spacing.xs },
   searchInput: { flex: 1, fontSize: FontSize.md, fontFamily: Fonts.regular },
+  filterBarWrap: {
+    zIndex: 10,
+    backgroundColor: colors.background,
+    // Hairline shadow so it visually floats above list cards
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.separator ?? 'rgba(120,120,128,0.2)',
+    marginBottom: 4,
+  },
   filterBar:   { maxHeight: 46 },
   filterList:  { paddingHorizontal: Spacing.md, alignItems: 'center', gap: Spacing.sm },
   filterChip: {

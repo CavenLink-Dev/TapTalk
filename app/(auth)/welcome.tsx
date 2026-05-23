@@ -19,6 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -313,11 +314,30 @@ function ShimmerCTA({
 export default function WelcomeScreen() {
   const skip = useReduceMotion();
   const [isNavigating, setIsNavigating] = useState(false);
+  const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Reset the loading state whenever the screen comes back into focus
+  // (e.g. user presses back from login/register).
+  useFocusEffect(
+    useCallback(() => {
+      setIsNavigating(false);
+      return () => {
+        // Cancel any pending navigation timer when leaving the screen
+        if (navTimerRef.current) {
+          clearTimeout(navTimerRef.current);
+          navTimerRef.current = null;
+        }
+      };
+    }, []),
+  );
 
   const navigate = (path: string) => {
     setIsNavigating(true);
-    const delay = 2000 + Math.random() * 1000; // 2–3 s
-    setTimeout(() => router.push(path as any), delay);
+    const delay = 800 + Math.random() * 400; // 0.8–1.2 s — snappier, less frustrating
+    navTimerRef.current = setTimeout(() => {
+      navTimerRef.current = null;
+      router.push(path as any);
+    }, delay);
   };
 
   // Six independent animated values — NOT in a loop (Rules of Hooks)

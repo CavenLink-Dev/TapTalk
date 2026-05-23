@@ -120,14 +120,14 @@ export default function LoadingScreen({ overlay = false, message }: LoadingScree
 
   const content = (
     <View style={[s.inner, { paddingBottom: insets.bottom + 32 }]}>
-      {/* Wordmark */}
-      <Text style={s.wordmarkRow} accessibilityLabel="TapTalk">
+      {/* Wordmark — row of individual Text views avoids RN nested-span clipping */}
+      <View style={s.wordmarkRow} accessibilityLabel="TapTalk" accessibilityRole="text">
         <Text style={s.wTap}>Tap</Text>
         <Text style={[s.wLetter, { color: Rainbow.T }]}>T</Text>
         <Text style={[s.wLetter, { color: Rainbow.a }]}>a</Text>
         <Text style={[s.wLetter, { color: Rainbow.l }]}>l</Text>
         <Text style={[s.wLetter, { color: Rainbow.k }]}>k</Text>
-      </Text>
+      </View>
 
       {/* Pulsing dots */}
       <View style={s.dotsRow} accessibilityLabel="Loading" accessibilityRole="progressbar">
@@ -179,8 +179,9 @@ const s = StyleSheet.create({
     gap: 28,
   },
   wordmarkRow: {
-    // adjustsFontSizeToFit + numberOfLines guard against narrow screens
-    includeFontPadding: false,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    // No width constraint — let letters size naturally
   },
   wTap: {
     fontFamily: Fonts.black,
