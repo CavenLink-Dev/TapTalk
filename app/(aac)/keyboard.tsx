@@ -275,9 +275,14 @@ export default function KeyboardScreen() {
     }
     if (isSpeaking) { stop(); return; }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+<<<<<<< HEAD
     // Helper 12: Format long sentences for natural speech prosody
     const textToSpeak = formatForNaturalSpeech(text);
     speak(textToSpeak);
+=======
+    // Helper 12: insert prosody pauses in long sentences before TTS
+    speak(formatForNaturalSpeech(text));
+>>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
     if (!history.includes(text.trim())) setHistory((h) => [text.trim(), ...h].slice(0, 20));
     if (logEnabled && session?.user.id) {
       supabase.from('communication_logs').insert({

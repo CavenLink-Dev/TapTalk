@@ -7,6 +7,7 @@ import { useTheme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 
 import NavBar from '@/components/NavBar';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 import { useAppHaptics } from '@/hooks/useAppHaptics';
 
 const RESTRICTIVE_PRACTICES = [

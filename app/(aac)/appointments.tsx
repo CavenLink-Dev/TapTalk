@@ -669,3 +669,6 @@ function AppointmentFormModal({
     </Modal>
   );
 }
+
+import SuccessAnimation from '@/components/SuccessAnimation';
+import ErrorAnimation from '@/components/ErrorAnimation';

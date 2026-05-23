@@ -8,6 +8,7 @@ import { usePressableScale } from '@/hooks/usePressableScale';
 import { confirmDestructive, showActionSheet } from '@/lib/actionSheet';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
+import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import { toast } from '@/lib/toast';
 import { useAppStore } from '@/store/appStore';
 import { Phrase } from '@/types/database';
@@ -246,7 +247,7 @@ export default function PhrasesScreen() {
           <FlatList data={filtered} keyExtractor={(item) => item.id}
             contentContainerStyle={styles.list}
             refreshControl={
-              <RefreshControl refreshing={loading} onRefresh={loadPhrases} tintColor={colors.primary} />
+              <RefreshControl refreshing={loading} onRefresh={loadPhrases} tintColor="transparent" />
             }
             renderItem={({ item }) => (
               <PhraseRow

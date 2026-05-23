@@ -75,6 +75,15 @@ export default function RootLayout() {
   const loadProfile  = useAppStore((s) => s.loadProfile);
   const loadTotalWordsSpoken = useAppStore((s) => s.loadTotalWordsSpoken);
   const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [minLoadDone, setMinLoadDone] = useState(false);
+
+  // Deliberately show the LoadingScreen for 3-6 seconds so all animations are visible.
+  // This also ensures fonts, session, and assets are fully settled before render.
+  useEffect(() => {
+    const delay = 3000 + Math.random() * 3000; // 3–6 seconds
+    const t = setTimeout(() => setMinLoadDone(true), delay);
+    return () => clearTimeout(t);
+  }, []);
 
   const [fontsLoaded] = useFonts({
     'SFProRounded-Thin':       require('../fonts/SF-Pro-Rounded-Thin.otf'),
@@ -114,6 +123,7 @@ export default function RootLayout() {
         setSession(session);
         if (session?.user.id) {
           loadProfile(session.user.id);
+          loadTotalWordsSpoken().catch(() => undefined);
           preloadCommonSymbols().catch(() => undefined);
           ensureProfileExists(session.user.id).catch(() => undefined);
           loadTotalWordsSpoken().catch(() => undefined);

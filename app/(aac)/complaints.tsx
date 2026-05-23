@@ -10,6 +10,7 @@ import { toast } from '@/lib/toast';
 import { useTheme } from '@/lib/theme';
 import { showActionSheet } from '@/lib/actionSheet';
 import NavBar from '@/components/NavBar';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 import { useAppHaptics } from '@/hooks/useAppHaptics';
 import { useAppStore } from '@/store/appStore';
 

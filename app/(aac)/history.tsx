@@ -284,11 +284,9 @@ export default function HistoryScreen() {
       )}
 
       {loading ? (
-        <ActivityIndicator
-          size="large"
-          color={colors.primary}
-          style={{ marginTop: 80 }}
-        />
+        <View style={{ padding: 24, gap: 12 }}>
+          {[0,1,2,3,4,5].map(i => <CardRowSkeleton key={i} />)}
+        </View>
       ) : sections.length === 0 ? (
         <EmptyState
           icon="time"
@@ -304,8 +302,11 @@ export default function HistoryScreen() {
             <RefreshControl
               refreshing={loading}
               onRefresh={loadLogs}
-              tintColor={colors.primary}
+              tintColor="transparent"
             />
+          }
+          ListHeaderComponent={
+            loading ? <PullToRefreshIndicator refreshing={loading} /> : null
           }
           renderSectionHeader={({ section }) => (
             <Text
@@ -510,3 +511,5 @@ function useStyles() {
     [colors],
   );
 }
+
+import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';

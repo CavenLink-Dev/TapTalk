@@ -13,6 +13,7 @@ import { Spacing, FontSize, Radius, MIN_TOUCH_TARGET, Fonts, MaxFontScale } from
 import { toast } from '@/lib/toast';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/lib/theme';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 import { confirmDestructive } from '@/lib/actionSheet';
 import SheetGrabber from '@/components/SheetGrabber';
 
@@ -287,8 +288,10 @@ export default function ShareScreen() {
             maxFontSizeMultiplier={MaxFontScale.body}
           >Active Shares</Text>
         {loading ? (
-          <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} />
-        ) : shares.length === 0 ? (
+        <View style={{ padding: 24, gap: 12 }}>
+          {[0,1,2,3,4].map(i => <CardRowSkeleton key={i} />)}
+        </View>
+      ) : shares.length === 0 ? (
           <View style={[styles.emptyCard, themed.emptyCard]}>
             <Ionicons name="people-outline" size={40} color={colors.textMuted} />
             <Text style={[styles.emptyTitle, themed.emptyTitle]}

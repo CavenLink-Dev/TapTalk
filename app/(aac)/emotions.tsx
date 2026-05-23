@@ -166,7 +166,11 @@ export default function EmotionsScreen() {
       if (__DEV__) console.warn("[emotions] save failed:", error.message);
       return;
     }
+<<<<<<< HEAD
     // Helper 3: store active emotion so AAC board can boost relevant phrases
+=======
+    // Helper 3: store active emotion so AAC board boosts relevant phrases
+>>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
     setCurrentEmotion(selected);
     setNote("");
     setShowCoping(true);

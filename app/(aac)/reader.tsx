@@ -10,6 +10,7 @@ import { toast } from '@/lib/toast';
 import { useTheme } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import NavBar from '@/components/NavBar';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 
 const LEVELS = [
   { id: 'grade3', label: 'Easy\n(Grade 3)', desc: 'Very simple words' },
@@ -176,8 +177,10 @@ export default function ReaderScreen() {
             accessibilityLabel="Simplify text"
           >
             {loading ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
+        <View style={{ padding: 24, gap: 12 }}>
+          {[0,1,2,3,4].map(i => <CardRowSkeleton key={i} />)}
+        </View>
+      ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="sparkles" size={18} color={colors.white} />
                 <Text style={[styles.simplifyBtnText, themed.simplifyBtnText]}

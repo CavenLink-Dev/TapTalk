@@ -1,4 +1,5 @@
 import NavBar from '@/components/NavBar';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 import SymbolImage from '@/components/SymbolImage';
 import { CRISIS_NUMBERS } from '@/constants/data';
 import { FontSize, MIN_TOUCH_TARGET, Radius, Spacing, MaxFontScale } from '@/constants/theme';
@@ -195,8 +196,10 @@ export default function EmergencyScreen() {
             maxFontSizeMultiplier={MaxFontScale.body}
           >My Emergency Contacts</Text>
         {loading ? (
-          <ActivityIndicator color={colors.primary} />
-        ) : contacts.length === 0 ? (
+        <View style={{ padding: 24, gap: 12 }}>
+          {[0,1,2,3,4].map(i => <CardRowSkeleton key={i} />)}
+        </View>
+      ) : contacts.length === 0 ? (
           <View style={[styles.noContacts, themed.noContacts]}>
             <Text style={[styles.noContactsText, themed.noContactsText]}
             maxFontSizeMultiplier={MaxFontScale.body}

@@ -91,8 +91,12 @@ export function getAliasedSymbolId(value: string): string | null {
 // ── Levenshtein distance ──────────────────────────────────────────────────────
 
 function levenshtein(a: string, b: string): number {
+<<<<<<< HEAD
   const la = a.length;
   const lb = b.length;
+=======
+  const la = a.length, lb = b.length;
+>>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
   if (la === 0) return lb;
   if (lb === 0) return la;
   let prev = Array.from({ length: lb + 1 }, (_, i) => i);
@@ -111,6 +115,7 @@ function levenshtein(a: string, b: string): number {
 
 /**
  * Returns the best canonical label match for a potentially misspelled input.
+<<<<<<< HEAD
  *
  * Resolution order:
  *   1. Exact alias-map match (fast path)
@@ -118,6 +123,10 @@ function levenshtein(a: string, b: string): number {
  *   3. Levenshtein <=2 against alias map keys
  *   4. Levenshtein <=2 against Mulberry top-50 prefix results
  *   5. Returns null if nothing close enough is found
+=======
+ * Resolution: exact alias → Mulberry exact → Levenshtein <=2 alias →
+ *             Levenshtein <=2 Mulberry top-50 → null
+>>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
  */
 export function fuzzyMatchSymbolLabel(input: string): string | null {
   if (!input.trim()) return null;
@@ -127,6 +136,7 @@ export function fuzzyMatchSymbolLabel(input: string): string | null {
   const exactAlias = ALIAS_MAP[normalised];
   if (exactAlias) return exactAlias;
 
+<<<<<<< HEAD
   // 2. Mulberry exact
   const exactMulberry = searchSymbols(normalised, 1);
   if (
@@ -137,13 +147,26 @@ export function fuzzyMatchSymbolLabel(input: string): string | null {
   // 3. Levenshtein against alias keys
   let bestDist = 3;
   let bestLabel: string | null = null;
+=======
+  // 2. Mulberry exact match
+  const exactMulberry = searchSymbols(normalised, 1);
+  if (exactMulberry.length > 0 && exactMulberry[0].label.toLowerCase() === normalised)
+    return exactMulberry[0].label;
+
+  // 3. Levenshtein against alias keys
+  let bestDist = 3, bestLabel: string | null = null;
+>>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
   for (const [key, canonical] of Object.entries(ALIAS_MAP)) {
     const dist = levenshtein(normalised, key);
     if (dist < bestDist) { bestDist = dist; bestLabel = canonical; }
   }
   if (bestDist <= 2 && bestLabel) return bestLabel;
 
+<<<<<<< HEAD
   // 4. Levenshtein against Mulberry catalogue (prefix search, top 50)
+=======
+  // 4. Levenshtein against Mulberry catalogue (top 50 prefix hits)
+>>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
   const mulberry = searchSymbols(normalised.slice(0, 4), 50);
   for (const sym of mulberry) {
     const dist = levenshtein(normalised, sym.label.toLowerCase());

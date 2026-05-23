@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Spacing, FontSize, Radius, MaxFontScale } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import NavBar from '@/components/NavBar';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 import { searchNdisItems, NdisPriceItem } from '@/lib/ndisPricing';
 
 const NDIS_PRICE_GUIDE_URL = 'https://www.ndis.gov.au/providers/pricing-arrangements';
@@ -96,7 +97,11 @@ export default function NdisPricingScreen() {
             autoCorrect={false}
           />
 
-          {loading && <ActivityIndicator color={colors.primary} style={{ marginVertical: Spacing.md }} />}
+          {loading && (
+        <View style={{ padding: 24, gap: 12 }}>
+          {[0,1,2,3].map(i => <CardRowSkeleton key={i} />)}
+        </View>
+      )}
 
           {!loading && query.trim().length >= 2 && items.length === 0 && (
             <Text style={styles.empty}

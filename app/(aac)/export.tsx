@@ -15,6 +15,7 @@ import { errorMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
 import { Ionicons } from '@expo/vector-icons';
 import NavBar from '@/components/NavBar';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 import ReAuthGate from '@/components/ReAuthGate';
 import IOSSegmentedControl from '@/components/IOSSegmentedControl';
 

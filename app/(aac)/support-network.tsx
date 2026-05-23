@@ -186,7 +186,7 @@ export default function SupportNetworkScreen() {
             <RefreshControl
               refreshing={loading}
               onRefresh={loadWorkers}
-              tintColor={colors.primary}
+              tintColor="transparent"
             />
           }
           renderItem={({ item }) => (
@@ -626,3 +626,5 @@ function useStyles() {
     [colors],
   );
 }
+
+import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
