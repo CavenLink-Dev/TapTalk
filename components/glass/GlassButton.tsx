@@ -30,6 +30,7 @@ import {
   Materials,
   MaterialsDark,
   Radius,
+  Shadow,
   Spacing,
 } from "@/constants/theme";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
@@ -299,7 +300,11 @@ export default function GlassButton({
 
   return (
     <Animated.View
-      style={[{ transform: [{ scale }] }, fullWidth && styles.fullWidth]}
+      style={[
+        { transform: [{ scale }] },
+        fullWidth && styles.fullWidth,
+        tintColor ? Shadow.glow : undefined,
+      ]}
     >
       <Pressable
         onPressIn={handlePressIn}

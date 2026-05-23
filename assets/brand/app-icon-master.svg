@@ -1,53 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="TapTalk iOS app icon (light)">
-  
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TapTalk iOS App Icon — Light variant master (1024×1024).
+  Mirrors production assets/brand/app-icon-master.svg geometry; adds
+  a slightly richer mesh (extra pink accent BL) and a hairline crossbar
+  top-edge sheen for premium "carved" polish. iOS auto-rounds at 22.4%.
+
+  T geometry (matches Claude's production master):
+    Crossbar 218,246 → 806,370  (w=588, h=124, rx=22)
+    Stem     440,246 → 584,818  (w=144, h=572, rx=22)
+    Rainbow  476,338 → 548,818  (w=72,  h=480, rx=12, clipped below crossbar)
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="TapTalk app icon">
   <defs>
-    
-    <radialGradient id="halo-tl" cx="22%" cy="14%" r="55%">
-      <stop offset="0%" stop-color="#0A84FF" stop-opacity="0.45"></stop>
-      <stop offset="60%" stop-color="#0A84FF" stop-opacity="0.10"></stop>
-      <stop offset="100%" stop-color="#0A84FF" stop-opacity="0"></stop>
-    </radialGradient>
-    <radialGradient id="halo-br" cx="86%" cy="92%" r="55%">
-      <stop offset="0%" stop-color="#BF5AF2" stop-opacity="0.35"></stop>
-      <stop offset="60%" stop-color="#BF5AF2" stop-opacity="0.08"></stop>
-      <stop offset="100%" stop-color="#BF5AF2" stop-opacity="0"></stop>
-    </radialGradient>
-    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#11111A"></stop>
-      <stop offset="55%" stop-color="#0A0A0F"></stop>
-      <stop offset="100%" stop-color="#050509"></stop>
+    <!-- Vertical base gradient — top is slightly lifted, bottom near-black -->
+    <linearGradient id="ai-base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#11111A"/>
+      <stop offset="55%"  stop-color="#0A0A0F"/>
+      <stop offset="100%" stop-color="#050509"/>
     </linearGradient>
-    <linearGradient id="rainbow" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0A84FF"></stop>
-      <stop offset="33%" stop-color="#5A6EFF"></stop>
-      <stop offset="66%" stop-color="#BF5AF2"></stop>
-      <stop offset="100%" stop-color="#FF375F"></stop>
+
+    <!-- Indigo glow, top-left (matches home-screen preview tints) -->
+    <radialGradient id="ai-halo-tl" cx="22%" cy="14%" r="55%">
+      <stop offset="0%"   stop-color="#0A84FF" stop-opacity="0.45"/>
+      <stop offset="60%"  stop-color="#0A84FF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A84FF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Purple glow, bottom-right -->
+    <radialGradient id="ai-halo-br" cx="86%" cy="92%" r="55%">
+      <stop offset="0%"   stop-color="#BF5AF2" stop-opacity="0.35"/>
+      <stop offset="60%"  stop-color="#BF5AF2" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#BF5AF2" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Faint pink accent, far bottom-left for warmth -->
+    <radialGradient id="ai-halo-bl" cx="8%" cy="88%" r="40%">
+      <stop offset="0%"   stop-color="#FF375F" stop-opacity="0.16"/>
+      <stop offset="70%"  stop-color="#FF375F" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Rainbow stripe gradient -->
+    <linearGradient id="ai-rainbow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#0A84FF"/>
+      <stop offset="33%"  stop-color="#5A6EFF"/>
+      <stop offset="66%"  stop-color="#BF5AF2"/>
+      <stop offset="100%" stop-color="#FF375F"/>
     </linearGradient>
-    <clipPath id="downstroke">
-      <rect x="440" y="338" width="144" height="480"></rect>
+
+    <!-- Top-of-canvas sheen — mimics liquid glass highlight -->
+    <linearGradient id="ai-sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="40%"  stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Crossbar carved top-edge highlight (very subtle) -->
+    <linearGradient id="ai-cross-edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="40%"  stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <clipPath id="ai-downstroke">
+      <rect x="440" y="338" width="144" height="480"/>
     </clipPath>
-    
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.06"></stop>
-      <stop offset="40%" stop-color="#FFFFFF" stop-opacity="0"></stop>
-    </linearGradient>
   </defs>
 
-  
-  <rect width="1024" height="1024" fill="url(#base)"></rect>
-  
-  <rect width="1024" height="1024" fill="url(#halo-tl)"></rect>
-  <rect width="1024" height="1024" fill="url(#halo-br)"></rect>
-  
-  <rect width="1024" height="1024" fill="url(#sheen)"></rect>
+  <!-- Canvas -->
+  <rect width="1024" height="1024" fill="url(#ai-base)"/>
+  <rect width="1024" height="1024" fill="url(#ai-halo-tl)"/>
+  <rect width="1024" height="1024" fill="url(#ai-halo-br)"/>
+  <rect width="1024" height="1024" fill="url(#ai-halo-bl)"/>
+  <rect width="1024" height="1024" fill="url(#ai-sheen)"/>
 
-  
-  
-  <rect x="218" y="246" width="588" height="124" rx="22" ry="22" fill="#FFFFFF"></rect>
-  
-  <rect x="440" y="246" width="144" height="572" rx="22" ry="22" fill="#FFFFFF"></rect>
-  
-  <g clip-path="url(#downstroke)">
-    <rect x="476" y="338" width="72" height="480" rx="12" ry="12" fill="url(#rainbow)"></rect>
+  <!-- T mark — white crossbar + white stem + inner rainbow stripe -->
+  <rect x="218" y="246" width="588" height="124" rx="22" ry="22" fill="#FFFFFF"/>
+  <rect x="440" y="246" width="144" height="572" rx="22" ry="22" fill="#FFFFFF"/>
+  <g clip-path="url(#ai-downstroke)">
+    <rect x="476" y="338" width="72" height="480" rx="12" ry="12" fill="url(#ai-rainbow)"/>
   </g>
+
+  <!-- Carved top-edge highlight on the crossbar (last so it overlays) -->
+  <rect x="218" y="246" width="588" height="124" rx="22" ry="22" fill="url(#ai-cross-edge)"/>
 </svg>

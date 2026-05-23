@@ -17,13 +17,8 @@
  */
 
 import AuthBackground from "@/components/AuthBackground";
-import {
-  AnimSpec,
-  Canvas,
-  Fg,
-  Rainbow,
-  WordmarkSpec,
-} from "@/constants/designBridge";
+import WordmarkGradient from "@/components/WordmarkGradient";
+import { AnimSpec, Canvas, Fg, WordmarkSpec } from "@/constants/designBridge";
 import { Fonts } from "@/constants/theme";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import React, { useEffect, useRef, useState } from "react";
@@ -133,18 +128,8 @@ export default function LoadingScreen({
 
   const content = (
     <View style={[s.inner, { paddingBottom: insets.bottom + 32 }]}>
-      {/* Wordmark — row of individual Text views avoids RN nested-span clipping */}
-      <View
-        style={s.wordmarkRow}
-        accessibilityLabel="TapTalk"
-        accessibilityRole="text"
-      >
-        <Text style={s.wTap}>Tap</Text>
-        <Text style={[s.wLetter, { color: Rainbow.T }]}>T</Text>
-        <Text style={[s.wLetter, { color: Rainbow.a }]}>a</Text>
-        <Text style={[s.wLetter, { color: Rainbow.l }]}>l</Text>
-        <Text style={[s.wLetter, { color: Rainbow.k }]}>k</Text>
-      </View>
+      {/* Wordmark — SVG gradient on "Talk" */}
+      <WordmarkGradient fontSize={WordmarkSpec.fontSize} />
 
       {/* Pulsing dots */}
       <View
@@ -198,24 +183,6 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 28,
-  },
-  wordmarkRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    // No width constraint — let letters size naturally
-  },
-  wTap: {
-    fontFamily: Fonts.black,
-    fontSize: WordmarkSpec.fontSize,
-    letterSpacing: WordmarkSpec.letterSpacing,
-    lineHeight: WordmarkSpec.lineHeight,
-    color: "#FFFFFF",
-  },
-  wLetter: {
-    fontFamily: Fonts.black,
-    fontSize: WordmarkSpec.fontSize,
-    letterSpacing: WordmarkSpec.letterSpacing,
-    lineHeight: WordmarkSpec.lineHeight,
   },
   dotsRow: {
     flexDirection: "row",

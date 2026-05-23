@@ -15,17 +15,18 @@
  *   <SuccessAnimation onComplete={() => router.back()} />
  */
 
-import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
-import { AnimSpec, DS_Shadow } from '@/constants/designBridge';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { AnimSpec } from "@/constants/designBridge";
+import { Shadow } from "@/constants/theme";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
+import * as Haptics from "expo-haptics";
+import React, { useEffect, useRef } from "react";
+import { Animated, StyleSheet, View } from "react-native";
 
 const spec = AnimSpec.success;
 
 interface SuccessAnimationProps {
-  onComplete?: () => void;   // called after animation settles (~900ms)
-  autoHaptic?: boolean;      // default true — fires Notification.success
+  onComplete?: () => void; // called after animation settles (~900ms)
+  autoHaptic?: boolean; // default true — fires Notification.success
 }
 
 export default function SuccessAnimation({
@@ -35,14 +36,18 @@ export default function SuccessAnimation({
   const reduceMotion = useReduceMotion();
 
   // Circle scale + opacity
-  const circleScale   = useRef(new Animated.Value(reduceMotion ? 1 : 0.4)).current;
-  const circleOpacity = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const circleScale = useRef(
+    new Animated.Value(reduceMotion ? 1 : 0.4),
+  ).current;
+  const circleOpacity = useRef(
+    new Animated.Value(reduceMotion ? 1 : 0),
+  ).current;
 
   // Checkmark draw (stroke-dashoffset approximated with scaleX 0→1)
   const checkScale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
 
   // Ripple scale + opacity
-  const rippleScale   = useRef(new Animated.Value(1)).current;
+  const rippleScale = useRef(new Animated.Value(1)).current;
   const rippleOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -58,9 +63,9 @@ export default function SuccessAnimation({
     // Circle entrance — bouncy spring
     Animated.spring(circleScale, {
       toValue: 1,
-      damping:   spec.spring.damping,
+      damping: spec.spring.damping,
       stiffness: spec.spring.stiffness,
-      mass:      spec.spring.mass,
+      mass: spec.spring.mass,
       useNativeDriver: true,
     } as any).start();
 
@@ -105,7 +110,11 @@ export default function SuccessAnimation({
   const circleSize = spec.circleDiameter;
 
   return (
-    <View style={s.canvas} accessibilityLabel="Success" accessibilityRole="image">
+    <View
+      style={s.canvas}
+      accessibilityLabel="Success"
+      accessibilityRole="image"
+    >
       {/* Ripple ring behind the circle */}
       <Animated.View
         style={[
@@ -132,16 +141,20 @@ export default function SuccessAnimation({
             transform: [{ scale: circleScale }],
             opacity: circleOpacity,
           },
-          DS_Shadow.md,
+          Shadow.glow,
         ]}
       >
         {/* Checkmark — scaleX 0→1 approximates stroke draw */}
         <Animated.View style={{ transform: [{ scaleX: checkScale }] }}>
           <View style={s.checkWrapper}>
             {/* Left leg of checkmark */}
-            <View style={[s.checkLegLeft, { backgroundColor: spec.checkColor }]} />
+            <View
+              style={[s.checkLegLeft, { backgroundColor: spec.checkColor }]}
+            />
             {/* Right leg of checkmark */}
-            <View style={[s.checkLegRight, { backgroundColor: spec.checkColor }]} />
+            <View
+              style={[s.checkLegRight, { backgroundColor: spec.checkColor }]}
+            />
           </View>
         </Animated.View>
       </Animated.View>
@@ -155,39 +168,39 @@ const s = StyleSheet.create({
   canvas: {
     width: CANVAS,
     height: CANVAS,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   ripple: {
-    position: 'absolute',
+    position: "absolute",
     borderWidth: 2,
     borderColor: spec.circleColor,
   },
   circle: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   checkWrapper: {
     width: 56,
     height: 40,
-    position: 'relative',
+    position: "relative",
   },
   checkLegLeft: {
-    position: 'absolute',
+    position: "absolute",
     width: 4,
     height: 22,
     borderRadius: 2,
     bottom: 0,
     left: 12,
-    transform: [{ rotate: '45deg' }],
+    transform: [{ rotate: "45deg" }],
   },
   checkLegRight: {
-    position: 'absolute',
+    position: "absolute",
     width: 4,
     height: 38,
     borderRadius: 2,
     bottom: 0,
     right: 8,
-    transform: [{ rotate: '-45deg' }],
+    transform: [{ rotate: "-45deg" }],
   },
 });

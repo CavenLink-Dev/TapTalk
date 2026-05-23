@@ -16,17 +16,17 @@
  *   <ErrorAnimation onComplete={() => setShowError(false)} />
  */
 
-import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
-import { AnimSpec, DS_Shadow } from '@/constants/designBridge';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { AnimSpec } from "@/constants/designBridge";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
+import * as Haptics from "expo-haptics";
+import React, { useEffect, useRef } from "react";
+import { Animated, StyleSheet } from "react-native";
 
 const spec = AnimSpec.error;
 
 interface ErrorAnimationProps {
   onComplete?: () => void;
-  autoHaptic?: boolean;   // default true — fires Notification.error
+  autoHaptic?: boolean; // default true — fires Notification.error
 }
 
 export default function ErrorAnimation({
@@ -35,11 +35,15 @@ export default function ErrorAnimation({
 }: ErrorAnimationProps) {
   const reduceMotion = useReduceMotion();
 
-  const circleScale   = useRef(new Animated.Value(reduceMotion ? 1 : 0.4)).current;
-  const circleOpacity = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  const stemScale     = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  const dotScale      = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  const shakeX        = useRef(new Animated.Value(0)).current;
+  const circleScale = useRef(
+    new Animated.Value(reduceMotion ? 1 : 0.4),
+  ).current;
+  const circleOpacity = useRef(
+    new Animated.Value(reduceMotion ? 1 : 0),
+  ).current;
+  const stemScale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const dotScale = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const shakeX = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (autoHaptic) {
@@ -88,11 +92,31 @@ export default function ErrorAnimation({
     // Shake after shakeDelay — 4 cycles ±6px
     setTimeout(() => {
       Animated.sequence([
-        Animated.timing(shakeX, { toValue: -spec.shakePx, duration: 50, useNativeDriver: true }),
-        Animated.timing(shakeX, { toValue:  spec.shakePx, duration: 70, useNativeDriver: true }),
-        Animated.timing(shakeX, { toValue: -spec.shakePx * 0.6, duration: 60, useNativeDriver: true }),
-        Animated.timing(shakeX, { toValue:  spec.shakePx * 0.4, duration: 60, useNativeDriver: true }),
-        Animated.timing(shakeX, { toValue: 0, duration: 60, useNativeDriver: true }),
+        Animated.timing(shakeX, {
+          toValue: -spec.shakePx,
+          duration: 50,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeX, {
+          toValue: spec.shakePx,
+          duration: 70,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeX, {
+          toValue: -spec.shakePx * 0.6,
+          duration: 60,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeX, {
+          toValue: spec.shakePx * 0.4,
+          duration: 60,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeX, {
+          toValue: 0,
+          duration: 60,
+          useNativeDriver: true,
+        }),
       ]).start();
     }, spec.shakeDelay);
 
@@ -104,10 +128,7 @@ export default function ErrorAnimation({
 
   return (
     <Animated.View
-      style={[
-        s.canvas,
-        { transform: [{ translateX: shakeX }] },
-      ]}
+      style={[s.canvas, { transform: [{ translateX: shakeX }] }]}
       accessibilityLabel="Error"
       accessibilityRole="image"
     >
@@ -122,7 +143,13 @@ export default function ErrorAnimation({
             transform: [{ scale: circleScale }],
             opacity: circleOpacity,
           },
-          DS_Shadow.md,
+          {
+            shadowColor: "#FF453A",
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0.45,
+            shadowRadius: 40,
+            elevation: 12,
+          },
         ]}
       >
         {/* Exclamation stem */}
@@ -156,12 +183,12 @@ const s = StyleSheet.create({
   canvas: {
     width: CANVAS,
     height: CANVAS,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   circle: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     gap: 6,
   },
   stem: {

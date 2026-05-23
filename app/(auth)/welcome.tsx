@@ -13,13 +13,13 @@
  */
 import AuthBackground from "@/components/AuthBackground";
 import LoadingScreen from "@/components/LoadingScreen";
+import WordmarkGradient from "@/components/WordmarkGradient";
 import { Fonts, FontSize, Spacing } from "@/constants/theme";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -403,21 +403,9 @@ export default function WelcomeScreen() {
           <View style={s.hero}>
             {/* Text elements — padded 20pt from edges */}
             <View style={s.heroText}>
-              {/* Wordmark — "Tap" white + "Talk" rainbow per-letter colours */}
+              {/* Wordmark — SVG gradient on "Talk" */}
               <Animated.View style={rise(0)}>
-                <Text
-                  style={s.wordmarkRow}
-                  accessibilityLabel="TapTalk"
-                  accessibilityRole="header"
-                  adjustsFontSizeToFit
-                  numberOfLines={1}
-                >
-                  <Text style={s.wWhite}>Tap</Text>
-                  <Text style={s.wR}>T</Text>
-                  <Text style={s.wA}>a</Text>
-                  <Text style={s.wL}>l</Text>
-                  <Text style={s.wK}>k</Text>
-                </Text>
+                <WordmarkGradient fontSize={56} />
               </Animated.View>
 
               <Animated.Text style={[s.eyebrow, rise(1)]}>
@@ -502,44 +490,6 @@ const s = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 20,
     width: "100%",
-  },
-
-  // Wordmark — SF Pro Rounded Black, 56pt, -1.8 tracking (iOS display text standard)
-  wordmarkRow: { textAlign: "center" },
-  wWhite: {
-    fontFamily: Fonts.black,
-    fontSize: 56,
-    letterSpacing: -1.8,
-    lineHeight: 64,
-    color: "#FFFFFF",
-  },
-  wR: {
-    fontFamily: Fonts.black,
-    fontSize: 56,
-    letterSpacing: -1.8,
-    lineHeight: 64,
-    color: "#0A84FF",
-  },
-  wA: {
-    fontFamily: Fonts.black,
-    fontSize: 56,
-    letterSpacing: -1.8,
-    lineHeight: 64,
-    color: "#5A6EFF",
-  },
-  wL: {
-    fontFamily: Fonts.black,
-    fontSize: 56,
-    letterSpacing: -1.8,
-    lineHeight: 64,
-    color: "#BF5AF2",
-  },
-  wK: {
-    fontFamily: Fonts.black,
-    fontSize: 56,
-    letterSpacing: -1.8,
-    lineHeight: 64,
-    color: "#FF375F",
   },
 
   eyebrow: {

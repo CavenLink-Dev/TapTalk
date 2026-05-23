@@ -44,30 +44,39 @@ export default function PullToRefreshIndicator({ refreshing }: Props) {
 
     if (reduceMotion) return;
 
-    // Tile bounce + rock
+    // Tile bounce + rock — use spec's bouncy spring (d13 / s180)
+    const { damping, stiffness, mass } = spec.spring;
     const tileAnim = Animated.loop(
       Animated.sequence([
         Animated.parallel([
-          Animated.timing(bounceY, {
+          Animated.spring(bounceY, {
             toValue: spec.bouncePx,
-            duration: spec.cycleDuration / 2,
+            damping,
+            stiffness,
+            mass,
             useNativeDriver: true,
           }),
-          Animated.timing(rotate, {
+          Animated.spring(rotate, {
             toValue: -spec.rotateDeg,
-            duration: spec.cycleDuration / 2,
+            damping,
+            stiffness,
+            mass,
             useNativeDriver: true,
           }),
         ]),
         Animated.parallel([
-          Animated.timing(bounceY, {
+          Animated.spring(bounceY, {
             toValue: -spec.bouncePx,
-            duration: spec.cycleDuration / 2,
+            damping,
+            stiffness,
+            mass,
             useNativeDriver: true,
           }),
-          Animated.timing(rotate, {
+          Animated.spring(rotate, {
             toValue: spec.rotateDeg,
-            duration: spec.cycleDuration / 2,
+            damping,
+            stiffness,
+            mass,
             useNativeDriver: true,
           }),
         ]),

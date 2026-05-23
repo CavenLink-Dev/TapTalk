@@ -15,44 +15,37 @@
  * This screen is the custom in-app paywall for when we need inline control.
  */
 
-import React, { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect, router } from "expo-router";
+import OrbitalLoader from "@/components/OrbitalLoader";
 import * as Haptics from "expo-haptics";
-import RevenueCatUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
+import { router, useFocusEffect } from "expo-router";
+import React, { useCallback, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type {
   PurchasesOffering,
   PurchasesPackage,
 } from "react-native-purchases";
+import RevenueCatUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
+import { SafeAreaView } from "react-native-safe-area-context";
 
+import IOSButton from "@/components/IOSButton";
+import NavBar from "@/components/NavBar";
 import {
-  Spacing,
   FontSize,
-  Radius,
   Fonts,
   MaxFontScale,
+  Radius,
   Shadow,
+  Spacing,
 } from "@/constants/theme";
-import { useTheme } from "@/lib/theme";
-import { toast } from "@/lib/toast";
-import { Ionicons } from "@expo/vector-icons";
-import NavBar from "@/components/NavBar";
-import IOSButton from "@/components/IOSButton";
-import { useAppStore } from "@/store/appStore";
 import {
   fetchCurrentOffering,
   purchasePackage,
   restorePurchases,
-  ENTITLEMENT_PRO,
 } from "@/lib/revenuecat";
+import { useTheme } from "@/lib/theme";
+import { toast } from "@/lib/toast";
+import { useAppStore } from "@/store/appStore";
+import { Ionicons } from "@expo/vector-icons";
 
 // ─── Plan display config ──────────────────────────────────────────────────────
 
@@ -279,7 +272,7 @@ export default function PaywallScreen() {
       >
         <NavBar title="TapTalk Pro" onBack={() => router.back()} />
         <View style={styles.centred}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <OrbitalLoader />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
             Loading plans...
           </Text>

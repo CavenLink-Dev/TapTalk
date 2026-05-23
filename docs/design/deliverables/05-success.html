@@ -1,142 +1,382 @@
-<!doctype html><html><head><meta charset="utf-8"><title>5 · Success / Confirmation — TapTalk</title>
-<link rel="stylesheet" href="_dlv.css">
-<style>
-  .stage > .core { position: relative; z-index: 1; display:flex; gap: 36px; align-items: center; }
-  .stack { display:flex; flex-direction: column; gap: 14px; align-items: center; }
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="description"
+      content="TapTalk success/confirmation screen design"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>5 · Success / Confirmation — TapTalk</title>
+    <link rel="stylesheet" href="_dlv.css" />
+    <style>
+      .stage > .core {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 36px;
+        align-items: center;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        align-items: center;
+      }
 
-  /* 240×240 canvas — actual asset size */
-  .canvas {
-    width: 240px; height: 240px;
-    border-radius: 28px;
-    background: #0A0A0F;
-    border: 0.5px solid var(--hairline);
-    box-shadow: var(--shadow-lg), 0 0 80px rgba(48,209,88,0.30);
-    display:flex; align-items:center; justify-content:center;
-    position: relative; overflow: hidden;
-    cursor: pointer;
-  }
-  .canvas-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--fg3); }
-  .replay { font-family: var(--font-mono); font-size: 10px; color: var(--brand); cursor: pointer; }
+      /* 240×240 canvas — actual asset size */
+      .canvas {
+        width: 240px;
+        height: 240px;
+        border-radius: 28px;
+        position: relative;
+        background: #0a0a0f;
+        border: 0.5px solid var(--hairline);
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.03),
+          var(--shadow-lg),
+          0 0 80px rgba(48, 209, 88, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: static;
+        overflow: hidden;
+        cursor: default;
+      }
+      .canvas-lbl {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--fg3);
+      }
+      .replay {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--brand);
+        cursor: pointer;
+      }
 
-  /* Success ring + checkmark — replays via :hover restart trick */
-  .succ {
-    width: 156px; height: 156px;
-    border-radius: 50%;
-    background: var(--success);
-    display:flex; align-items:center; justify-content:center;
-    box-shadow: 0 0 50px rgba(48,209,88,0.35);
-    transform: scale(0.6);
-    opacity: 0;
-    animation: ringIn 800ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  }
-  @keyframes ringIn {
-    0%   { transform: scale(0.4); opacity: 0; }
-    60%  { transform: scale(1.06); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
-  }
+      /* Success ring + checkmark — replays via :hover restart trick */
+      .succ {
+        width: 156px;
+        height: 156px;
+        border-radius: 50%;
+        background: var(--success);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 50px rgba(48, 209, 88, 0.35);
+        transform: scale(0.6);
+        opacity: 0;
+        animation: ringIn 800ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      }
+      @keyframes ringIn {
+        0% {
+          transform: scale(0.4);
+          opacity: 0;
+        }
+        60% {
+          transform: scale(1.06);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
 
-  .succ svg {
-    width: 90px; height: 90px;
-  }
-  .succ .check {
-    stroke: #fff;
-    stroke-width: 8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    fill: none;
-    stroke-dasharray: 80;
-    stroke-dashoffset: 80;
-    animation: drawCheck 380ms cubic-bezier(0.2, 0.8, 0.2, 1) 280ms forwards;
-  }
-  @keyframes drawCheck {
-    to { stroke-dashoffset: 0; }
-  }
+      .succ svg {
+        width: 90px;
+        height: 90px;
+      }
+      .succ .check {
+        filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.3))
+          drop-shadow(0 0 12px rgba(255, 255, 255, 0.2))
+          drop-shadow(0 0 16px rgba(255, 255, 255, 0.15));
+        stroke: #fff;
+        stroke-opacity: 0.95;
+        stroke-width: 8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+        stroke-dasharray: 80;
+        stroke-dashoffset: 80;
+        animation: drawCheck 380ms cubic-bezier(0.2, 0.8, 0.2, 1) 280ms forwards;
+        animation-iteration-count: 1;
+        animation-fill-mode: forwards;
+      }
+      .succ .check:hover {
+        animation: drawCheck 380ms cubic-bezier(0.2, 0.8, 0.2, 1) 280ms forwards;
+        animation-iteration-count: 1;
+        animation-fill-mode: forwards;
+      }
+      @keyframes drawCheck {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
 
-  /* Soft "ripple" pulse outside the ring on completion */
-  .succ::after {
-    content:''; position: absolute;
-    width: 100%; height: 100%;
-    border-radius: 50%;
-    border: 2px solid var(--success);
-    opacity: 0;
-    animation: ripple 800ms ease-out 660ms forwards;
-  }
-  @keyframes ripple {
-    0%   { transform: scale(1);   opacity: 0.55; }
-    100% { transform: scale(1.55); opacity: 0; }
-  }
+      .anatomy .succ::after {
+        content: "";
+        z-index: -1;
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 2px solid var(--success);
+        opacity: 0;
+        animation: ripple 800ms ease-out 660ms forwards;
+      }
+      .anatomy .succ::after {
+        animation-delay: 0ms;
+        animation-duration: 1000ms;
+        animation-iteration-count: infinite;
+      }
+      @keyframes ripple {
+        0% {
+          transform: scale(1);
+          transform-origin: center;
+          opacity: 0;
+        }
+        50% {
+          opacity: 0.55;
+        }
+        100% {
+          transform: scale(1.55);
+          transform-origin: center;
+          filter: blur(1px);
+          backdrop-filter: blur(2px);
+          opacity: 0;
+        }
+      }
 
-  /* Loop the whole sequence every 2.8s for the preview */
-  .canvas.loop .succ            { animation: ringIn 800ms cubic-bezier(0.34,1.56,0.64,1) infinite; animation-delay: 0; }
-  .canvas.loop .succ .check     { animation: drawCheck 380ms cubic-bezier(0.2,0.8,0.2,1) 280ms infinite; }
-  .canvas.loop .succ::after     { animation: ripple 800ms ease-out 660ms infinite; }
+      /* Loop the whole sequence every 2.8s for the preview */
+      .canvas.loop .succ {
+        animation: ringIn 800ms cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+        animation-delay: 0;
+        animation-duration: 1000ms;
+        animation-iteration-count: infinite;
+        animation-delay: 0ms;
+        animation-duration: 1000ms;
+      }
+      .canvas.loop .succ .check {
+        animation: drawCheck 380ms cubic-bezier(0.2, 0.8, 0.2, 1) 280ms infinite;
+        animation-duration: 1000ms;
+        animation-iteration-count: infinite;
+        animation-delay: 0ms;
+      }
+      .canvas.loop .succ::after {
+        animation: ripple 800ms ease-out 660ms infinite;
+        animation-duration: 1000ms;
+        animation-iteration-count: infinite;
+        animation-delay: 0ms;
+        animation-duration: 1000ms;
+      }
+      .canvas.loop .succ::after {
+        animation-delay: 0ms;
+        animation-duration: 1000ms;
+        animation-iteration-count: infinite;
+      }
+      .canvas.loop .succ .check {
+        animation-delay: 0ms;
+        animation-duration: 1000ms;
+        animation-iteration-count: infinite;
+      }
+      .canvas.loop {
+        animation-duration: 1000ms;
+        animation-delay: 0ms;
+        animation-iteration-count: infinite;
+      }
+      .canvas.loop {
+        animation-duration: 1000ms;
+        animation-delay: 0ms;
+        animation-iteration-count: infinite;
+      }
+      .canvas.loop {
+        animation-duration: 1000ms;
+        animation-delay: 0ms;
+        animation-iteration-count: infinite;
+      }
+      .anatomy {
+        animation-duration: 1000ms;
+        animation-delay: 0ms;
+        animation-iteration-count: infinite;
+      }
+      .anatomy .succ {
+        animation-duration: 1000ms;
+        animation-delay: 0ms;
+        animation-iteration-count: infinite;
+      }
+      .anatomy .succ .check {
+        animation-duration: 1000ms;
+        animation-delay: 0ms;
+        animation-iteration-count: infinite;
+      }
+      .anatomy .succ::after {
+        animation-duration: 1000ms;
+        animation-delay: 0ms;
+        animation-iteration-count: infinite;
+      }
+      .anatomy .succ::after {
+        animation-duration: 1000ms;
+        animation-iteration-count: infinite;
+      }
+      .anatomy .succ {
+        animation-duration: 1000ms;
+        animation-iteration-count: infinite;
+      }
 
-  @media (prefers-reduced-motion: reduce) {
-    .succ, .succ .check, .succ::after { animation: none !important; transform: none; opacity: 1; stroke-dashoffset: 0; }
-  }
+      @media (prefers-reduced-motion: reduce) {
+        .succ,
+        .succ .check,
+        .succ::after {
+          animation: none !important;
+          transform: none;
+          opacity: 1;
+          stroke-dashoffset: 0;
+          animation-delay: 0 !important;
+          animation-duration: 0 !important;
+          animation-iteration-count: 1 !important;
+          animation-fill-mode: forwards !important;
+          animation-play-state: paused !important;
+          animation-timing-function: linear !important;
+          animation-direction: normal !important;
+          animation-composition: replace !important;
+        }
+      }
 
-  .anatomy { display:flex; flex-direction: column; gap: 14px; max-width: 240px; }
-  .anatomy h3 { margin:0; font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--fg1); letter-spacing: -0.4px; }
-  .anatomy p { margin:0; font-family: var(--font-body); font-size: 13px; line-height: 1.55; color: var(--fg2); }
-  .timeline {
-    background: #0A0A0F;
-    border: 0.5px solid var(--hairline);
-    border-radius: 12px;
-    padding: 12px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--fg2);
-    line-height: 1.6;
-  }
-  .timeline b { color: var(--fg1); font-family: var(--font-body); }
-</style></head>
-<body>
-<div class="dlv">
-  <div class="stage">
-    <div class="checker"></div>
-    <div class="core">
-      <div class="stack">
-        <div class="canvas loop" id="canvas">
-          <div class="succ">
-            <svg viewBox="0 0 100 100">
-              <polyline class="check" points="24,52 44,72 78,32" />
-            </svg>
+      .anatomy {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        max-width: 240px;
+        margin: 0 auto;
+        text-align: center;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 0 16px;
+        box-sizing: border-box;
+
+        @media (max-width: 480px) {
+          padding: 0 8px;
+        }
+      }
+      .anatomy h3 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 18px;
+        color: var(--fg1);
+        letter-spacing: -0.4px;
+        padding: 0 4px;
+        margin-bottom: 4px;
+        margin-top: 0;
+      }
+      .anatomy p {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 13px;
+        line-height: 1.55;
+        color: var(--fg2);
+        margin-top: 4px;
+        margin-bottom: 8px;
+        padding: 0 4px;
+      }
+      .timeline {
+        background: rgba(255, 255, 255, 0.04);
+        border: 0.5px solid rgba(203, 200, 200, 0.08);
+        border-radius: 14px;
+        padding: 14px;
+        font-family: var(--font-mono);
+        font-weight: 600;
+        font-size: 11px;
+        color: var(--fg2);
+        line-height: 1.6;
+      }
+      .timeline b {
+        color: var(--fg1);
+        font-family: var(--font-body);
+      }
+      .timeline-note {
+        margin-top: 6px;
+        color: var(--fg3);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dlv">
+      <div class="stage">
+        <div class="checker"></div>
+        <div class="core">
+          <div class="stack">
+            <div class="canvas loop" id="canvas">
+              <div class="succ">
+                <svg viewBox="0 0 100 100">
+                  <path d="m24 52 20 20 34-40" class="check" />
+                </svg>
+              </div>
+            </div>
+            <span class="canvas-lbl">
+              240 x 240 px · one-shot, looping in preview
+            </span>
+          </div>
+
+          <div class="anatomy">
+            <h3>Earned, not loud.</h3>
+            <p>
+              The circle pops in with a soft overshoot, the checkmark draws
+              after a 280ms beat, and a single ripple emanates outward. Total
+              800ms — the user sees acknowledgement before they look away.
+            </p>
+            <div class="timeline">
+              <div><b>Duration</b></div>
+              <div><b>800ms</b></div>
+              <div></div>
+              <div><b>Timing</b></div>
+              <div><b>0 ms</b> — circle scale 0.4 → 1.06 → 1.0</div>
+              <div><b>180 ms</b> — checkmark draws (380ms)</div>
+              <div><b>460 ms</b> — ripple fades outward (800ms)</div>
+              <div></div>
+              <div class="timeline-note">
+                total 800ms · holds on the checkmark
+              </div>
+            </div>
           </div>
         </div>
-        <span class="canvas-lbl">240 × 240 px · one-shot, looping in preview</span>
       </div>
 
-      <div class="anatomy">
-        <h3>Earned, not loud.</h3>
-        <p>The circle pops in with a soft overshoot, the checkmark draws after a 280ms beat, and a single ripple emanates outward. Total 800ms — the user sees acknowledgement before they look away.</p>
-        <div class="timeline">
-          <div><b>0 ms</b> — circle scale 0.4 → 1.06 → 1.0</div>
-          <div><b>280 ms</b> — checkmark draws (380ms)</div>
-          <div><b>660 ms</b> — ripple fades outward (800ms)</div>
-          <div style="margin-top:6px;color:var(--fg3);">total 800ms · holds on the checkmark</div>
-        </div>
-      </div>
+      <aside class="specs">
+        <span class="step"><span class="n">5</span>Success / Confirmation</span>
+        <h1>Yes — that worked.</h1>
+        <p class="lede">
+          Plays once after sign-up, password change, AAC board save, plan
+          submission, or anywhere we'd otherwise need a toast.
+        </p>
+        <span class="pill">Lottie .json · one-shot · holds for 800ms</span>
+
+        <dl class="table">
+          <dt>Canvas</dt>
+          <dd>240 x 240 px</dd>
+          <dt>Circle</dt>
+          <dd class="swatch" style="--c: #30d158">#30D158</dd>
+          <dt>Check</dt>
+          <dd class="swatch" style="--c: #ffffff">#FFFFFF</dd>
+          <dt>Duration</dt>
+          <dd>800 ms one-shot</dd>
+          <dt>Easing</dt>
+          <dd>bouncy spring</dd>
+          <dt>Hold</dt>
+          <dd>final frame</dd>
+        </dl>
+
+        <div class="divider"></div>
+
+        <p class="notes">
+          After the one-shot, the checkmark holds. Dismiss by fading out the
+          whole canvas with <code>Duration.slo</code> (180ms). Pair with a
+          single haptic <code>Notification.success</code>.
+        </p>
+      </aside>
     </div>
-  </div>
-
-  <aside class="specs">
-    <span class="step"><span class="n">5</span>Success / Confirmation</span>
-    <h1>Yes — that worked.</h1>
-    <p class="lede">Plays once after sign-up, password change, AAC board save, plan submission, or anywhere we'd otherwise need a toast.</p>
-    <span class="pill">Lottie .json · one-shot · holds</span>
-
-    <dl class="table">
-      <dt>Canvas</dt><dd>240 × 240 px</dd>
-      <dt>Circle</dt><dd class="swatch" style="--c:#30D158;">#30D158</dd>
-      <dt>Check</dt><dd class="swatch" style="--c:#FFFFFF;">#FFFFFF</dd>
-      <dt>Duration</dt><dd>800 ms one-shot</dd>
-      <dt>Easing</dt><dd>bouncy spring</dd>
-      <dt>Hold</dt><dd>final frame</dd>
-    </dl>
-
-    <div class="divider"></div>
-
-    <p class="notes">After the one-shot, the checkmark holds. Dismiss by fading out the whole canvas with <code>Duration.fast</code> (180ms). Pair with a single haptic <code>Notification.success</code>.</p>
-  </aside>
-</div>
-</body></html>
+  </body>
+</html>
