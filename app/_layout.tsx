@@ -73,6 +73,7 @@ if (Constants.appOwnership !== 'expo') {
 export default function RootLayout() {
   const setSession   = useAppStore((s) => s.setSession);
   const loadProfile  = useAppStore((s) => s.loadProfile);
+  const loadTotalWordsSpoken = useAppStore((s) => s.loadTotalWordsSpoken);
   const [sessionLoaded, setSessionLoaded] = useState(false);
 
   const [fontsLoaded] = useFonts({
@@ -113,6 +114,7 @@ export default function RootLayout() {
         setSession(session);
         if (session?.user.id) {
           loadProfile(session.user.id);
+          loadTotalWordsSpoken().catch(() => undefined);
           preloadCommonSymbols().catch(() => undefined);
           ensureProfileExists(session.user.id).catch(() => undefined);
         }

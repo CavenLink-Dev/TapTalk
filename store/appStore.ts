@@ -134,10 +134,19 @@ interface BoardState {
 
 interface SpeechBarState {
   words: string[];
+  lastClearedWords: string[];       // Helper 1: sentence undo
+  sessionSentences: string[];       // Helper 4: session sentence tray (capped at 5)
+  currentEmotion: string | null;    // Helper 3: emotion-aware suggestions
+  totalWordsSpoken: number;         // Helper 10: milestone tracking
+  sessionWordCount: number;         // Helper 10: words spoken this session
+  loadTotalWordsSpoken: () => Promise<void>;
   append: (word: string) => void;
   removeLastWord: () => void;
   removeWordAt: (index: number) => void;
   clear: () => void;
+  undoClear: () => void;
+  pushSessionSentence: (sentence: string) => void;
+  setCurrentEmotion: (emotion: string | null) => void;
 }
 
 interface TTSState {
@@ -214,6 +223,10 @@ const PERSIST_EXCLUDE = new Set<keyof AppStore>([
   "cells",
   "boards",
   "words",
+  "lastClearedWords",
+  "sessionSentences",
+  "sessionWordCount",
+  "currentEmotion",
   "boardHistory",
   "isSpeaking",
   "_elevenLabsPlayer",
@@ -371,12 +384,65 @@ export const useAppStore = create<AppStore>()(
       },
 
       // ── Speech Bar ─────────────────────────────────────────────────────────
+      // ── Speech Bar ────────────────────────────────────────────────────────
       words: [],
-      append: (word) => set((s) => ({ words: [...s.words, word] })),
+      lastClearedWords: [],
+      sessionSentences: [],
+      currentEmotion: null,
+      totalWordsSpoken: 0,
+      sessionWordCount: 0,
+
+      // Helper 10: Load total word count from communication_logs on startup
+      loadTotalWordsSpoken: async () => {
+        const userId = get().session?.user.id;
+        if (!userId || !get().communicationLoggingEnabled) return;
+        try {
+          const { count } = await supabase
+            .from('communication_logs')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', userId);
+          if (typeof count === 'number') set({ totalWordsSpoken: count });
+        } catch { /* non-fatal */ }
+      },
+
+      // Helper 2: Smart capitalisation — first word capitalised
+      // Helper 10: Increment counters, fire milestone toast at boundaries
+      append: (word) => set((s) => {
+        const formatted = s.words.length === 0
+          ? word.charAt(0).toUpperCase() + word.slice(1)
+          : word;
+        const newSession = s.sessionWordCount + 1;
+        const newTotal = s.totalWordsSpoken + 1;
+        const MILESTONES = [100, 500, 1000, 5000, 10000];
+        const hitMilestone = MILESTONES.find(m => s.totalWordsSpoken < m && newTotal >= m);
+        if (hitMilestone) {
+          setTimeout(() => {
+            // eslint-disable-next-line @typescript-eslint/no-var-requires
+            const { toast: t } = require('@/lib/toast');
+            t.success(`${hitMilestone.toLocaleString()} words communicated!`, {
+              description: 'Amazing work — keep going.',
+            });
+          }, 0);
+        }
+        return { words: [...s.words, formatted], sessionWordCount: newSession, totalWordsSpoken: newTotal };
+      }),
+
       removeLastWord: () => set((s) => ({ words: s.words.slice(0, -1) })),
       removeWordAt: (index) =>
         set((s) => ({ words: s.words.filter((_, i) => i !== index) })),
-      clear: () => set({ words: [] }),
+
+      // Helper 1: Save snapshot before clearing so undoClear() can restore it
+      clear: () => set((s) => ({ lastClearedWords: s.words, words: [] })),
+
+      // Helper 1: Restore last cleared sentence
+      undoClear: () => set((s) => ({ words: s.lastClearedWords, lastClearedWords: [] })),
+
+      // Helper 4: Push to session sentence tray, capped at 5
+      pushSessionSentence: (sentence) =>
+        set((s) => ({ sessionSentences: [sentence, ...s.sessionSentences].slice(0, 5) })),
+
+      // Helper 3: Store current emotion for phrase suggestions
+      setCurrentEmotion: (emotion) => set({ currentEmotion: emotion }),
 
       // ── TTS ────────────────────────────────────────────────────────────────
       isSpeaking: false,
@@ -622,6 +688,10 @@ export const useAppStore = create<AppStore>()(
           cells: [],
           boards: [],
           words: [],
+          lastClearedWords: [],
+          sessionSentences: [],
+          sessionWordCount: 0,
+          currentEmotion: null,
           boardHistory: [],
           currentBoardId: null,
           communicationLoggingEnabled: false,

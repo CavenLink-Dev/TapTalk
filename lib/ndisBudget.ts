@@ -122,3 +122,32 @@ export function formatAud(n: number): string {
   const abs = Math.abs(n);
   return sign + '$' + abs.toLocaleString('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
+
+// ── Helper 8: Budget warning alerts ──────────────────────────────────────────
+/**
+ * Returns plain-English warning strings based on current burn rate.
+ * Empty array = no warnings. Surface as banner alerts on plan management screen.
+ */
+export function checkBudgetAlerts(summary: BurnRateSummary): string[] {
+  const alerts: string[] = [];
+
+  if (summary.status === 'depleted') {
+    alerts.push('Your NDIS budget is fully used. Contact your plan manager.');
+    return alerts;
+  }
+
+  if (summary.percentSpent > summary.percentElapsed + 0.15 && summary.daysRemaining > 0) {
+    const weeksEarly = Math.round((summary.remaining / Math.max(1, summary.dailyBurn)) / 7);
+    alerts.push(`You are spending faster than planned. At this rate, funds may run out ${weeksEarly} week${weeksEarly !== 1 ? 's' : ''} early.`);
+  }
+
+  if (summary.daysRemaining < 30 && summary.remaining > summary.totalBudget * 0.3) {
+    alerts.push(`You have ${summary.daysRemaining} days left but ${Math.round(summary.remaining / summary.totalBudget * 100)}% of your budget unspent. Consider booking additional supports.`);
+  }
+
+  if (summary.status === 'over' && summary.percentSpent <= summary.percentElapsed + 0.15) {
+    alerts.push('Your spending is slightly above plan. Keep an eye on upcoming bookings.');
+  }
+
+  return alerts;
+}

@@ -17,6 +17,7 @@ import {
   MaxFontScale,
 } from "@/constants/theme";
 import { ensureDefaultBoard, isValidUUID } from "@/lib/boards";
+import { fuzzyMatchSymbolLabel } from "@/lib/symbolAliases";
 import { errorCode, errorMessage } from "@/lib/errors";
 import { MulberrySymbol, getSymbolById, searchSymbols } from "@/lib/mulberry";
 import { supabase } from "@/lib/supabase";
@@ -79,6 +80,7 @@ export default function CellEditScreen() {
   const [saving, setSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showError, setShowError] = useState(false);
+  const [typoSuggestion, setTypoSuggestion] = useState<string | null>(null);
 
   // Legacy keys (e.g. 'clothing' on an old cell) resolve to their new
   // merged folder so the picker doesn't crash on missing colour/icon.
@@ -172,6 +174,13 @@ export default function CellEditScreen() {
         description: "Give this cell a short label that the app can speak.",
       });
       return;
+    }
+    // Helper 9: Typo fixer — surface suggestion if label looks misspelled
+    if (type === 'symbol' && !mulberryId && !customUri && !iconName) {
+      const suggestion = fuzzyMatchSymbolLabel(trimmed);
+      if (suggestion && suggestion.toLowerCase() !== trimmed.toLowerCase()) {
+        setTypoSuggestion(suggestion);
+      }
     }
     setSaving(true);
     try {
@@ -329,6 +338,41 @@ export default function CellEditScreen() {
           )}
         </TouchableOpacity>
       </View>
+
+      {/* Helper 9: Typo suggestion banner */}
+      {typoSuggestion && (
+        <View style={{
+          margin: 16, padding: 12, borderRadius: 12,
+          backgroundColor: 'rgba(255,159,10,0.14)',
+          borderWidth: 0.5, borderColor: 'rgba(255,159,10,0.45)',
+          flexDirection: 'row', alignItems: 'center', gap: 10,
+        }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.text, fontFamily: Fonts.semibold, fontSize: 14 }}>
+              Did you mean "{typoSuggestion}"?
+            </Text>
+            <Text style={{ color: colors.textSecondary, fontFamily: Fonts.regular, fontSize: 12, marginTop: 2 }}>
+              Tap to use that symbol instead
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => { setLabel(typoSuggestion); setTypoSuggestion(null); }}
+            style={{ backgroundColor: 'rgba(255,159,10,0.22)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Use ${typoSuggestion}`}
+          >
+            <Text style={{ color: '#FF9F0A', fontFamily: Fonts.semibold, fontSize: 13 }}>Use it</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setTypoSuggestion(null)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss suggestion"
+          >
+            <Ionicons name="close" size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {showSuccess && (
         <View style={{

@@ -4,6 +4,7 @@ import { Fonts, FontSize, MIN_TOUCH_TARGET, Radius, Shadow, Spacing, MaxFontScal
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
+import { formatForNaturalSpeech } from '@/lib/speakNormalize';
 import { useAppStore } from '@/store/appStore';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -274,7 +275,8 @@ export default function KeyboardScreen() {
     }
     if (isSpeaking) { stop(); return; }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    speak(text);
+    // Helper 12: insert prosody pauses in long sentences before TTS
+    speak(formatForNaturalSpeech(text));
     if (!history.includes(text.trim())) setHistory((h) => [text.trim(), ...h].slice(0, 20));
     if (logEnabled && session?.user.id) {
       supabase.from('communication_logs').insert({
