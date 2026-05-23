@@ -518,13 +518,63 @@ export default function CellEditScreen() {
             },
           ]}
           value={label}
-          onChangeText={setLabel}
+          onChangeText={(text) => {
+            setLabel(text);
+            // Helper 9: live typo check — only when no symbol selected yet
+            if (!mulberryId && !customUri && !iconName && text.trim().length > 3) {
+              const suggestion = fuzzyMatchSymbolLabel(text.trim());
+              if (suggestion && suggestion.toLowerCase() !== text.trim().toLowerCase()) {
+                setTypoSuggestion(suggestion);
+              } else {
+                setTypoSuggestion(null);
+              }
+            } else {
+              setTypoSuggestion(null);
+            }
+          }}
           placeholder={type === "folder" ? "e.g. Mealtime" : "e.g. water"}
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Cell title"
           maxLength={32}
           returnKeyType="done"
         />
+
+        {/* Helper 9: Typo suggestion — only shown for symbol cells with no image chosen yet */}
+        {typoSuggestion && type === 'symbol' && !mulberryId && !customUri && (
+          <TouchableOpacity
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: colors.primaryLight,
+              borderRadius: Radius.md,
+              paddingHorizontal: Spacing.sm,
+              paddingVertical: 8,
+              marginTop: 4,
+              gap: 8,
+              minHeight: MIN_TOUCH_TARGET,
+            }}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setLabel(typoSuggestion);
+              setTypoSuggestion(null);
+              // Auto-search mulberry for the corrected label
+              const results = searchSymbols(typoSuggestion, 1);
+              if (results[0]) {
+                setMulberryId(results[0].id);
+                setSource('search');
+              }
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Did you mean ${typoSuggestion}? Tap to use that symbol.`}
+          >
+            <Ionicons name="bulb-outline" size={16} color={colors.primary} />
+            <Text style={{ fontSize: FontSize.sm, fontFamily: Fonts.medium, color: colors.primaryDark, flex: 1 }}
+              maxFontSizeMultiplier={MaxFontScale.body}
+            >
+              Did you mean <Text style={{ fontFamily: Fonts.bold }}>{typoSuggestion}</Text>? Tap to use that symbol.
+            </Text>
+          </TouchableOpacity>
+        )}
 
         {/* ── Category picker ── */}
         <Text

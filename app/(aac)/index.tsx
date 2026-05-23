@@ -476,6 +476,10 @@ export default function HomeScreen() {
   const removeLastWord = useAppStore((s) => s.removeLastWord);
   const removeWordAt = useAppStore((s) => s.removeWordAt);
   const clear = useAppStore((s) => s.clear);
+  const undoClear = useAppStore((s) => s.undoClear);
+  const lastClearedWords = useAppStore((s) => s.lastClearedWords);
+  const sessionSentences = useAppStore((s) => s.sessionSentences);
+  const pushSessionSentence = useAppStore((s) => s.pushSessionSentence);
   const speak = useAppStore((s) => s.speak);
   const previewSpeak = useAppStore((s) => s.previewSpeak);
   const isSpeaking = useAppStore((s) => s.isSpeaking);
@@ -503,6 +507,11 @@ export default function HomeScreen() {
   const [bilingualLang, setBilingualLang] = useState<string>("en");
   // Celebration burst state
   const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
+  // Helper 1: undo window — shows Undo label on clear button for 3s
+  const [showUndo, setShowUndo] = useState(false);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Helper 4: session sentence tray visibility
+  const [sentenceTrayOpen, setSentenceTrayOpen] = useState(false);
   const speakBtnRef = useRef<View>(null);
   // #8 Scanning mode state
   const [scanPhase, setScanPhase] = useState<"row" | "col">("row");
@@ -1123,6 +1132,8 @@ export default function HomeScreen() {
     }
     haptics.success();
     lastSpokenRef.current = text;
+    // Helper 4: push full sentence to session tray (only for multi-word utterances)
+    if (words.length >= 2) pushSessionSentence(text);
     speak(text);
     // Celebration burst for sentences of 4+ words
     if (words.length >= 4 && speakBtnRef.current) {
@@ -1144,6 +1155,12 @@ export default function HomeScreen() {
     haptics.press();
     if (skipAnim || words.length === 0) {
       clear();
+      // Helper 1: start undo window
+      if (words.length > 0) {
+        setShowUndo(true);
+        if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+        undoTimerRef.current = setTimeout(() => setShowUndo(false), 3000);
+      }
       return;
     }
     Animated.parallel([
@@ -1161,6 +1178,10 @@ export default function HomeScreen() {
       clear();
       sweepX.setValue(0);
       sweepOp.setValue(1);
+      // Helper 1: start 3-second undo window after animation completes
+      setShowUndo(true);
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = setTimeout(() => setShowUndo(false), 3000);
     });
   }, [haptics, skipAnim, words.length, clear, sweepX, sweepOp]);
 
@@ -1419,21 +1440,35 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={[
                 styles.sentenceActionBtn,
-                { backgroundColor: colors.searchBg },
+                { backgroundColor: showUndo ? colors.warning : colors.searchBg },
               ]}
-              onPress={handleClear}
-              disabled={words.length === 0}
+              onPress={() => {
+                haptics.tap();
+                if (showUndo && lastClearedWords.length > 0) {
+                  undoClear();
+                  setShowUndo(false);
+                  if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+                } else {
+                  handleClear();
+                }
+              }}
+              disabled={words.length === 0 && !showUndo}
               accessibilityRole="button"
-              accessibilityLabel="Clear all words"
+              accessibilityLabel={showUndo ? "Undo clear" : "Clear all words"}
+              accessibilityHint={showUndo ? "Restores the sentence you just cleared" : undefined}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Ionicons
-                name="close-circle-outline"
-                size={25}
-                color={
-                  words.length ? colors.textSecondary : colors.textTertiary
-                }
-              />
+              {showUndo ? (
+                <Ionicons name="arrow-undo" size={22} color={colors.white} />
+              ) : (
+                <Ionicons
+                  name="close-circle-outline"
+                  size={25}
+                  color={
+                    words.length ? colors.textSecondary : colors.textTertiary
+                  }
+                />
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -1499,6 +1534,34 @@ export default function HomeScreen() {
                 <Ionicons name="search" size={20} color={colors.primary} />
               </TouchableOpacity>
             </Animated.View>
+
+            {/* Helper 4: Session sentence tray — shows last 5 spoken sentences */}
+            {sessionSentences.length > 0 && (
+              <TouchableOpacity
+                style={[
+                  styles.iconBtn,
+                  {
+                    backgroundColor: sentenceTrayOpen ? colors.primaryLight : colors.searchBg,
+                    borderWidth: 1.5,
+                    borderColor: sentenceTrayOpen ? colors.primary : colors.searchBorder,
+                  },
+                ]}
+                onPress={() => {
+                  haptics.press();
+                  setSentenceTrayOpen((v) => !v);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Recent sentences"
+                accessibilityHint="Shows sentences you spoke in this session"
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons
+                  name="time-outline"
+                  size={20}
+                  color={sentenceTrayOpen ? colors.primary : colors.primary}
+                />
+              </TouchableOpacity>
+            )}
 
             {/* Speech rate — tap to cycle 1× / 1.5× / 0.5× */}
             <SpeechRateButton />
@@ -1696,10 +1759,73 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* ══════════════════════════════════════════════════
-         CATEGORY PILLS - pinned horizontal strip
-          (Back chip prepended when inside a sub-board.)
-          ══════════════════════════════════════════════════ */}
+      {/* ── Helper 4: Session sentence tray — slides in below speech bar ── */}
+      {sentenceTrayOpen && sessionSentences.length > 0 && (
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: colors.separator,
+            paddingHorizontal: Spacing.md,
+            paddingVertical: Spacing.sm,
+            ...Shadow.sm,
+          }}
+          accessible
+          accessibilityLabel="Recent sentences from this session"
+        >
+          <Text
+            style={{
+              fontSize: 10,
+              fontFamily: Fonts.semibold,
+              color: colors.textMuted,
+              letterSpacing: 0.5,
+              marginBottom: 6,
+            }}
+            maxFontSizeMultiplier={1}
+          >
+            THIS SESSION
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {sessionSentences.map((sentence, i) => (
+              <TouchableOpacity
+                key={`${i}-${sentence}`}
+                style={{
+                  backgroundColor: colors.primaryLight,
+                  borderRadius: Radius.lg,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderWidth: 1,
+                  borderColor: colors.primary + '40',
+                  minHeight: 44,
+                  justifyContent: 'center',
+                  maxWidth: 240,
+                }}
+                onPress={() => {
+                  haptics.success();
+                  setSentenceTrayOpen(false);
+                  handleSentencePrediction(sentence);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Repeat: ${sentence}`}
+                accessibilityHint="Fills and speaks this sentence"
+              >
+                <Text
+                  style={{
+                    fontSize: FontSize.sm,
+                    fontFamily: Fonts.medium,
+                    color: colors.primaryDark,
+                  }}
+                  numberOfLines={2}
+                  maxFontSizeMultiplier={MaxFontScale.compact}
+                >
+                  {sentence}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
       {/* Offline banner — shown when last fetch failed */}
       {isOffline && (
         <View

@@ -244,11 +244,6 @@ function IOSTabBar({
       next ? 'Board locked' : 'Board unlocked',
       { description: next ? 'Edit controls hidden' : 'Edit controls restored' },
     );
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { toast: t } = require('@/lib/toast');
-    t.success(next ? 'Board locked' : 'Board unlocked', {
-      description: next ? 'Edit controls hidden' : 'Edit controls restored',
-    });
   }, [caregiverLocked, setCaregiverLocked, haptics]);
 
   return (
