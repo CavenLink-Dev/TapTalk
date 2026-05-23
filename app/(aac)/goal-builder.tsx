@@ -599,3 +599,7 @@ const styles = StyleSheet.create({
   },
   saveText: { fontSize: FontSize.body, fontFamily: Fonts.semibold },
 });
+
+import SuccessAnimation from '@/components/SuccessAnimation';
+import ErrorAnimation from '@/components/ErrorAnimation';
+import CelebrationBurst from '@/components/CelebrationBurst';

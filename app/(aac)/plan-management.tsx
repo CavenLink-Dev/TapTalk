@@ -244,7 +244,12 @@ export default function PlanManagementScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          <RefreshControl refreshing={refreshing}
+          ListHeaderComponent={
+            refreshing ? (
+              <PullToRefreshIndicator refreshing={refreshing} />
+            ) : null
+          } onRefresh={onRefresh} />
         }
       >
         {!plan ? (
@@ -643,3 +648,5 @@ const styles = StyleSheet.create({
   },
   linkLabel: { flex: 1, fontSize: FontSize.body, fontFamily: Fonts.regular },
 });
+
+import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';

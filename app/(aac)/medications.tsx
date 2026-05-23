@@ -13,6 +13,7 @@ import { useAppStore } from '@/store/appStore';
 import { scheduleMedicationReminder, cancelMedicationReminders } from '@/lib/notifications';
 import { Spacing, FontSize, Radius, MIN_TOUCH_TARGET, MaxFontScale } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
+import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import { Medication, MedicationLog } from '@/types/database';
 import SymbolImage from '@/components/SymbolImage';
 import { Ionicons } from '@expo/vector-icons';
@@ -209,8 +210,11 @@ export default function MedicationsScreen() {
           data={medications}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} tintColor={colors.primary} />}
-          ListHeaderComponent={<Text style={[styles.sectionTitle, themed.sectionTitle]}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} tintColor="transparent" />}
+          ListHeaderComponent={
+              <>
+                {refreshing && <PullToRefreshIndicator refreshing={refreshing} />}
+                <Text style={[styles.sectionTitle, themed.sectionTitle]}
             maxFontSizeMultiplier={MaxFontScale.body}
           >Scheduled Medications</Text>}
           renderItem={({ item }) => {

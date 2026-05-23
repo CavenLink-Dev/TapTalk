@@ -12,6 +12,7 @@ import { showActionSheet } from '@/lib/actionSheet';
 import { useAppStore } from '@/store/appStore';
 import { Spacing, FontSize, Radius, MIN_TOUCH_TARGET, Fonts, Shadow, MaxFontScale } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
+import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import { CRISIS_NUMBERS } from '@/constants/data';
 import { Incident } from '@/types/database';
 import { Ionicons } from '@expo/vector-icons';
@@ -188,7 +189,7 @@ export default function IncidentsScreen() {
           data={incidents}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={loading} onRefresh={loadIncidents} tintColor={colors.primary} />}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={loadIncidents} tintColor="transparent" />}
           renderItem={({ item }) => {
             const sev = getSeverity(item.severity);
             return (

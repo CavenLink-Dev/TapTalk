@@ -1,4 +1,5 @@
 import NavBar from '@/components/NavBar';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 import { Fonts, FontSize, Radius, Spacing, MaxFontScale } from '@/constants/theme';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/lib/theme';

@@ -360,8 +360,13 @@ export default function VenuesScreen() {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
+          ListHeaderComponent={
+            refreshing ? (
+              <PullToRefreshIndicator refreshing={refreshing} />
+            ) : null
+          }
               onRefresh={() => loadVenues("refresh")}
-              tintColor={colors.primary}
+              tintColor="transparent"
             />
           }
           renderItem={({ item }) => (
@@ -791,3 +796,5 @@ function useStyles() {
     [colors],
   );
 }
+
+import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';

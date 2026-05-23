@@ -10,6 +10,7 @@ import { useTheme } from '@/lib/theme';
 import { NDIS_SUPPORT_CATEGORIES } from '@/constants/data';
 import { Ionicons } from '@expo/vector-icons';
 import NavBar from '@/components/NavBar';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 import IOSSearchBar from '@/components/IOSSearchBar';
 import EmptyState from '@/components/EmptyState';
 

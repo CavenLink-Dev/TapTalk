@@ -726,3 +726,6 @@ function EvidenceFormModal({
     </Modal>
   );
 }
+
+import SuccessAnimation from '@/components/SuccessAnimation';
+import ErrorAnimation from '@/components/ErrorAnimation';

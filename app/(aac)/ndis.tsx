@@ -17,6 +17,7 @@ import { NDIS_SUPPORT_CATEGORIES } from '@/constants/data';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import NavBar from '@/components/NavBar';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 import SheetGrabber from '@/components/SheetGrabber';
 import BudgetBurnRateCard from '@/components/BudgetBurnRateCard';
 

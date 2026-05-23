@@ -9,6 +9,7 @@ import { useAppStore } from '@/store/appStore';
 import { Spacing, FontSize, Radius, MIN_TOUCH_TARGET, MaxFontScale } from '@/constants/theme';
 import { useTheme } from '@/lib/theme';
 import NavBar from '@/components/NavBar';
+import { CardRowSkeleton, BubbleSkeleton } from '@/components/SkeletonLoader';
 
 interface ServiceAgreement {
   id: string;
