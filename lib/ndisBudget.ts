@@ -120,5 +120,52 @@ export function computeBurnRate(state: NdisBudgetState, now: Date = new Date()):
 export function formatAud(n: number): string {
   const sign = n < 0 ? '-' : '';
   const abs = Math.abs(n);
-  return sign + '$' + abs.toLocaleString('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  return sign + '
+ + abs.toLocaleString('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+// ── Helper 8: Budget warning alerts ───────────────────────────────────────────
+/**
+ * Returns an array of plain-English warning strings based on the current
+ * burn rate summary. Empty array = no warnings (all clear).
+ *
+ * Surface these as banner alerts on the plan management screen.
+ */
+export function checkBudgetAlerts(summary: BurnRateSummary): string[] {
+  const alerts: string[] = [];
+
+  if (summary.status === 'depleted') {
+    alerts.push('Your NDIS budget is fully used. Contact your plan manager.');
+    return alerts;
+  }
+
+  // Spending faster than planned (>15% over expected)
+  if (summary.percentSpent > summary.percentElapsed + 0.15 && summary.daysRemaining > 0) {
+    const weeksEarly = Math.round(
+      (summary.remaining / Math.max(1, summary.dailyBurn)) / 7,
+    );
+    alerts.push(
+      `You are spending faster than planned. At this rate, funds may run out ${weeksEarly} week${weeksEarly !== 1 ? 's' : ''} early.`,
+    );
+  }
+
+  // Large remaining budget with little time left (under-spending)
+  if (
+    summary.daysRemaining < 30 &&
+    summary.remaining > summary.totalBudget * 0.3
+  ) {
+    alerts.push(
+      `You have ${summary.daysRemaining} days left but ${Math.round(summary.remaining / summary.totalBudget * 100)}% of your budget unspent. Consider booking additional supports.`,
+    );
+  }
+
+  // Mild overspend warning (10-15% over, not yet in depleted territory)
+  if (
+    summary.status === 'over' &&
+    summary.percentSpent <= summary.percentElapsed + 0.15
+  ) {
+    alerts.push('Your spending is slightly above plan. Keep an eye on upcoming bookings.');
+  }
+
+  return alerts;
 }

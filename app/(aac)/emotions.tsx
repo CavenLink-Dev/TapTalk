@@ -115,6 +115,7 @@ export default function EmotionsScreen() {
   );
   const session = useAppStore((s) => s.session);
   const speak = useAppStore((s) => s.speak);
+  const setCurrentEmotion = useAppStore((s) => s.setCurrentEmotion);
   const [logs, setLogs] = useState<EmotionLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
@@ -165,6 +166,8 @@ export default function EmotionsScreen() {
       if (__DEV__) console.warn("[emotions] save failed:", error.message);
       return;
     }
+    // Helper 3: store active emotion so AAC board can boost relevant phrases
+    setCurrentEmotion(selected);
     setNote("");
     setShowCoping(true);
     await loadLogs();

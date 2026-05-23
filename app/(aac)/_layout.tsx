@@ -229,8 +229,22 @@ function IOSTabBar({
   const useBlur = Platform.OS === "ios" && !reduceTransparency;
   const haptics = useAppHaptics();
   const { colors, scheme } = useTheme();
+  const setCaregiverLocked = useAppStore((s) => s.setCaregiverLocked);
+  const caregiverLocked = useAppStore((s) => s.caregiverLocked);
   const safeBottom = Math.max(insets?.bottom ?? 0, 0);
   const totalH = TAB_INNER_H + safeBottom;
+
+  // Helper 11: Quick-lock via long-press on More tab
+  const handleMoreLongPress = useCallback(() => {
+    const next = !caregiverLocked;
+    setCaregiverLocked(next);
+    haptics.press();
+    const { toast: toastLib } = require('@/lib/toast');
+    toastLib.success(
+      next ? 'Board locked' : 'Board unlocked',
+      { description: next ? 'Edit controls hidden' : 'Edit controls restored' },
+    );
+  }, [caregiverLocked, setCaregiverLocked, haptics]);
 
   return (
     <View
@@ -297,6 +311,7 @@ function IOSTabBar({
               tab={tab}
               focused={focused}
               onPress={onPress}
+              onLongPress={tab.name === 'more' ? handleMoreLongPress : undefined}
               colors={colors}
             />
           );
@@ -311,11 +326,13 @@ function TabItem({
   tab,
   focused,
   onPress,
+  onLongPress,
   colors,
 }: {
   tab: TabDef;
   focused: boolean;
   onPress: () => void;
+  onLongPress?: () => void;
   colors: ReturnType<typeof useTheme>["colors"];
 }) {
   const skipAnim = useReduceMotion();
@@ -374,6 +391,8 @@ function TabItem({
         position: "relative",
       }}
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={600}
       activeOpacity={1}
       accessibilityRole="tab"
       accessibilityLabel={tab.accessLabel}
