@@ -239,19 +239,16 @@ function IOSTabBar({
     const next = !caregiverLocked;
     setCaregiverLocked(next);
     haptics.press();
-<<<<<<< HEAD
     const { toast: toastLib } = require('@/lib/toast');
     toastLib.success(
       next ? 'Board locked' : 'Board unlocked',
       { description: next ? 'Edit controls hidden' : 'Edit controls restored' },
     );
-=======
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { toast: t } = require('@/lib/toast');
     t.success(next ? 'Board locked' : 'Board unlocked', {
       description: next ? 'Edit controls hidden' : 'Edit controls restored',
     });
->>>>>>> 1eea005d48477ff52a7da7cdb65f7c9b6843547d
   }, [caregiverLocked, setCaregiverLocked, haptics]);
 
   return (
@@ -266,11 +263,11 @@ function IOSTabBar({
         },
         Platform.OS === "ios"
           ? {
-              shadowColor: "#000",
-              shadowOffset: { width: 0, height: -1 },
-              shadowOpacity: scheme === "dark" ? 0.45 : 0.1,
-              shadowRadius: 8,
-            }
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: -1 },
+            shadowOpacity: scheme === "dark" ? 0.45 : 0.1,
+            shadowRadius: 8,
+          }
           : { elevation: 16 },
       ]}
     >
