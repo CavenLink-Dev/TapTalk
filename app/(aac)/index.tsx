@@ -23,7 +23,7 @@
  *   • Add symbol  → "+" tile inline in the grid (edit mode only)
  */
 
-import AppBackground from "@/components/AppBackground";
+import DragEditOverlay from "@/components/DragEditOverlay";
 import CelebrationBurst from "@/components/CelebrationBurst";
 import LoadingScreen from "@/components/LoadingScreen";
 import EmptyState from "@/components/EmptyState";
@@ -68,7 +68,7 @@ import {
   sortCells,
   type CellSortMode,
 } from "@/lib/services/cell-sorting";
-import { normalizeSpeakSequence } from "@/lib/speakNormalize";
+import { normalizeSpeakSequence, hasLetterRun, getSpokenPreview } from "@/lib/speakNormalize";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme";
 import { toast } from "@/lib/toast";
@@ -518,6 +518,9 @@ export default function HomeScreen() {
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Helper 4: session sentence tray visibility
   const [sentenceTrayOpen, setSentenceTrayOpen] = useState(false);
+  // Multi-select edit state
+  const [selectedCells, setSelectedCells] = useState<Set<string>>(new Set());
+  const glideActive = useRef(false);
   const speakBtnRef = useRef<View>(null);
   // #8 Scanning mode state
   const [scanPhase, setScanPhase] = useState<"row" | "col">("row");
@@ -854,6 +857,79 @@ export default function HomeScreen() {
     };
   }, [loadCells, session?.user.id]);
 
+  // ── Multi-select / drag-edit handlers ──────────────────────────────────────
+
+  const handleCellLongPress = useCallback(
+    (cell: Cell) => {
+      haptics.press();
+      if (!editMode) setEditMode(true);
+      // Enter glide-select mode and seed with this cell
+      glideActive.current = true;
+      setSelectedCells(prev => {
+        const next = new Set(prev);
+        next.add(cell.id);
+        return next;
+      });
+    },
+    [editMode, haptics, setEditMode],
+  );
+
+  const handleCellGlide = useCallback(
+    (cell: Cell) => {
+      if (!glideActive.current || !editMode) return;
+      setSelectedCells(prev => {
+        if (prev.has(cell.id)) return prev;
+        haptics.tap();
+        const next = new Set(prev);
+        next.add(cell.id);
+        return next;
+      });
+    },
+    [editMode, haptics],
+  );
+
+  const handleGlideEnd = useCallback(() => {
+    glideActive.current = false;
+  }, []);
+
+  const handleMoveToFolder = useCallback(
+    async (cellIds: string[], targetBoardId: string) => {
+      if (!session?.user.id) return;
+      const { error } = await supabase
+        .from('cells')
+        .update({ board_id: targetBoardId })
+        .in('id', cellIds)
+        .eq('user_id', session.user.id);
+      if (error) {
+        toast.error('Could not move cells', { description: error.message });
+      } else {
+        toast.success(`Moved ${cellIds.length} item${cellIds.length !== 1 ? 's' : ''}`);
+        setSelectedCells(new Set());
+        loadCells();
+      }
+    },
+    [session?.user.id, loadCells],
+  );
+
+  const handleDeleteSelected = useCallback(
+    async (cellIds: string[]) => {
+      if (!session?.user.id) return;
+      const { error } = await supabase
+        .from('cells')
+        .delete()
+        .in('id', cellIds)
+        .eq('user_id', session.user.id);
+      if (error) {
+        toast.error('Could not delete', { description: error.message });
+      } else {
+        toast.success(`Deleted ${cellIds.length} item${cellIds.length !== 1 ? 's' : ''}`);
+        setSelectedCells(new Set());
+        loadCells();
+      }
+    },
+    [session?.user.id, loadCells],
+  );
+
   // ── Handlers ──────────────────────────────────────────────
   const handleCellPress = useCallback(
     async (cell: Cell) => {
@@ -1152,7 +1228,10 @@ export default function HomeScreen() {
             scanHighlightColor ??
             (searchHighlight?.id === item.id ? searchHighlight.color : null)
           }
+          selected={selectedCells.has(item.id)}
           onPress={handleCellPress}
+          onLongPress={handleCellLongPress}
+          onGlide={handleCellGlide}
           selectOnRelease={selectOnReleaseEnabled}
           dwellEnabled={dwellTimeEnabled}
           dwellMs={dwellTimeMs}
@@ -1163,6 +1242,9 @@ export default function HomeScreen() {
     [
       editMode,
       handleCellPress,
+      handleCellLongPress,
+      handleCellGlide,
+      selectedCells,
       searchHighlight,
       TILE_SIZE,
       TILE_SYMBOL_SIZE,
@@ -1476,6 +1558,41 @@ export default function HomeScreen() {
                     accessibilityLabel={`${words.length} words in sentence`}
                   >
                     <Text style={styles.wordCountText}>{words.length}</Text>
+                  </View>
+                )}
+                {/* Letter-run preview — shows "Apple" when A·P·P·L·E is in bar */}
+                {hasLetterRun(words) && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      bottom: -18,
+                      left: 0,
+                      right: 0,
+                      alignItems: 'center',
+                    }}
+                    pointerEvents="none"
+                  >
+                    <View
+                      style={{
+                        backgroundColor: colors.primary + '22',
+                        borderRadius: Radius.full,
+                        paddingHorizontal: 10,
+                        paddingVertical: 2,
+                        borderWidth: 1,
+                        borderColor: colors.primary + '44',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: FontSize.caption1,
+                          fontFamily: Fonts.semibold,
+                          color: colors.primary,
+                        }}
+                        maxFontSizeMultiplier={1}
+                      >
+                        will say: {getSpokenPreview(words)}
+                      </Text>
+                    </View>
                   </View>
                 )}
               </Animated.View>
@@ -2239,6 +2356,18 @@ export default function HomeScreen() {
         onSpeakPhrase={handleSpeakPhrase}
         onPhraseAdded={loadCells}
       />
+
+      {/* Multi-select drag-edit overlay */}
+      {editMode && (
+        <DragEditOverlay
+          cells={cells}
+          tileSize={TILE_SIZE}
+          numCols={NUM_COLS}
+          onSelectionChange={setSelectedCells}
+          onMoveToFolder={handleMoveToFolder}
+          onDelete={handleDeleteSelected}
+        />
+      )}
 
       {/* Bulk-save overlay */}
       {bulkSaving && (

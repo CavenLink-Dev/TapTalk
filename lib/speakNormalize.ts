@@ -15,11 +15,52 @@
  *     name or skip entirely are mapped to spoken equivalents.
  *   • Common AAC multi-word phrases that need a spoken override are handled
  *     here so every call-site automatically benefits.
+ *   • Letter-run detection: consecutive single-letter words ["A","P","P","L","E"]
+ *     are collapsed into the spoken word "Apple" before TTS receives them.
+ *     Mixed sequences ["I","want","A","P","P","L","E"] become "I want Apple".
  */
+
+// ── Pronunciation expansion (client-side, for expo-speech fallback) ──────────
+// Mirrors the server-side expansion in supabase/functions/elevenlabs-tts/index.ts
+// so device TTS also pronounces these correctly when ElevenLabs is unavailable.
+
+const CLIENT_EXPANSIONS: Array<[RegExp, string]> = [
+  [/\bNDIS\b/g,        'en-dis'],
+  [/\bNDIA\b/g,        'en-dia'],
+  [/\bOT\b/g,          'occupational therapist'],
+  [/\bST\b/g,          'speech therapist'],
+  [/\bGP\b/g,          'G P'],
+  [/\bAAC\b/g,         'augmentative communication'],
+  [/\bED\b/g,          'emergency department'],
+  [/\bICU\b/g,         'intensive care unit'],
+  [/\bMRI\b/g,         'M R I'],
+  [/\bBP\b/g,          'blood pressure'],
+  [/\bHR\b/g,          'heart rate'],
+  [/\bPls\b/gi,        'please'],
+  [/\b&\b/g,           'and'],
+  [/\betc\.\b/gi,      'etcetera'],
+  [/\bappt\b/gi,       'appointment'],
+  [/\bmeds\b/gi,       'medications'],
+  [/\bmed\b/gi,        'medication'],
+  [/\bw\/\b/g,         'with'],
+  [/\bw\/o\b/g,        'without'],
+  [/\b(\d+)mg\b/g,     '$1 milligrams'],
+  [/\b(\d+)ml\b/g,     '$1 millilitres'],
+  [/\b(\d+)kg\b/g,     '$1 kilograms'],
+  [/\b(\d+)hrs?\b/g,   '$1 hours'],
+  [/\b(\d+)mins?\b/g,  '$1 minutes'],
+];
+
+export function expandAbbreviations(text: string): string {
+  let out = text;
+  for (const [pattern, replacement] of CLIENT_EXPANSIONS) {
+    out = out.replace(pattern, replacement);
+  }
+  return out;
+}
 
 // ── Symbol character overrides ──────────────────────────────────────────────
 
-/** Exact-match tokens (trimmed) that need explicit spoken replacements. */
 const SYMBOL_OVERRIDES: Record<string, string> = {
   "&": "and",
   "+": "plus",
@@ -40,26 +81,62 @@ const SYMBOL_OVERRIDES: Record<string, string> = {
   "~": "about",
 };
 
-// ── Single-letter pronunciation set ─────────────────────────────────────────
+// ── Single-letter detection ──────────────────────────────────────────────────
+
+/** Returns true when a word chip is a single A–Z letter (spelling tile). */
+function isLetterTile(word: string): boolean {
+  return /^[A-Za-z]$/.test(word.trim());
+}
 
 /**
- * Uppercase single characters that iOS TTS announces as "Capital X".
- * Lowercasing prevents the letter-name announcement while keeping the
- * intended phoneme identical (the pronoun "I" and the letter "i" sound
- * the same; the article "A" and the letter "a" sound the same).
+ * Collapses runs of consecutive single-letter words into whole words.
+ *
+ * Examples:
+ *   ["A","P","P","L","E"]              → ["Apple"]
+ *   ["I","want","A","P","P","L","E"]   → ["I","want","Apple"]
+ *   ["H","I"]                          → ["Hi"]
+ *   ["I","need","help"]                → ["I","need","help"]  (unchanged)
+ *
+ * The joined word is title-cased (first letter upper, rest lower) so TTS
+ * reads it as a normal English word rather than an acronym.
  */
+export function collapseLetterRuns(words: string[]): string[] {
+  const result: string[] = [];
+  let run: string[] = [];
+
+  const flushRun = () => {
+    if (run.length === 0) return;
+    if (run.length === 1) {
+      // Single isolated letter — keep as lowercase letter sound, not a word
+      result.push(run[0].toLowerCase());
+    } else {
+      // Multiple letters → join into a word, title-case it
+      const joined = run.join("").toLowerCase();
+      result.push(joined.charAt(0).toUpperCase() + joined.slice(1));
+    }
+    run = [];
+  };
+
+  for (const word of words) {
+    if (isLetterTile(word)) {
+      run.push(word);
+    } else {
+      flushRun();
+      result.push(word);
+    }
+  }
+  flushRun();
+
+  return result;
+}
+
+// ── Single-letter pronunciation set ─────────────────────────────────────────
+
 const UPPERCASE_LETTER_FIX = /^[A-Z]$/;
 
 // ── Multi-word phrase overrides ──────────────────────────────────────────────
 
-/**
- * Whole-phrase replacements for AAC labels that look unusual but need a
- * natural spoken form.  Keys must be lowercased for the lookup below.
- */
-const PHRASE_OVERRIDES: Record<string, string> = {
-  // Add per-report entries here as new issues surface, e.g.:
-  // 'all done': 'all done',  // already fine; just a template
-};
+const PHRASE_OVERRIDES: Record<string, string> = {};
 
 const TERMINAL_PUNCTUATION = /[.!?]$/;
 
@@ -71,51 +148,39 @@ function withTerminalPause(text: string): string {
 
 // ── Main export ──────────────────────────────────────────────────────────────
 
-/**
- * Normalize `raw` text before passing it to `Speech.speak` or ElevenLabs.
- *
- * - Empty / whitespace-only input is returned as-is.
- * - Symbol characters are replaced with their spoken equivalent.
- * - Single uppercase letters are lowercased to suppress "Capital X" reading.
- * - Any other single character is returned unchanged.
- * - Multi-word text is returned unchanged unless a phrase override applies.
- *
- * This function is intentionally conservative: it touches only the known
- * problem cases so it cannot accidentally alter a well-formed sentence.
- */
 export function normalizeSpeakText(raw: string): string {
   const text = raw.trim();
   if (!text) return text;
 
-  // 1. Exact-match symbol override (e.g. "&" → "and")
   if (Object.prototype.hasOwnProperty.call(SYMBOL_OVERRIDES, text)) {
     return SYMBOL_OVERRIDES[text];
   }
 
-  // 2. Single character: lowercase uppercase letters to suppress "Capital X"
   if (text.length === 1) {
     if (UPPERCASE_LETTER_FIX.test(text)) return text.toLowerCase();
     return text;
   }
 
-  // 3. Multi-word phrase override
   const lower = text.toLowerCase();
   if (Object.prototype.hasOwnProperty.call(PHRASE_OVERRIDES, lower)) {
     return PHRASE_OVERRIDES[lower];
   }
 
-  // 4. Default: return unchanged
-  return text;
+  // Expand abbreviations for device TTS fallback
+  return expandAbbreviations(text);
 }
 
 /**
- * Joins AAC picture labels with a tiny phrase boundary between each selected
- * picture. Native TTS engines do not expose a reliable short-pause API, but a
- * light full stop gives AVSpeech/Android TTS enough prosody to finish consonants
- * like the "k" in "park" before moving on.
+ * Joins AAC picture labels for the Speak button.
+ *
+ * Pipeline:
+ *   1. Collapse letter runs (["A","P","P","L","E"] → ["Apple"])
+ *   2. Normalize each resulting token
+ *   3. Add terminal pause punctuation for prosody
+ *   4. Join with spaces
  */
 export function normalizeSpeakSequence(words: string[]): string {
-  return words
+  return collapseLetterRuns(words)
     .map((word) => normalizeSpeakText(word))
     .filter(Boolean)
     .map(withTerminalPause)
@@ -123,49 +188,27 @@ export function normalizeSpeakSequence(words: string[]): string {
 }
 
 /**
- * Single-tile previews are short enough that final consonants can get clipped
- * by some device voices. A terminal full stop encourages a complete utterance.
+ * Single-tile preview speak — speaks the individual letter sound
+ * (not "Capital A", just "a") when a letter tile is tapped alone.
  */
 export function normalizePreviewSpeakText(raw: string): string {
   const normalized = normalizeSpeakText(raw);
   return normalized ? withTerminalPause(normalized) : normalized;
 }
 
-// ── Helper 5: Terminal words that signal a sentence boundary ─────────────────
-// When the last word in a sequence is a terminal word, the next utterance
-// gets a heavier pause (extra full stop in the normalised string).
+// ── Helper 5: Terminal words ─────────────────────────────────────────────────
+
 export const TERMINAL_WORDS = new Set([
-  "please",
-  "thanks",
-  "thank you",
-  "bye",
-  "goodbye",
-  "done",
-  "finished",
-  "yes",
-  "no",
-  "okay",
-  "ok",
-  "stop",
-  "help",
-  "go",
+  "please", "thanks", "thank you", "bye", "goodbye",
+  "done", "finished", "yes", "no", "okay", "ok", "stop", "help", "go",
 ]);
 
 export function isTerminalWord(word: string): boolean {
   return TERMINAL_WORDS.has(word.trim().toLowerCase());
 }
 
-// ── Helper 12: Natural speech formatter for long keyboard sentences ───────────
-/**
- * Inserts commas before coordinating conjunctions in sentences over 60
- * characters so TTS engines produce natural pauses.
- *
- * Rules:
- *   - Only triggers for text longer than 60 characters
- *   - Inserts comma before: and, but, so, because, then
- *   - Never inserts two consecutive commas
- *   - Leaves short phrases completely untouched
- */
+// ── Helper 12: Natural speech formatter ─────────────────────────────────────
+
 export function formatForNaturalSpeech(text: string): string {
   if (text.trim().length <= 60) return text;
   const CONJUNCTIONS = /\b(and|but|so|because|then)\b/gi;
@@ -176,4 +219,35 @@ export function formatForNaturalSpeech(text: string): string {
       return `, ${match}`;
     })
     .replace(/,\s*,/g, ",");
+}
+
+// ── Letter run detector (for UI chip display) ────────────────────────────────
+
+/**
+ * Returns true when the words array contains a run of 2+ consecutive
+ * single-letter tiles. Used by the speech bar to show the joined preview chip.
+ */
+export function hasLetterRun(words: string[]): boolean {
+  let consecutive = 0;
+  for (const w of words) {
+    if (isLetterTile(w)) {
+      consecutive++;
+      if (consecutive >= 2) return true;
+    } else {
+      consecutive = 0;
+    }
+  }
+  return false;
+}
+
+/**
+ * Returns a human-readable preview of what will be spoken.
+ * Used by the speech bar chip display so users can see "Apple"
+ * rather than "A · P · P · L · E" when in spelling mode.
+ */
+export function getSpokenPreview(words: string[]): string {
+  return collapseLetterRuns(words)
+    .map((w) => normalizeSpeakText(w))
+    .filter(Boolean)
+    .join(" ");
 }

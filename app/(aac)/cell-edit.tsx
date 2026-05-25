@@ -28,11 +28,12 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -81,6 +82,16 @@ export default function CellEditScreen() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [showError, setShowError] = useState(false);
   const [typoSuggestion, setTypoSuggestion] = useState<string | null>(null);
+  // Placement picker — shown after symbol is built, before it's committed to DB
+  const [showPlacementPicker, setShowPlacementPicker] = useState(false);
+  const [pendingCellData, setPendingCellData] = useState<null | {
+    label: string;
+    symbol_url: string | null;
+    emoji: string | null;
+    color: string;
+    category: string;
+    sub_board_id: string | null;
+  }>(null);
 
   // Legacy keys (e.g. 'clothing' on an old cell) resolve to their new
   // merged folder so the picker doesn't crash on missing colour/icon.
@@ -239,23 +250,18 @@ export default function CellEditScreen() {
       const iconGlyph =
         type === "folder" ? `icon:${iconName ?? "folder"}` : (iconName ?? null);
 
-      const { error: insErr } = await supabase.from("cells").insert({
-        board_id: targetBoardId,
-        user_id: userId,
+      // Show placement picker — user chooses where to put the cell
+      setPendingCellData({
         label: trimmed,
         symbol_url,
         emoji: iconGlyph,
         color: catColor,
         category: cat.key,
-        position:
-          cells.length > 0 ? Math.max(...cells.map((c) => c.position)) + 1 : 0,
-        is_hidden: false,
-        sub_board_id: subBoardId,
+        sub_board_id: subBoardId ?? null,
       });
-      if (insErr) throw insErr;
-
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setShowSuccess(true);
+      setSaving(false);
+      setShowPlacementPicker(true);
+      return;
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setShowError(true);
@@ -274,6 +280,123 @@ export default function CellEditScreen() {
     }
   };
 
+  // ── Placement picker handlers ──────────────────────────────────────────
+
+  /** Add directly to the current board root */
+  const commitToBoard = useCallback(async (boardId: string) => {
+    const userId = session?.user.id;
+    if (!userId || !pendingCellData) return;
+    setSaving(true);
+    const { error } = await supabase.from('cells').insert({
+      board_id: boardId,
+      user_id: userId,
+      ...pendingCellData,
+      position: cells.length > 0 ? Math.max(...cells.map(c => c.position)) + 1 : 0,
+      is_hidden: false,
+    });
+    setSaving(false);
+    if (error) {
+      toast.error('Could not save', { description: error.message });
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setShowSuccess(true);
+      setShowPlacementPicker(false);
+      setPendingCellData(null);
+    }
+  }, [session?.user.id, pendingCellData, cells]);
+
+  /** Add into a specific existing folder's sub-board */
+  const commitToFolder = useCallback(async (folder: { sub_board_id: string; id: string }) => {
+    const userId = session?.user.id;
+    if (!userId || !pendingCellData) return;
+    setSaving(true);
+    // Get current cell count in the sub-board for position
+    const { count } = await supabase
+      .from('cells')
+      .select('id', { count: 'exact', head: true })
+      .eq('board_id', folder.sub_board_id);
+    const { error } = await supabase.from('cells').insert({
+      board_id: folder.sub_board_id,
+      user_id: userId,
+      ...pendingCellData,
+      position: count ?? 0,
+      is_hidden: false,
+    });
+    setSaving(false);
+    if (error) {
+      toast.error('Could not save', { description: error.message });
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setShowSuccess(true);
+      setShowPlacementPicker(false);
+      setPendingCellData(null);
+    }
+  }, [session?.user.id, pendingCellData]);
+
+  /**
+   * Auto Create Path — finds or creates the folder chain matching the cell's
+   * category, then places the symbol at the deepest level.
+   * e.g. Food → Lunch → [symbol here]
+   */
+  const commitAutoPath = useCallback(async (defaultBoardId: string) => {
+    const userId = session?.user.id;
+    if (!userId || !pendingCellData) return;
+    setSaving(true);
+    try {
+      // Find existing category folder on root board
+      const catKey = pendingCellData.category;
+      const catFolder = cells.find(c => c.category === catKey && !!c.sub_board_id);
+      let targetBoardId = catFolder?.sub_board_id ?? defaultBoardId;
+
+      if (!catFolder) {
+        // Create the category folder if it doesn't exist
+        const { data: newSub } = await supabase.from('boards').insert({
+          user_id: userId,
+          name: pendingCellData.category,
+          is_default: false,
+        }).select('id').single();
+        if (newSub?.id) {
+          await supabase.from('cells').insert({
+            board_id: defaultBoardId,
+            user_id: userId,
+            label: pendingCellData.category,
+            symbol_url: null,
+            color: pendingCellData.color,
+            category: catKey,
+            position: cells.length,
+            is_hidden: false,
+            sub_board_id: newSub.id,
+            emoji: `icon:folder`,
+          });
+          targetBoardId = newSub.id;
+        }
+      }
+
+      // Place symbol in the target board
+      const { count } = await supabase
+        .from('cells')
+        .select('id', { count: 'exact', head: true })
+        .eq('board_id', targetBoardId);
+      const { error } = await supabase.from('cells').insert({
+        board_id: targetBoardId,
+        user_id: userId,
+        ...pendingCellData,
+        position: count ?? 0,
+        is_hidden: false,
+      });
+      if (error) throw error;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.success('Added to path', { description: `Placed in ${pendingCellData.category}` });
+      setShowSuccess(true);
+      setShowPlacementPicker(false);
+      setPendingCellData(null);
+    } catch (err: any) {
+      toast.error('Could not auto-place', { description: err?.message });
+    } finally {
+      setSaving(false);
+    }
+  }, [session?.user.id, pendingCellData, cells]);
+
   // ── Type-ahead search results ──────────────────────────────────────────
   const searchHits = useMemo(
     () => (source === "search" ? searchSymbols(searchQ, 60) : []),
@@ -284,6 +407,118 @@ export default function CellEditScreen() {
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}
     >
+      {/* ── Placement Picker Modal ─────────────────────────────────────────── */}
+      <Modal
+        visible={showPlacementPicker}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowPlacementPicker(false)}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+          <View style={{ padding: Spacing.lg, gap: Spacing.md }}>
+            <Text style={{ fontFamily: Fonts.black, fontSize: FontSize.xxl, color: colors.text }}>
+              Where to add?
+            </Text>
+            <Text style={{ fontFamily: Fonts.regular, fontSize: FontSize.callout, color: colors.textSecondary }}>
+              Choose where "{pendingCellData?.label}" will appear.
+            </Text>
+
+            {/* Option 1: Add to Board (root) */}
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+                backgroundColor: colors.surface, borderRadius: Radius.lg,
+                padding: Spacing.md, borderWidth: 1, borderColor: colors.border,
+                minHeight: 72,
+              }}
+              onPress={async () => {
+                const boardId = await ensureDefaultBoard(session?.user.id ?? '');
+                if (boardId) commitToBoard(boardId);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Add to main board"
+            >
+              <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.primary + '20', justifyContent: 'center', alignItems: 'center' }}>
+                <Ionicons name="grid" size={24} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: Fonts.bold, fontSize: FontSize.md, color: colors.text }}>Add to Board</Text>
+                <Text style={{ fontFamily: Fonts.regular, fontSize: FontSize.sm, color: colors.textSecondary }}>
+                  Places the symbol on your main Talk board
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+            </TouchableOpacity>
+
+            {/* Option 2: Add to Existing Folder */}
+            {existingFolders.length > 0 && (
+              <View style={{ gap: 8 }}>
+                <Text style={{ fontFamily: Fonts.semibold, fontSize: FontSize.xs, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, paddingHorizontal: 4 }}>
+                  Add to Folder
+                </Text>
+                {existingFolders.slice(0, 6).map(folder => (
+                  <TouchableOpacity
+                    key={folder.id}
+                    style={{
+                      flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+                      backgroundColor: colors.surface, borderRadius: Radius.lg,
+                      padding: Spacing.md, borderWidth: 1, borderColor: colors.border,
+                      minHeight: 56,
+                    }}
+                    onPress={() => commitToFolder(folder as any)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Add to ${folder.label} folder`}
+                  >
+                    <View style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: (folder.color ?? colors.primary) + '25', justifyContent: 'center', alignItems: 'center' }}>
+                      <Ionicons name="folder" size={20} color={folder.color ?? colors.primary} />
+                    </View>
+                    <Text style={{ fontFamily: Fonts.semibold, fontSize: FontSize.md, color: colors.text, flex: 1 }} numberOfLines={1}>
+                      {folder.label}
+                    </Text>
+                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+
+            {/* Option 3: Auto Create Path */}
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row', alignItems: 'center', gap: Spacing.md,
+                backgroundColor: '#30D15815', borderRadius: Radius.lg,
+                padding: Spacing.md, borderWidth: 1.5, borderColor: '#30D158',
+                minHeight: 72,
+              }}
+              onPress={async () => {
+                const boardId = await ensureDefaultBoard(session?.user.id ?? '');
+                if (boardId) commitAutoPath(boardId);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Auto create path"
+            >
+              <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#30D15825', justifyContent: 'center', alignItems: 'center' }}>
+                <Ionicons name="git-branch" size={24} color="#30D158" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: Fonts.bold, fontSize: FontSize.md, color: '#30D158' }}>Auto Create Path</Text>
+                <Text style={{ fontFamily: Fonts.regular, fontSize: FontSize.sm, color: colors.textSecondary }}>
+                  Automatically places it in the right folder based on category
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#30D158" />
+            </TouchableOpacity>
+
+            {/* Cancel */}
+            <TouchableOpacity
+              style={{ alignItems: 'center', padding: Spacing.md, minHeight: 44, justifyContent: 'center' }}
+              onPress={() => { setShowPlacementPicker(false); setPendingCellData(null); }}
+            >
+              <Text style={{ fontFamily: Fonts.semibold, fontSize: FontSize.md, color: colors.textSecondary }}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      </Modal>
+
       {/* ── Top nav bar ── */}
       <View
         style={[

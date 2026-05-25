@@ -23,6 +23,7 @@
     "@sentry/react-native": "^8.11.1",
     "@shopify/flash-list": "^1.7.3",
     "@supabase/supabase-js": "^2.105.3",
+    "compromise": "^14.15.0",
     "date-fns": "^3.6.0",
     "expo": "~54.0.34",
     "expo-apple-authentication": "~8.0.8",

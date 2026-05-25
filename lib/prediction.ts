@@ -22,6 +22,7 @@
  */
 
 import { getEmotionBoost, getEmotionPhrasePrefixes } from './emotionPhrases';
+import { classifyIntent, INTENT_BOOSTS } from './intentClassifier';
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -316,6 +317,30 @@ export const SENTENCE_TEMPLATES: Array<{
   keywords: string[];
   score: number;
 }> = [
+  // ── Greetings / time of day ───────────────────────────────────────────────
+  { text: 'Good afternoon to you',               keywords: ['afternoon','you'],             score: 0.95 },
+  { text: 'Good afternoon everyone',             keywords: ['afternoon'],                  score: 0.90 },
+  { text: 'Good afternoon how are you',          keywords: ['afternoon','how'],             score: 0.92 },
+  { text: 'Good afternoon how are you going',    keywords: ['afternoon','going'],           score: 0.90 },
+  { text: 'Have a good afternoon',               keywords: ['afternoon'],                  score: 0.85 },
+  { text: 'Good morning to you',                 keywords: ['morning','you'],               score: 0.95 },
+  { text: 'Good morning everyone',               keywords: ['morning'],                    score: 0.90 },
+  { text: 'Good morning how are you',            keywords: ['morning','how'],               score: 0.92 },
+  { text: 'Good evening to you',                 keywords: ['evening','you'],               score: 0.92 },
+  { text: 'Good evening everyone',               keywords: ['evening'],                    score: 0.88 },
+  { text: 'Hello how are you',                   keywords: ['hello','how'],                 score: 0.90 },
+  { text: 'Hello how are you going',             keywords: ['hello','going'],               score: 0.88 },
+  { text: 'Hi how are you',                      keywords: ['hi','how'],                    score: 0.90 },
+  { text: 'How are you going today',             keywords: ['how','going','today'],         score: 0.88 },
+  { text: 'How are you',                         keywords: ['how','you'],                   score: 0.92 },
+  { text: 'Nice to see you',                     keywords: ['see','you'],                   score: 0.85 },
+  { text: 'Good to see you',                     keywords: ['good','see','you'],            score: 0.85 },
+  { text: 'Have a good day',                     keywords: ['good','day'],                  score: 0.85 },
+  { text: 'Have a great day',                    keywords: ['great','day'],                 score: 0.83 },
+  { text: 'See you later',                       keywords: ['see','later'],                 score: 0.85 },
+  { text: 'Goodbye see you soon',                keywords: ['goodbye','soon'],              score: 0.85 },
+  { text: 'Goodbye take care',                   keywords: ['goodbye'],                    score: 0.85 },
+
   // ── Core needs ─────────────────────────────────────────────────────────────
   { text: 'I need help please',                      keywords: ['need','help'],                score: 1.00 },
   { text: 'I need help right now',                   keywords: ['need','help','now'],          score: 0.95 },
@@ -594,28 +619,43 @@ export function predictSentences(
   const lower  = words.map((w) => w.toLowerCase().replace(/[^a-z]/g, ''));
   const joined = lower.join(' ');
 
+  // ── Intent classification via compromise ─────────────────────────────────
+  const { intent, confidence } = classifyIntent(words);
+  const intentKeywords = INTENT_BOOSTS[intent] ?? [];
+
   const scored = SENTENCE_TEMPLATES.map((tpl) => {
     const tplLower = tpl.text.toLowerCase();
 
-    // Prefix match bonus — strongest signal: user is typing this exact sentence
+    // Prefix match bonus — strongest signal
     const prefixBonus = tplLower.startsWith(joined) ? 2.2 : 0;
 
     // Keyword overlap ratio
     const matches = tpl.keywords.filter((kw) => lower.includes(kw)).length;
     const overlapRatio = tpl.keywords.length > 0 ? matches / tpl.keywords.length : 0;
 
-    // Partial word match: if the last typed word is contained in the template
+    // Partial word match bonus
     const partialBonus = lower.length > 0 && tplLower.includes(lower[lower.length - 1]) ? 0.3 : 0;
+
+    // ── Intent boost — key innovation ─────────────────────────────────────
+    // If the classified intent maps to keywords that appear in this template,
+    // boost its score proportionally to classification confidence.
+    // This is what makes "Afternoon you" → greeting templates surface correctly.
+    const intentMatchCount = intentKeywords.filter(kw =>
+      tplLower.includes(kw.toLowerCase())
+    ).length;
+    const intentBonus = intentMatchCount > 0
+      ? (intentMatchCount / intentKeywords.length) * 2.0 * confidence
+      : 0;
 
     // Emotion multiplier
     const emoMult = getEmotionBoost(emotion, tpl.text);
 
-    const score = tpl.score * (overlapRatio * 1.6 + prefixBonus + partialBonus) * emoMult;
+    const score = tpl.score * (overlapRatio * 1.6 + prefixBonus + partialBonus + intentBonus) * emoMult;
     return { text: tpl.text, score };
   });
 
   return scored
-    .filter((s) => s.score > 0.18)
+    .filter((s) => s.score > 0.10) // lowered from 0.18 — intent boost handles noise
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map(({ text, score }) => ({ text, mode: 'sentence' as PredictionMode, score }));
