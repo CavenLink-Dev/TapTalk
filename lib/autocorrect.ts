@@ -1,10 +1,5 @@
-import { CATEGORY_PRESETS, STARTER_AAC_WORDS } from "@/constants/data";
-import {
-  EXTRA_WORDS_BULK,
-  TYPO_DICTIONARY_BULK,
-} from "@/lib/generated/autocorrectBulk.generated";
-import { createLazyGetter, warmLazyGetters } from "@/lib/vocab/lazyVocab";
-import { mergeTypoDictionary, mergeWordList } from "@/lib/vocabMerge";
+import { STARTER_AAC_WORDS } from "@/constants/data";
+import { mergeWordList } from "@/lib/vocabMerge";
 
 export interface AutoCorrectReplacement {
   original: string;
@@ -572,10 +567,8 @@ const TYPO_DICTIONARY_CORE: Record<string, string> = {
   aldone: "done",
 };
 
-const TYPO_DICTIONARY = mergeTypoDictionary(
-  TYPO_DICTIONARY_BULK,
-  TYPO_DICTIONARY_CORE,
-);
+let BULK_TYPO_SEEDS: Record<string, string> = {};
+let BULK_DOMAIN_WORDS: string[] = [];
 
 const EXTRA_WORDS_CORE = [
   // NDIS and care
@@ -1019,7 +1012,13 @@ const EXTRA_WORDS_CORE = [
   "feeling",
 ];
 
-const EXTRA_WORDS = mergeWordList(EXTRA_WORDS_CORE, EXTRA_WORDS_BULK);
+function getTypoDictionary(): Record<string, string> {
+  return { ...BULK_TYPO_SEEDS, ...TYPO_DICTIONARY_CORE };
+}
+
+function getExtraWords(): string[] {
+  return mergeWordList(EXTRA_WORDS_CORE, BULK_DOMAIN_WORDS);
+}
 const AUTOCORRECT_PHRASES_CORE = [
   "i need help",
   "i need water",
@@ -1063,23 +1062,70 @@ function buildDomainWords(): {
     }
   };
 
-  Object.values(CATEGORY_PRESETS).forEach((bucket) =>
-    bucket.forEach((phrase) => ingestPhrase(phrase, 2)),
-  );
   STARTER_AAC_WORDS.forEach((entry) => ingestPhrase(entry.label, 2));
   AUTOCORRECT_PHRASES_CORE.forEach((phrase) => ingestPhrase(phrase, 3));
-  EXTRA_WORDS.forEach((word) => ingestPhrase(word, 2));
+  getExtraWords().forEach((word) => ingestPhrase(word, 2));
 
   const words = Object.keys(frequencies);
   return { words, frequencies, bigrams };
 }
 
-const getDomain = createLazyGetter(buildDomainWords);
-const getWordSet = createLazyGetter(() => new Set(getDomain().words));
+let domainCache: ReturnType<typeof buildDomainWords> | null = null;
+let wordSetCache: Set<string> | null = null;
+
+function getDomain() {
+  if (!domainCache) domainCache = buildDomainWords();
+  return domainCache;
+}
+
+function getWordSet() {
+  if (!wordSetCache) wordSetCache = new Set(getDomain().words);
+  return wordSetCache;
+}
 
 export function warmAutoCorrectCache(): void {
-  warmLazyGetters([getDomain, getWordSet]);
+  getDomain();
+  getWordSet();
 }
+
+export function setAutoCorrectBulkPack(pack: {
+  typoSeeds?: Record<string, string>;
+  domainWords?: string[];
+}): void {
+  BULK_TYPO_SEEDS = pack.typoSeeds ?? {};
+  BULK_DOMAIN_WORDS = pack.domainWords ?? [];
+  domainCache = null;
+  wordSetCache = null;
+}
+
+const KEYBOARD_NEIGHBORS: Record<string, string[]> = {
+  a: ["s", "q", "w"],
+  b: ["v", "g", "h", "n"],
+  c: ["x", "d", "f", "v"],
+  d: ["s", "e", "r", "f", "c", "x"],
+  e: ["w", "s", "d", "r"],
+  f: ["d", "r", "t", "g", "v", "c"],
+  g: ["f", "t", "y", "h", "b", "v"],
+  h: ["g", "y", "u", "j", "n", "b"],
+  i: ["u", "j", "k", "o"],
+  j: ["h", "u", "i", "k", "m", "n"],
+  k: ["j", "i", "o", "l", "m"],
+  l: ["k", "o", "p"],
+  m: ["n", "j", "k"],
+  n: ["b", "h", "j", "m"],
+  o: ["i", "k", "l", "p"],
+  p: ["o", "l"],
+  q: ["w", "a"],
+  r: ["e", "d", "f", "t"],
+  s: ["a", "w", "e", "d", "x", "z"],
+  t: ["r", "f", "g", "y"],
+  u: ["y", "h", "j", "i"],
+  v: ["c", "f", "g", "b"],
+  w: ["q", "a", "s", "e"],
+  x: ["z", "s", "d", "c"],
+  y: ["t", "g", "h", "u"],
+  z: ["a", "s", "x"],
+};
 
 function levenshteinDistance(a: string, b: string): number {
   if (a === b) return 0;
@@ -1150,13 +1196,65 @@ function scoreCandidate(
   return distance - frequencyBoost - contextBoost;
 }
 
+function isGeneratedTypo(token: string, canonical: string): boolean {
+  if (!token || !canonical) return false;
+  if (token === canonical) return false;
+
+  // Dropped character
+  if (canonical.length - token.length === 1) {
+    for (let i = 0; i < canonical.length; i += 1) {
+      if (canonical.slice(0, i) + canonical.slice(i + 1) === token) return true;
+    }
+  }
+
+  // Doubled character
+  if (token.length - canonical.length === 1) {
+    for (let i = 0; i < canonical.length; i += 1) {
+      if (
+        canonical.slice(0, i + 1) + canonical[i] + canonical.slice(i + 1) ===
+        token
+      ) {
+        return true;
+      }
+    }
+  }
+
+  // Adjacent transposition
+  if (token.length === canonical.length) {
+    const chars = canonical.split("");
+    for (let i = 0; i < chars.length - 1; i += 1) {
+      [chars[i], chars[i + 1]] = [chars[i + 1], chars[i]];
+      const swapped = chars.join("");
+      [chars[i], chars[i + 1]] = [chars[i + 1], chars[i]];
+      if (swapped === token) return true;
+    }
+  }
+
+  // Keyboard-neighbor substitution
+  if (token.length === canonical.length) {
+    for (let i = 0; i < canonical.length; i += 1) {
+      if (token[i] === canonical[i]) continue;
+      const near = KEYBOARD_NEIGHBORS[canonical[i]] ?? [];
+      if (
+        near.includes(token[i]) &&
+        token.slice(0, i) === canonical.slice(0, i) &&
+        token.slice(i + 1) === canonical.slice(i + 1)
+      ) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 function getCandidates(
   token: string,
   previousWord: string | null,
   limit = 3,
 ): Array<{ word: string; score: number }> {
   const domain = getDomain();
-  const fromDictionary = TYPO_DICTIONARY[token];
+  const fromDictionary = getTypoDictionary()[token];
   if (fromDictionary) {
     const primary = [
       { word: fromDictionary, score: -1 },
@@ -1174,6 +1272,24 @@ function getCandidates(
   }
 
   if (getWordSet().has(token) || token.length < 3) return [];
+
+  const generatedVariant = domain.words
+    .filter(
+      (candidate) =>
+        candidate &&
+        candidate !== token &&
+        candidate[0] === token[0] &&
+        Math.abs(candidate.length - token.length) <= 1,
+    )
+    .find((candidate) => isGeneratedTypo(token, candidate));
+  if (generatedVariant) {
+    const variantResults = [{ word: generatedVariant, score: 0.5 }];
+    const extras = domain.words
+      .filter((w) => w !== generatedVariant && w.startsWith(generatedVariant[0] ?? ""))
+      .slice(0, limit - 1)
+      .map((w) => ({ word: w, score: scoreCandidate(w, token, previousWord) }));
+    return [...variantResults, ...extras].slice(0, limit);
+  }
 
   const ranked = domain.words
     .filter((candidate) => {

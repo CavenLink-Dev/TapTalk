@@ -27,6 +27,7 @@ import { invalidateOfflineSync } from "@/lib/offlineSyncDiff";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/lib/toast";
 import { useTheme } from "@/lib/theme";
+import { ensureVocabPackReady } from "@/lib/vocab/vocab-pack";
 import { useAppStore } from "@/store/appStore";
 import { Cell } from "@/types/database";
 import { Ionicons } from "@expo/vector-icons";
@@ -781,6 +782,12 @@ export default function TalkSearch({
   // ── Entrance animation ──
   const slideY = useRef(new Animated.Value(80)).current;
   const opacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!visible || !userId) return;
+    void ensureVocabPackReady({ userId });
+  }, [visible, session?.user?.id]);
 
   useEffect(() => {
     if (visible) {

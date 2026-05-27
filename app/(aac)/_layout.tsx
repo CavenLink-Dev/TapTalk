@@ -11,6 +11,7 @@ import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useReduceTransparency } from "@/hooks/useReduceTransparency";
 import { recordRoute } from "@/lib/navigationHistory";
 import { useTheme } from "@/lib/theme";
+import { ensureVocabPackReady } from "@/lib/vocab/vocab-pack";
 import { useAppStore } from "@/store/appStore";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -127,6 +128,12 @@ export default function AACLayout() {
     };
     if (session) checkVersion();
   }, [session]);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    void ensureVocabPackReady({ userId });
+  }, [session?.user?.id]);
 
   const handleWhatsNewDismiss = useCallback(async () => {
     try {

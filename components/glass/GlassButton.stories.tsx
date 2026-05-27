@@ -1,11 +1,11 @@
-import { GlassButton } from "./GlassButton";
+import GlassButton from "./GlassButton";
 
 export default {
-  component: GlassButton
+  component: GlassButton,
 };
 
 export const GlassButtonStory = {
   args: {
-    title: "title"
-  }
+    title: "title",
+  },
 };

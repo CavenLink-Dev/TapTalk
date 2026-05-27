@@ -35,6 +35,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TextStyle,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -176,7 +177,7 @@ function Field({
           onSubmitEditing={onSubmitEditing}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={[fl.input, isPassword && (fl.passwordInput as any)]}
+          style={[fl.input, isPassword && passwordInputWebStyle]}
           blurOnSubmit={false}
           textContentType={
             isPassword ? "oneTimeCode" : (textContentType ?? "none")
@@ -189,6 +190,13 @@ function Field({
     </View>
   );
 }
+
+// Web/RN-Web only: kills the autofill yellow background by stacking a
+// huge transparent inset box-shadow on top of the browser default.
+const passwordInputWebStyle = {
+  WebkitBoxShadow: "0 0 0 1000px transparent inset",
+} as TextStyle;
+
 const fl = StyleSheet.create({
   label: {
     color: SECONDARY,
@@ -229,11 +237,6 @@ const fl = StyleSheet.create({
   passwordClip: {
     overflow: "hidden",
     backgroundColor: FILL_FIELD,
-  },
-  // Web/RN-Web only: kills the autofill yellow background by stacking a
-  // huge transparent inset box-shadow on top of the browser default.
-  passwordInput: {
-    WebkitBoxShadow: "0 0 0 1000px transparent inset",
   },
 });
 

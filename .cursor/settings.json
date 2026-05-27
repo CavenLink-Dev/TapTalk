@@ -50,6 +50,9 @@
     },
     "linear": {
       "enabled": true
+    },
+    "bright-data": {
+      "enabled": true
     }
   }
 }

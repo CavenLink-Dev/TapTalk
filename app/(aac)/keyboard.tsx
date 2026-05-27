@@ -5,6 +5,7 @@ import { Fonts, FontSize, MIN_TOUCH_TARGET, Radius, Shadow, Spacing, MaxFontScal
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
+import { ensureVocabPackReady } from '@/lib/vocab/vocab-pack';
 import { formatForNaturalSpeech } from '@/lib/speakNormalize';
 import { getPredictions, type Prediction } from '@/lib/prediction';
 import { applyAutoCorrectOnDelimiter } from '@/lib/autocorrect';
@@ -223,6 +224,12 @@ export default function KeyboardScreen() {
   }, [session?.user.id, logEnabled]);
 
   useEffect(() => { loadPersonalPhrases(); }, [loadPersonalPhrases]);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    void ensureVocabPackReady({ userId });
+  }, [session?.user?.id]);
 
   // ── Load flat personal word history for the prediction engine ────────────
   useEffect(() => {

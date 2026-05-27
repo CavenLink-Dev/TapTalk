@@ -26,14 +26,10 @@ import {
   getEmotionPhrasePrefixes,
   getEmotionSentenceTemplates,
 } from "./emotionPhrases";
-import {
-  BIGRAMS_BULK,
-  SENTENCE_TEMPLATES_BULK,
-  TRIGRAMS_BULK,
-} from "./generated/predictionBulk.generated";
 import { classifyIntent, INTENT_BOOSTS } from "./intentClassifier";
 import { createLazyGetter, warmLazyGetters } from "./vocab/lazyVocab";
-import { mergeScoreTupleMaps, mergeSentenceTemplates } from "./vocabMerge";
+import type { CompactTemplate, ExpandedTemplate, ScoreTuple } from "./vocab/types";
+import { mergeScoreTupleMaps } from "./vocabMerge";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -525,9 +521,24 @@ const TRIGRAMS_CORE: Record<string, Array<[string, number]>> = {
   ],
 };
 
-const getTrigrams = createLazyGetter(() =>
-  mergeScoreTupleMaps(TRIGRAMS_BULK, TRIGRAMS_CORE),
-);
+let BULK_TRIGRAMS: Record<string, ScoreTuple[]> = {};
+let BULK_BIGRAMS: Record<string, ScoreTuple[]> = {};
+let BULK_TEMPLATES: CompactTemplate[] = [];
+let trigramsCache: Record<string, ScoreTuple[]> | null = null;
+let bigramsCache: Record<string, ScoreTuple[]> | null = null;
+let expandedTemplatesCache: ExpandedTemplate[] | null = null;
+let templateIndexCache: {
+  byFirstWord: Record<string, number[]>;
+  byKeyword: Record<string, number[]>;
+} | null = null;
+let triggerWordsCache: Set<string> | null = null;
+
+function getTrigrams() {
+  if (!trigramsCache) {
+    trigramsCache = mergeScoreTupleMaps(BULK_TRIGRAMS, TRIGRAMS_CORE);
+  }
+  return trigramsCache;
+}
 
 // ─── Bigram table ───────────────────────────────────────────────────────────
 // P(next | prev). Scores are relative likelihoods 0.5–3.0.
@@ -1633,9 +1644,12 @@ const BIGRAMS_CORE: Record<string, Array<[string, number]>> = {
   ],
 };
 
-const getBigrams = createLazyGetter(() =>
-  mergeScoreTupleMaps(BIGRAMS_BULK, BIGRAMS_CORE),
-);
+function getBigrams() {
+  if (!bigramsCache) {
+    bigramsCache = mergeScoreTupleMaps(BULK_BIGRAMS, BIGRAMS_CORE);
+  }
+  return bigramsCache;
+}
 
 // ─── Unigram priors ─────────────────────────────────────────────────────────
 // Frequency weight 0.1–1.0. Every word that appears in bigrams should be here.
@@ -2218,9 +2232,53 @@ const SENTENCE_TEMPLATES_CORE: Array<{
   },
 ];
 
-const getSentenceTemplates = createLazyGetter(() =>
-  mergeSentenceTemplates([...SENTENCE_TEMPLATES_BULK], SENTENCE_TEMPLATES_CORE),
-);
+function expandCompactTemplate(tpl: CompactTemplate): ExpandedTemplate[] {
+  const parts: string[] = [];
+  const results: ExpandedTemplate[] = [];
+
+  const walk = (idx: number) => {
+    if (idx >= tpl.pattern.length) {
+      const text = parts.join(" ").replace(/\s+/g, " ").trim();
+      if (text.length > 0) results.push({ text, keywords: tpl.keywords, score: tpl.score });
+      return;
+    }
+    const token = tpl.pattern[idx];
+    if (token.startsWith("{") && token.endsWith("}")) {
+      const slotName = token.slice(1, -1);
+      const options = tpl.slots?.[slotName] ?? [];
+      if (options.length === 0) return;
+      for (const option of options) {
+        parts.push(option);
+        walk(idx + 1);
+        parts.pop();
+      }
+      return;
+    }
+    parts.push(token);
+    walk(idx + 1);
+    parts.pop();
+  };
+
+  walk(0);
+  return results;
+}
+
+function getSentenceTemplates() {
+  if (!expandedTemplatesCache) {
+    const core = SENTENCE_TEMPLATES_CORE.map((tpl) => ({
+      text: tpl.text,
+      keywords: tpl.keywords,
+      score: tpl.score,
+    }));
+    const bulk = BULK_TEMPLATES.flatMap(expandCompactTemplate);
+    const dedup = new Map<string, ExpandedTemplate>();
+    for (const tpl of [...bulk, ...core]) {
+      dedup.set(tpl.text.toLowerCase(), tpl);
+    }
+    expandedTemplatesCache = [...dedup.values()];
+  }
+  return expandedTemplatesCache;
+}
 
 const SENTENCE_TRIGGER_WORDS_BASE = [
   // Physical / medical
@@ -2309,16 +2367,55 @@ const SENTENCE_TRIGGER_WORDS_BASE = [
   "review",
 ];
 
-const getSentenceTriggerWords = createLazyGetter(
-  () =>
-    new Set([
-      ...SENTENCE_TRIGGER_WORDS_BASE,
-      ...getSentenceTemplates().flatMap((tpl) => tpl.keywords),
-    ]),
-);
+function getTemplateIndexes() {
+  if (!templateIndexCache) {
+    const byFirstWord: Record<string, number[]> = {};
+    const byKeyword: Record<string, number[]> = {};
+    const templates = getSentenceTemplates();
+    for (let idx = 0; idx < templates.length; idx += 1) {
+      const tpl = templates[idx];
+      const first = tpl.text.toLowerCase().split(/\s+/)[0] ?? "";
+      if (first) {
+        if (!byFirstWord[first]) byFirstWord[first] = [];
+        byFirstWord[first].push(idx);
+      }
+      for (const kw of tpl.keywords) {
+        const key = kw.toLowerCase();
+        if (!byKeyword[key]) byKeyword[key] = [];
+        byKeyword[key].push(idx);
+      }
+    }
+    templateIndexCache = { byFirstWord, byKeyword };
+  }
+  return templateIndexCache;
+}
+
+const getSentenceTriggerWords = createLazyGetter(() => {
+  if (triggerWordsCache) return triggerWordsCache;
+  triggerWordsCache = new Set([
+    ...SENTENCE_TRIGGER_WORDS_BASE,
+    ...getSentenceTemplates().flatMap((tpl) => tpl.keywords),
+  ]);
+  return triggerWordsCache;
+});
 
 export function warmPredictionCache(): void {
-  warmLazyGetters([getTrigrams, getBigrams, getSentenceTemplates]);
+  warmLazyGetters([getTrigrams, getBigrams, getSentenceTemplates, getSentenceTriggerWords]);
+}
+
+export function setPredictionBulkPack(pack: {
+  trigrams?: Record<string, ScoreTuple[]>;
+  bigrams?: Record<string, ScoreTuple[]>;
+  templates?: CompactTemplate[];
+}): void {
+  BULK_TRIGRAMS = pack.trigrams ?? {};
+  BULK_BIGRAMS = pack.bigrams ?? {};
+  BULK_TEMPLATES = pack.templates ?? [];
+  trigramsCache = null;
+  bigramsCache = null;
+  expandedTemplatesCache = null;
+  templateIndexCache = null;
+  triggerWordsCache = null;
 }
 
 // ─── Weights ────────────────────────────────────────────────────────────────
@@ -2441,12 +2538,31 @@ export function predictSentences(
   const lower = words.map((w) => w.toLowerCase().replace(/[^a-z]/g, ""));
   const joined = lower.join(" ");
   const sentenceTemplates = getSentenceTemplates();
+  const { byFirstWord, byKeyword } = getTemplateIndexes();
 
   // ── Intent classification via compromise ─────────────────────────────────
   const { intent, confidence } = classifyIntent(words);
   const intentKeywords = INTENT_BOOSTS[intent] ?? [];
+  const candidateIdxs = new Set<number>();
+  const last = lower[lower.length - 1] ?? "";
+  if (byFirstWord[last]) {
+    byFirstWord[last].forEach((idx) => candidateIdxs.add(idx));
+  }
+  for (const token of lower) {
+    if (byKeyword[token]) {
+      byKeyword[token].forEach((idx) => candidateIdxs.add(idx));
+    }
+  }
+  for (const keyword of intentKeywords) {
+    const key = keyword.toLowerCase();
+    if (byKeyword[key]) byKeyword[key].forEach((idx) => candidateIdxs.add(idx));
+  }
+  if (candidateIdxs.size === 0) {
+    for (let i = 0; i < sentenceTemplates.length; i += 1) candidateIdxs.add(i);
+  }
 
-  const scored = sentenceTemplates.map((tpl) => {
+  const scored = [...candidateIdxs].map((tplIdx) => {
+    const tpl = sentenceTemplates[tplIdx];
     const tplLower = tpl.text.toLowerCase();
 
     // Prefix match bonus — strongest signal
