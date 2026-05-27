@@ -49,6 +49,27 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+const debugLog = (hypothesisId: string, message: string, data: object) => {
+  // #region agent log
+  fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Debug-Session-Id": "9e10b7",
+    },
+    body: JSON.stringify({
+      sessionId: "9e10b7",
+      runId: "run1",
+      hypothesisId,
+      location: "app/(aac)/settings/data-privacy.tsx",
+      message,
+      data,
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {});
+  // #endregion
+};
+
 type IconName = keyof typeof import("@expo/vector-icons").Ionicons.glyphMap;
 
 interface GatedAction {
@@ -70,6 +91,7 @@ export default function DataPrivacyScreen() {
       let mounted = true;
       isPasscodeActive().then((a) => {
         if (mounted) setActive(a);
+        debugLog("H1", "DataPrivacy focus isPasscodeActive", { active: a });
       });
       return () => {
         mounted = false;
@@ -172,6 +194,9 @@ function DataPrivacyContent() {
         "This permanently removes your communication history, support notes, and uploaded evidence from this device and TapTalk. This cannot be undone.",
       destructiveLabel: "Delete Everything",
       onConfirm: async () => {
+        debugLog("H4", "Delete private data confirm tapped", {
+          hasSessionUserId: Boolean(session?.user.id),
+        });
         if (!session?.user.id) {
           toast.error("Not signed in", {
             description: "Please sign in again and try.",
@@ -187,6 +212,10 @@ function DataPrivacyContent() {
         const results = await Promise.all(
           tables.map((t) => supabase.from(t).delete().eq("user_id", userId)),
         );
+        debugLog("H4", "Delete private data result summary", {
+          tableCount: tables.length,
+          errorCount: results.filter((r) => Boolean(r.error)).length,
+        });
         const failed = results.find((r) => r.error);
         if (failed?.error) {
           toast.error("Could not delete everything", {

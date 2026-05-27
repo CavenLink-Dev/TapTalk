@@ -38,6 +38,27 @@ let _unlockExpiry: number | null = null;
 let _failedAttempts = 0;
 let _lockedUntil: number | null = null;
 
+const debugLog = (hypothesisId: string, message: string, data: object) => {
+  // #region agent log
+  fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Debug-Session-Id": "9e10b7",
+    },
+    body: JSON.stringify({
+      sessionId: "9e10b7",
+      runId: "run1",
+      hypothesisId,
+      location: "lib/passcode.ts",
+      message,
+      data,
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {});
+  // #endregion
+};
+
 const getItem = (key: string): Promise<string | null> =>
   Platform.OS === "web"
     ? Promise.resolve(globalThis.localStorage?.getItem(key) ?? null)
@@ -55,6 +76,7 @@ const deleteItem = (key: string): Promise<void> =>
 
 export async function isPasscodeActive(): Promise<boolean> {
   const flag = await getItem(PASSCODE_ACTIVE_KEY);
+  debugLog("H1", "isPasscodeActive checked", { flag });
   return flag === "true";
 }
 
@@ -67,6 +89,9 @@ export async function savePasscode(code: string): Promise<void> {
   _unlockExpiry = Date.now() + UNLOCK_DURATION_MS;
   _failedAttempts = 0;
   _lockedUntil = null;
+  debugLog("H1", "savePasscode persisted and unlocked", {
+    unlockDurationMs: UNLOCK_DURATION_MS,
+  });
 }
 
 export async function deletePasscode(): Promise<void> {
@@ -79,6 +104,11 @@ export type VerifyResult = "ok" | "wrong" | "locked";
 
 export async function verifyPasscode(code: string): Promise<VerifyResult> {
   const now = Date.now();
+  debugLog("H2", "verifyPasscode start", {
+    hasLockout: Boolean(_lockedUntil),
+    failedAttempts: _failedAttempts,
+    codeLength: code.length,
+  });
   if (_lockedUntil && now < _lockedUntil) return "locked";
   if (_lockedUntil && now >= _lockedUntil) {
     _lockedUntil = null;
@@ -90,13 +120,23 @@ export async function verifyPasscode(code: string): Promise<VerifyResult> {
     _unlockExpiry = now + UNLOCK_DURATION_MS;
     _failedAttempts = 0;
     _lockedUntil = null;
+    debugLog("H2", "verifyPasscode success", {
+      failedAttempts: _failedAttempts,
+    });
     return "ok";
   }
   _failedAttempts += 1;
   if (_failedAttempts >= MAX_ATTEMPTS) {
     _lockedUntil = now + LOCKOUT_MS;
+    debugLog("H2", "verifyPasscode locked out", {
+      failedAttempts: _failedAttempts,
+      lockoutMs: LOCKOUT_MS,
+    });
     return "locked";
   }
+  debugLog("H2", "verifyPasscode wrong code", {
+    failedAttempts: _failedAttempts,
+  });
   return "wrong";
 }
 

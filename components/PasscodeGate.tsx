@@ -31,6 +31,27 @@ import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
+const debugLog = (hypothesisId: string, message: string, data: object) => {
+  // #region agent log
+  fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Debug-Session-Id": "9e10b7",
+    },
+    body: JSON.stringify({
+      sessionId: "9e10b7",
+      runId: "run1",
+      hypothesisId,
+      location: "components/PasscodeGate.tsx",
+      message,
+      data,
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {});
+  // #endregion
+};
+
 interface PasscodeGateProps {
   children: React.ReactNode;
   /** Heading above the dots in the verify view. */
@@ -58,6 +79,10 @@ export default function PasscodeGate({
       setActive(a);
       setUnlocked(a ? isUnlocked() : true);
       setChecked(true);
+      debugLog("H1", "PasscodeGate mount state", {
+        active: a,
+        unlocked: a ? isUnlocked() : true,
+      });
     });
     return () => {
       mounted = false;
@@ -133,6 +158,10 @@ export function PasscodeVerifyView({
         setVerifying(true);
         const result: VerifyResult = await verifyPasscode(next);
         setVerifying(false);
+        debugLog("H2", "PasscodeVerifyView verify result", {
+          result,
+          lockedRemaining,
+        });
         if (result === "ok") {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           setSuccessKey((k) => k + 1);

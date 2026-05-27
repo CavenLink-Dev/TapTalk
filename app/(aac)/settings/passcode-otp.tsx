@@ -24,6 +24,27 @@ import React, { useCallback, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+const debugLog = (hypothesisId: string, message: string, data: object) => {
+  // #region agent log
+  fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Debug-Session-Id": "9e10b7",
+    },
+    body: JSON.stringify({
+      sessionId: "9e10b7",
+      runId: "run1",
+      hypothesisId,
+      location: "app/(aac)/settings/passcode-otp.tsx",
+      message,
+      data,
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {});
+  // #endregion
+};
+
 export default function PasscodeOtpScreen() {
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ email?: string }>();
@@ -33,6 +54,10 @@ export default function PasscodeOtpScreen() {
   const [successKey, setSuccessKey] = useState(0);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
+
+  React.useEffect(() => {
+    debugLog("H3", "OTP screen mounted", { hasEmailParam: Boolean(email) });
+  }, [email]);
 
   const handleDigit = useCallback(
     async (d: string) => {
@@ -54,6 +79,10 @@ export default function PasscodeOtpScreen() {
           type: "email",
         });
         setVerifying(false);
+        debugLog("H3", "OTP verify result", {
+          success: !error,
+          hasError: Boolean(error),
+        });
         if (error) {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           setShakeKey((k) => k + 1);
