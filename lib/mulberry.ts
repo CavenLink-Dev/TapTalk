@@ -15,7 +15,8 @@ import type { ImageSourcePropType } from "react-native";
 
 import catalogue from "../assets/mulberry/mulberry-catalogue.json";
 import { supabase } from "./supabase";
-import { AAC_SYMBOL_ALIASES, getAliasedSymbolId, normaliseAliasKey } from "./symbolAliases";
+import { normaliseAliasKey } from "./symbol-normalize";
+import { AAC_SYMBOL_ALIASES, getAliasedSymbolId } from "./symbolAliases";
 
 export interface MulberrySymbol {
   id: string;

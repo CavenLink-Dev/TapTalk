@@ -1,4 +1,4 @@
-import { normaliseAliasKey } from '@/lib/symbolAliases';
+import { normaliseAliasKey } from '@/lib/symbol-normalize';
 
 export interface PhraseOverride {
   canonical: string;

@@ -21,7 +21,6 @@ import {
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { confirmDestructive } from "@/lib/actionSheet";
 import { signOutAndReset } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme";
 import { useAppStore } from "@/store/appStore";
 import { Ionicons } from "@expo/vector-icons";
@@ -176,7 +175,7 @@ const SECTIONS: Section[] = [
   },
   {
     id: "ndis-resources",
-    title: "NDIS Documents & Resources",
+    title: "Documents",
     icon: "folder-open",
     iconColor: "#34C759",
     defaultOpen: false,
@@ -428,19 +427,22 @@ function sectionsForRole(
   const primary = mapped.filter(
     (section) => !PARTICIPANT_COLLAPSED_IDS.has(section.id),
   );
+  const systemSection = primary.find((section) => section.id === "system");
+  const primaryWithoutSystem = primary.filter((section) => section.id !== "system");
 
   if (collapsedItems.length === 0) return primary;
 
   return [
-    ...primary,
+    ...primaryWithoutSystem,
     {
       id: "ndis-collapsed",
-      title: "NDIS & Documents",
+      title: "Documents",
       icon: "folder-open" as const,
       iconColor: "#34C759",
       defaultOpen: false,
       items: collapsedItems,
     },
+    ...(systemSection ? [systemSection] : []),
   ];
 }
 // ─── Main screen ──────────────────────────────────────────────────────────────
@@ -887,7 +889,7 @@ function MoreRow({
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
   safe: { flex: 1 },
-  scroll: { paddingTop: 40, paddingBottom: 40 },
+  scroll: { paddingTop: 40, paddingBottom: 30 },
 
   largeTitle: {
     fontSize: FontSize.display,
@@ -1035,11 +1037,12 @@ const s = StyleSheet.create({
     marginHorizontal: Spacing.xl,
     marginTop: Spacing.xs,
     marginBottom: Spacing.xs,
-    paddingVertical: 25,
+    minHeight: 52,
+    paddingVertical: 14,
     backgroundColor: "#FF3B30",
   },
   signOutText: {
-    fontSize: 20,
+    fontSize: 17,
     fontFamily: Fonts.bold,
     color: "#FFFFFF",
     letterSpacing: 0.2,

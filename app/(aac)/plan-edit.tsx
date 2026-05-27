@@ -1,10 +1,10 @@
 import NavBar from "@/components/NavBar";
+import IOSButton from "@/components/IOSButton";
 import SheetGrabber from "@/components/SheetGrabber";
 import PlanCategoryPills from "@/components/myplan/PlanCategoryPills";
 import {
   FontSize,
   Fonts,
-  MaxFontScale,
   Radius,
   Spacing,
 } from "@/constants/theme";
@@ -414,21 +414,16 @@ export default function PlanEditScreen() {
           </Pressable>
         </View>
 
-        <Pressable
-          disabled={!canSave}
+        <IOSButton
+          title={existing ? "Save Plan" : "Add Plan"}
           onPress={onSave}
-          style={[
-            styles.saveBtn,
-            { backgroundColor: colors.primary, opacity: canSave ? 1 : 0.45 },
-          ]}
-        >
-          <Text
-            style={[styles.saveText, { color: colors.white }]}
-            maxFontSizeMultiplier={MaxFontScale.body}
-          >
-            {existing ? "Save Plan" : "Add Plan"}
-          </Text>
-        </Pressable>
+          loading={saving}
+          disabled={!canSave}
+          variant="filled"
+          size="md"
+          fullWidth
+          style={styles.saveBtn}
+        />
 
         {existing ? (
           <Pressable
@@ -495,14 +490,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.footnote,
   },
   saveBtn: {
-    minHeight: 50,
     borderRadius: Radius.lg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  saveText: {
-    fontFamily: Fonts.bold,
-    fontSize: FontSize.callout,
   },
   deleteBtn: {
     minHeight: 48,

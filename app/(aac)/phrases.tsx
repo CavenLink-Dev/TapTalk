@@ -5,10 +5,10 @@ import { CardRowSkeleton } from '@/components/SkeletonLoader';
 import { NDIS_DEFAULT_PHRASES } from '@/constants/data';
 import { Fonts, FontSize, MaxFontScale, MIN_TOUCH_TARGET, Radius, Shadow, Spacing } from '@/constants/theme';
 import { usePressableScale } from '@/hooks/usePressableScale';
+import { useMinimumVisible } from '@/hooks/useMinimumVisible';
 import { confirmDestructive, showActionSheet } from '@/lib/actionSheet';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
-import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import { toast } from '@/lib/toast';
 import { useAppStore } from '@/store/appStore';
 import { Phrase } from '@/types/database';
@@ -107,6 +107,11 @@ export default function PhrasesScreen() {
   const [newCat, setNewCat]         = useState('custom');
   const [adding, setAdding]         = useState(false);
   const [showAdd, setShowAdd]       = useState(false);
+  const showLoading = useMinimumVisible({
+    isLoading: loading,
+    preset: "fetch",
+    reduceMotionMinDurationMs: 0,
+  });
 
   const loadPhrases = useCallback(async () => {
     if (!session?.user.id) return;
@@ -239,7 +244,7 @@ export default function PhrasesScreen() {
       )}
 
       {/* List */}
-      {loading
+      {showLoading
         ? (
           <View style={{ padding: 16, gap: 14 }}>
             {[0, 1, 2, 3, 4].map((i) => <CardRowSkeleton key={i} />)}

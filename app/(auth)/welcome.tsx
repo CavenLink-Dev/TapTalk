@@ -14,6 +14,8 @@
 import AuthBackground from "@/components/AuthBackground";
 import LoadingScreen from "@/components/LoadingScreen";
 import WordmarkGradient from "@/components/WordmarkGradient";
+import { useMinimumVisible } from "@/hooks/useMinimumVisible";
+import { resolveMinDurationMs } from "@/lib/loading/minimum-visible";
 import { Fonts, FontSize, Spacing } from "@/constants/theme";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { Ionicons } from "@expo/vector-icons";
@@ -301,6 +303,11 @@ export default function WelcomeScreen() {
   const skip = useReduceMotion();
   const [isNavigating, setIsNavigating] = useState(false);
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showNavigatingLoader = useMinimumVisible({
+    isLoading: isNavigating,
+    preset: "transition",
+    reduceMotionMinDurationMs: 120,
+  });
 
   // Reset the loading state whenever the screen comes back into focus
   // (e.g. user presses back from login/register).
@@ -319,7 +326,11 @@ export default function WelcomeScreen() {
 
   const navigate = (path: string) => {
     setIsNavigating(true);
-    const delay = 800 + Math.random() * 400; // 0.8–1.2 s — snappier, less frustrating
+    // Keep a short deterministic floor so branded transition states are visible
+    // without introducing noticeable delay.
+    const delay = skip
+      ? 120
+      : resolveMinDurationMs("transition", undefined);
     navTimerRef.current = setTimeout(() => {
       navTimerRef.current = null;
       router.push(path as any);
@@ -376,7 +387,7 @@ export default function WelcomeScreen() {
     transform: [{ translateY: pairs[i][0] }],
   });
 
-  if (isNavigating) return <LoadingScreen />;
+  if (showNavigatingLoader) return <LoadingScreen />;
 
   return (
     <View style={s.root}>

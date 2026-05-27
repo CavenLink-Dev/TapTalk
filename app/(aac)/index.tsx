@@ -54,6 +54,7 @@ import {
 import { useAppHaptics } from "@/hooks/useAppHaptics";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useReduceTransparency } from "@/hooks/useReduceTransparency";
+import { confirmDestructive } from "@/lib/actionSheet";
 import { getTranslation } from "@/lib/aacTranslations";
 import {
   ensureDefaultBoard,
@@ -64,6 +65,7 @@ import {
 import { ensureBoardPackReady } from "@/lib/boards/board-pack";
 import { loadCaldPrefs } from "@/lib/cald";
 import { getFolderMulberryWord, resolveCategory } from "@/lib/categories";
+import { withMinimumVisibleDuration } from "@/lib/loading/minimum-visible";
 import { getSymbolById, resolveSymbolSource } from "@/lib/mulberry";
 import { invalidateOfflineSync, runOfflineSync } from "@/lib/offlineSyncDiff";
 import {
@@ -93,7 +95,6 @@ import React, {
 } from "react";
 import {
   ActionSheetIOS,
-  ActivityIndicator,
   Animated,
   Dimensions,
   FlatList,
@@ -763,6 +764,7 @@ export default function HomeScreen() {
   // ── Data loading ──────────────────────────────────────────
   const loadCells = useCallback(async () => {
     if (!session?.user.id) return;
+    setLoading(true);
     const startTime = Date.now();
     if (__DEV__) {
       // eslint-disable-next-line no-console
@@ -802,12 +804,16 @@ export default function HomeScreen() {
       // visible for a beat — gives the network fetch time to resolve cleanly.
     }
 
-    const { data, error } = await supabase
-      .from("cells")
-      .select("*")
-      .eq("user_id", session.user.id)
-      .eq("board_id", currentId)
-      .order("position");
+    const { data, error } = await withMinimumVisibleDuration(
+      async () =>
+        supabase
+          .from("cells")
+          .select("*")
+          .eq("user_id", session.user.id)
+          .eq("board_id", currentId)
+          .order("position"),
+      320,
+    );
 
     if (__DEV__) {
       // eslint-disable-next-line no-console
@@ -957,10 +963,6 @@ export default function HomeScreen() {
     [editMode, haptics],
   );
 
-  const handleGlideEnd = useCallback(() => {
-    glideActive.current = false;
-  }, []);
-
   const handleMoveToFolder = useCallback(
     async (cellIds: string[], targetBoardId: string) => {
       if (!session?.user.id) return;
@@ -994,30 +996,157 @@ export default function HomeScreen() {
   const handleDeleteSelected = useCallback(
     async (cellIds: string[]) => {
       if (!session?.user.id) return;
-      const { error } = await supabase
-        .from("cells")
-        .delete()
-        .in("id", cellIds)
-        .eq("user_id", session.user.id);
-      if (error) {
-        toast.error("Could not delete", { description: error.message });
-      } else {
-        invalidateOfflineSync().catch(() => undefined);
-        toast.success(
-          `Deleted ${cellIds.length} item${cellIds.length !== 1 ? "s" : ""}`,
-        );
-        setSelectedCells(new Set());
-        loadCells();
-      }
+      confirmDestructive({
+        title: "Delete selected symbols?",
+        message: "This cannot be undone.",
+        destructiveLabel: "Delete",
+        onConfirm: async () => {
+          const { error } = await supabase
+            .from("cells")
+            .delete()
+            .in("id", cellIds)
+            .eq("user_id", session.user.id);
+          if (error) {
+            toast.error("Could not delete", { description: error.message });
+            return;
+          }
+          invalidateOfflineSync().catch(() => undefined);
+          toast.success(
+            `Deleted ${cellIds.length} item${cellIds.length !== 1 ? "s" : ""}`,
+          );
+          setSelectedCells(new Set());
+          loadCells();
+        },
+      });
     },
     [session?.user.id, loadCells],
+  );
+
+  const handleMoveOutOfFolder = useCallback(
+    async (cellIds: string[]) => {
+      const userId = session?.user.id;
+      const parentBoardId = boardHistory[boardHistory.length - 1];
+      if (!userId || !parentBoardId) {
+        toast.error("Nothing to move out of here");
+        return;
+      }
+      const { error } = await supabase
+        .from("cells")
+        .update({ board_id: parentBoardId })
+        .in("id", cellIds)
+        .eq("user_id", userId);
+      if (error) {
+        toast.error("Could not move symbols", { description: error.message });
+        return;
+      }
+      invalidateOfflineSync().catch(() => undefined);
+      setSelectedCells(new Set());
+      toast.success(
+        `Moved ${cellIds.length} item${cellIds.length !== 1 ? "s" : ""} out of folder`,
+      );
+      loadCells();
+    },
+    [boardHistory, loadCells, session?.user.id],
+  );
+
+  const handleCreateFolderFromSelection = useCallback(
+    async (cellIds: string[]) => {
+      const userId = session?.user.id;
+      const boardId = isValidUUID(currentBoardId) ? currentBoardId : null;
+      if (!userId || !boardId) {
+        toast.error("Could not create folder in this board");
+        return;
+      }
+
+      const folderName = `Folder ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      const { data: childBoard, error: boardError } = await supabase
+        .from("boards")
+        .insert({ user_id: userId, name: folderName, is_default: false })
+        .select("id")
+        .single();
+      if (boardError || !childBoard) {
+        toast.error("Could not create folder", {
+          description: boardError?.message,
+        });
+        return;
+      }
+
+      const maxPos = cells.length > 0 ? Math.max(...cells.map((c) => c.position)) : -1;
+      const { error: folderCellError } = await supabase.from("cells").insert({
+        board_id: boardId,
+        user_id: userId,
+        label: folderName,
+        symbol_url: null,
+        emoji: "icon:folder",
+        color: "#5E5CE6",
+        category: "folder",
+        position: maxPos + 1,
+        is_hidden: false,
+        sub_board_id: childBoard.id,
+      });
+      if (folderCellError) {
+        toast.error("Could not create folder tile", {
+          description: folderCellError.message,
+        });
+        return;
+      }
+
+      const { error: moveError } = await supabase
+        .from("cells")
+        .update({ board_id: childBoard.id })
+        .in("id", cellIds)
+        .eq("user_id", userId);
+      if (moveError) {
+        toast.error("Folder created, but move failed", {
+          description: moveError.message,
+        });
+        return;
+      }
+
+      invalidateOfflineSync().catch(() => undefined);
+      setSelectedCells(new Set());
+      toast.success(
+        `Created ${folderName} and moved ${cellIds.length} item${cellIds.length !== 1 ? "s" : ""}`,
+      );
+      loadCells();
+    },
+    [cells, currentBoardId, loadCells, session?.user.id],
+  );
+
+  const handleImportFromEdit = useCallback(() => {
+    haptics.press();
+    router.push({ pathname: "/(aac)/symbol-picker", params: { multi: "1" } });
+  }, [haptics]);
+
+  const handleExportFromEdit = useCallback(
+    (cellIds: string[]) => {
+      haptics.tap();
+      toast.success("Opening export", {
+        description:
+          cellIds.length > 0
+            ? `${cellIds.length} selected item${cellIds.length === 1 ? "" : "s"} ready to export.`
+            : "Export your board data from the next screen.",
+      });
+      router.push("/(aac)/export");
+    },
+    [haptics],
   );
 
   // ── Handlers ──────────────────────────────────────────────
   const handleCellPress = useCallback(
     async (cell: Cell) => {
-      if (editMode) return;
+      if (editMode) {
+        haptics.tap();
+        setSelectedCells((prev) => {
+          const next = new Set(prev);
+          if (next.has(cell.id)) next.delete(cell.id);
+          else next.add(cell.id);
+          return next;
+        });
+        return;
+      }
       haptics.tap();
+      
       if (cell.sub_board_id) {
         useAppStore.getState().pushBoardHistory(cell.board_id);
         setBreadcrumbPath((path) => [
@@ -1882,6 +2011,7 @@ export default function HomeScreen() {
                 onPress={() => {
                   haptics.press();
                   setEditMode(false);
+                  setSelectedCells(new Set());
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="Done editing board"
@@ -2405,9 +2535,14 @@ export default function HomeScreen() {
           cells={cells}
           tileSize={TILE_SIZE}
           numCols={NUM_COLS}
+          selectedIds={selectedCells}
           onSelectionChange={setSelectedCells}
           onMoveToFolder={handleMoveToFolder}
+          onMoveOutOfFolder={handleMoveOutOfFolder}
+          onCreateFolderFromSelection={handleCreateFolderFromSelection}
           onDelete={handleDeleteSelected}
+          onImport={handleImportFromEdit}
+          onExport={handleExportFromEdit}
         />
       )}
 

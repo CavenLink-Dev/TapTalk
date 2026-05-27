@@ -16,81 +16,146 @@
  *   }
  */
 
-import { searchSymbols } from '@/lib/mulberry';
+import { searchSymbols } from "@/lib/mulberry";
+import { normaliseAliasKey } from "@/lib/symbol-normalize";
+export { normaliseAliasKey, normaliseSymbolKey } from "@/lib/symbol-normalize";
 
 // ── Curated alias map ─────────────────────────────────────────────────────────
 const ALIAS_MAP: Record<string, string> = {
   // Typos
-  toliet:'toilet', toielt:'toilet', tiolet:'toilet',
-  hungy:'hungry', hungey:'hungry',
-  tireed:'tired', tierd:'tired',
-  happey:'happy', hapyy:'happy',
-  anrgy:'angry', angrey:'angry',
-  scarred:'scared', scred:'scared',
-  paiin:'pain', pian:'pain',
-  drnik:'drink', drnk:'drink',
-  eatting:'eating', eatng:'eating',
-  siting:'sitting', sittig:'sitting',
-  wlaking:'walking', wakling:'walking',
-  sleepng:'sleeping', sleepin:'sleeping',
-  medcine:'medicine', medicne:'medicine',
+  toliet: "toilet",
+  toielt: "toilet",
+  tiolet: "toilet",
+  hungy: "hungry",
+  hungey: "hungry",
+  tireed: "tired",
+  tierd: "tired",
+  happey: "happy",
+  hapyy: "happy",
+  anrgy: "angry",
+  angrey: "angry",
+  scarred: "scared",
+  scred: "scared",
+  paiin: "pain",
+  pian: "pain",
+  drnik: "drink",
+  drnk: "drink",
+  eatting: "eating",
+  eatng: "eating",
+  siting: "sitting",
+  sittig: "sitting",
+  wlaking: "walking",
+  wakling: "walking",
+  sleepng: "sleeping",
+  sleepin: "sleeping",
+  medcine: "medicine",
+  medicne: "medicine",
   // Synonyms
-  pee:'toilet', wee:'toilet', lavatory:'toilet', bathroom:'toilet',
-  restroom:'toilet', loo:'toilet',
-  food:'eating', eat:'eating', snack:'eating', dinner:'eating',
-  lunch:'eating', breakfast:'eating',
-  beverage:'drink', water:'drink', juice:'drink',
-  sleep:'sleeping', nap:'sleeping', rest:'sleeping', bed:'sleeping',
-  walk:'walking', run:'running', jog:'running',
-  sit:'sitting', chair:'sitting', sofa:'sitting', couch:'sitting',
-  meds:'medicine', medication:'medicine', tablet:'medicine',
-  pill:'medicine', drug:'medicine',
-  hurt:'pain', ache:'pain', sore:'pain', ouch:'pain',
-  upset:'angry', mad:'angry', cross:'angry',
-  frightened:'scared', afraid:'scared',
-  anxious:'worried', nervous:'worried',
-  pleased:'happy', joyful:'happy', glad:'happy',
-  unhappy:'sad', crying:'sad', cry:'sad',
-  exhausted:'tired', sleepy:'tired', fatigued:'tired',
-  unwell:'sick', ill:'sick', nauseous:'sick', vomit:'sick',
-  chilly:'cold', freezing:'cold', boiling:'hot', sweating:'warm',
-  tv:'television', telly:'television',
-  phone:'telephone', mobile:'telephone',
-  bike:'bicycle', auto:'car', vehicle:'car', cab:'taxi', uber:'taxi',
-  plane:'aeroplane', airplane:'aeroplane', aircraft:'aeroplane',
-  doc:'doctor', physician:'doctor', gp:'doctor',
-  mum:'mother', mom:'mother', mama:'mother',
-  dad:'father', daddy:'father', papa:'father',
-  bro:'brother', sis:'sister',
-  grandma:'grandmother', granny:'grandmother', nanna:'grandmother',
-  grandpa:'grandfather', grandad:'grandfather', pop:'grandfather',
-  bestie:'friend', pal:'friend', mate:'friend', buddy:'friend',
+  pee: "toilet",
+  wee: "toilet",
+  lavatory: "toilet",
+  bathroom: "toilet",
+  restroom: "toilet",
+  loo: "toilet",
+  food: "eating",
+  eat: "eating",
+  snack: "eating",
+  dinner: "eating",
+  lunch: "eating",
+  breakfast: "eating",
+  beverage: "drink",
+  water: "drink",
+  juice: "drink",
+  sleep: "sleeping",
+  nap: "sleeping",
+  rest: "sleeping",
+  bed: "sleeping",
+  walk: "walking",
+  run: "running",
+  jog: "running",
+  sit: "sitting",
+  chair: "sitting",
+  sofa: "sitting",
+  couch: "sitting",
+  meds: "medicine",
+  medication: "medicine",
+  tablet: "medicine",
+  pill: "medicine",
+  drug: "medicine",
+  hurt: "pain",
+  ache: "pain",
+  sore: "pain",
+  ouch: "pain",
+  upset: "angry",
+  mad: "angry",
+  cross: "angry",
+  frightened: "scared",
+  afraid: "scared",
+  anxious: "worried",
+  nervous: "worried",
+  pleased: "happy",
+  joyful: "happy",
+  glad: "happy",
+  unhappy: "sad",
+  crying: "sad",
+  cry: "sad",
+  exhausted: "tired",
+  sleepy: "tired",
+  fatigued: "tired",
+  unwell: "sick",
+  ill: "sick",
+  nauseous: "sick",
+  vomit: "sick",
+  chilly: "cold",
+  freezing: "cold",
+  boiling: "hot",
+  sweating: "warm",
+  tv: "television",
+  telly: "television",
+  phone: "telephone",
+  mobile: "telephone",
+  bike: "bicycle",
+  auto: "car",
+  vehicle: "car",
+  cab: "taxi",
+  uber: "taxi",
+  plane: "aeroplane",
+  airplane: "aeroplane",
+  aircraft: "aeroplane",
+  doc: "doctor",
+  physician: "doctor",
+  gp: "doctor",
+  mum: "mother",
+  mom: "mother",
+  mama: "mother",
+  dad: "father",
+  daddy: "father",
+  papa: "father",
+  bro: "brother",
+  sis: "sister",
+  grandma: "grandmother",
+  granny: "grandmother",
+  nanna: "grandmother",
+  grandpa: "grandfather",
+  grandad: "grandfather",
+  pop: "grandfather",
+  bestie: "friend",
+  pal: "friend",
+  mate: "friend",
+  buddy: "friend",
 };
 
 export const AAC_SYMBOL_ALIASES = ALIAS_MAP;
 
 // ── String normalisation ──────────────────────────────────────────────────────
 
-export function normaliseSymbolKey(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[''']/g, "'")
-    .replace(/[?!.]+$/g, '')
-    .replace(/[\s-]+/g, '_');
-}
-
-export function normaliseAliasKey(value: string): string {
-  return normaliseSymbolKey(value).replace(/_/g, ' ');
-}
-
 export function getAliasedSymbolId(value: string): string | null {
   return ALIAS_MAP[normaliseAliasKey(value)] ?? null;
 }
 
-
 function levenshtein(a: string, b: string): number {
-  const la = a.length, lb = b.length;
+  const la = a.length,
+    lb = b.length;
 
   if (la === 0) return lb;
   if (lb === 0) return la;
@@ -123,14 +188,21 @@ export function fuzzyMatchSymbolLabel(input: string): string | null {
 
   // 2. Mulberry exact match
   const exactMulberry = searchSymbols(normalised, 1);
-  if (exactMulberry.length > 0 && exactMulberry[0].label.toLowerCase() === normalised)
+  if (
+    exactMulberry.length > 0 &&
+    exactMulberry[0].label.toLowerCase() === normalised
+  )
     return exactMulberry[0].label;
 
   // 3. Levenshtein against alias keys
-  let bestDist = 3, bestLabel: string | null = null;
+  let bestDist = 3,
+    bestLabel: string | null = null;
   for (const [key, canonical] of Object.entries(ALIAS_MAP)) {
     const dist = levenshtein(normalised, key);
-    if (dist < bestDist) { bestDist = dist; bestLabel = canonical; }
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestLabel = canonical;
+    }
   }
   if (bestDist <= 2 && bestLabel) return bestLabel;
 
@@ -138,7 +210,10 @@ export function fuzzyMatchSymbolLabel(input: string): string | null {
   const mulberry = searchSymbols(normalised.slice(0, 4), 50);
   for (const sym of mulberry) {
     const dist = levenshtein(normalised, sym.label.toLowerCase());
-    if (dist < bestDist) { bestDist = dist; bestLabel = sym.label; }
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestLabel = sym.label;
+    }
   }
   if (bestDist <= 2 && bestLabel) return bestLabel;
 

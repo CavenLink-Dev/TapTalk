@@ -8,49 +8,62 @@
  *   - Move to folder: tap a folder tile to drop selection into it
  */
 
-import { Fonts, FontSize, Radius, Shadow, Spacing } from "@/constants/theme";
+import { Fonts, FontSize, Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/lib/theme";
-import { supabase } from "@/lib/supabase";
-import { useAppStore } from "@/store/appStore";
 import { Cell } from "@/types/database";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Animated,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  PanResponder,
-  LayoutRectangle,
 } from "react-native";
 
 interface Props {
   cells: Cell[];
   tileSize: number;
   numCols: number;
+  selectedIds: Set<string>;
   onSelectionChange?: (ids: Set<string>) => void;
   onEditModeChange?: (on: boolean) => void;
   onMoveToFolder?: (cellIds: string[], targetFolderId: string) => void;
+  onMoveOutOfFolder?: (cellIds: string[]) => void;
+  onCreateFolderFromSelection?: (cellIds: string[]) => void;
   onDelete?: (cellIds: string[]) => void;
+  onImport?: () => void;
+  onExport?: (cellIds: string[]) => void;
 }
 
 export default function DragEditOverlay({
   cells,
   tileSize,
   numCols,
+  selectedIds,
   onSelectionChange,
   onEditModeChange,
   onMoveToFolder,
+  onMoveOutOfFolder,
+  onCreateFolderFromSelection,
   onDelete,
+  onImport,
+  onExport,
 }: Props) {
   const { colors } = useTheme();
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [choosingFolder, setChoosingFolder] = useState(false);
-  const actionBarY = useRef(new Animated.Value(120)).current;
+  const actionBarY = useRef(new Animated.Value(0)).current;
+  const selected = selectedIds;
 
-  const folders = cells.filter((c) => !!c.sub_board_id && !c.is_hidden);
+  const folders = useMemo(
+    () => cells.filter((c) => !!c.sub_board_id && !c.is_hidden),
+    [cells],
+  );
+  const selectableIds = useMemo(
+    () => cells.filter((c) => !c.is_hidden).map((c) => c.id),
+    [cells],
+  );
 
   const showActionBar = (show: boolean) => {
     Animated.spring(actionBarY, {
@@ -61,41 +74,52 @@ export default function DragEditOverlay({
     }).start();
   };
 
-  const toggleSelect = useCallback(
-    (id: string) => {
-      Haptics.selectionAsync();
-      setSelected((prev) => {
-        const next = new Set(prev);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        onSelectionChange?.(next);
-        showActionBar(next.size > 0);
-        return next;
-      });
-    },
-    [onSelectionChange],
-  );
-
   const clearSelection = () => {
-    setSelected(new Set());
     onSelectionChange?.(new Set());
-    showActionBar(false);
+    showActionBar(true);
     setChoosingFolder(false);
   };
 
   const handleDelete = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     onDelete?.([...selected]);
-    clearSelection();
+  };
+
+  const handleSelectAll = () => {
+    Haptics.selectionAsync();
+    const next = new Set(selectableIds);
+    onSelectionChange?.(next);
+    showActionBar(next.size > 0);
+  };
+
+  const handleMoveOut = () => {
+    if (selected.size === 0) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    onMoveOutOfFolder?.([...selected]);
+  };
+
+  const handleCreateFolder = () => {
+    if (selected.size === 0) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    onCreateFolderFromSelection?.([...selected]);
+  };
+
+  const handleImport = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onImport?.();
+  };
+
+  const handleExport = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const ids = selected.size > 0 ? [...selected] : selectableIds;
+    onExport?.(ids);
   };
 
   const handleMoveToFolder = (folder: Cell) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onMoveToFolder?.([...selected], folder.sub_board_id!);
-    clearSelection();
+    setChoosingFolder(false);
   };
-
-  if (selected.size === 0 && !choosingFolder) return null;
 
   // Folder picker overlay
   if (choosingFolder) {
@@ -151,11 +175,42 @@ export default function DragEditOverlay({
     >
       <View style={styles.actionBarInner}>
         <Text style={[styles.selectionCount, { color: colors.text }]}>
-          {selected.size} selected
+          {selected.size > 0 ? `${selected.size} selected` : "Edit board"}
         </Text>
         <View style={styles.actionBtns}>
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: colors.searchBg }]}
+            onPress={handleSelectAll}
+            accessibilityLabel="Select all"
+          >
+            <Ionicons name="checkmark-done" size={18} color={colors.text} />
+            <Text style={[styles.actionBtnText, { color: colors.text }]}>
+              Select all
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: colors.searchBg }]}
+            onPress={handleImport}
+            accessibilityLabel="Import symbols"
+          >
+            <Ionicons name="download-outline" size={18} color={colors.text} />
+            <Text style={[styles.actionBtnText, { color: colors.text }]}>
+              Import
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: colors.searchBg }]}
+            onPress={handleExport}
+            accessibilityLabel="Export symbols"
+          >
+            <Ionicons name="share-outline" size={18} color={colors.text} />
+            <Text style={[styles.actionBtnText, { color: colors.text }]}>
+              Export
+            </Text>
+          </TouchableOpacity>
           {folders.length > 0 && (
             <TouchableOpacity
+              disabled={selected.size === 0}
               style={[styles.actionBtn, { backgroundColor: colors.primary }]}
               onPress={() => setChoosingFolder(true)}
               accessibilityLabel="Move to folder"
@@ -165,6 +220,25 @@ export default function DragEditOverlay({
             </TouchableOpacity>
           )}
           <TouchableOpacity
+            disabled={selected.size === 0}
+            style={[styles.actionBtn, { backgroundColor: colors.accent }]}
+            onPress={handleMoveOut}
+            accessibilityLabel="Move out of folder"
+          >
+            <Ionicons name="arrow-up-circle" size={18} color="#fff" />
+            <Text style={styles.actionBtnText}>Move out</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            disabled={selected.size === 0}
+            style={[styles.actionBtn, { backgroundColor: colors.primary }]}
+            onPress={handleCreateFolder}
+            accessibilityLabel="Create folder from selection"
+          >
+            <Ionicons name="folder-open" size={18} color="#fff" />
+            <Text style={styles.actionBtnText}>New folder</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            disabled={selected.size === 0}
             style={[styles.actionBtn, { backgroundColor: "#FF3B30" }]}
             onPress={handleDelete}
             accessibilityLabel="Delete selected"
@@ -257,9 +331,7 @@ const styles = StyleSheet.create({
     elevation: 16,
   },
   actionBarInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    gap: 10,
   },
   selectionCount: {
     fontFamily: Fonts.bold,
@@ -268,6 +340,7 @@ const styles = StyleSheet.create({
   actionBtns: {
     flexDirection: "row",
     gap: 8,
+    flexWrap: "wrap",
   },
   actionBtn: {
     flexDirection: "row",

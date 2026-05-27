@@ -115,3 +115,18 @@ export const Easing = {
   /** UIKit's "ease-in" for exiting elements. */
   accel:    [0.4, 0.0, 1, 1] as const,
 } as const;
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Loading visibility policy — avoid jarring flash states
+   ────────────────────────────────────────────────────────────────────────── */
+
+export const LoadingMinDuration = {
+  /** Root/bootstrap handoff from native splash to app shell. */
+  appInit: 400,
+  /** Short navigation transitions where a branded loader is shown. */
+  transition: 380,
+  /** List/data fetch placeholders (skeleton/inline loaders). */
+  fetch: 320,
+  /** Blocking overlay operations (save/import/export). */
+  overlay: 420,
+} as const;

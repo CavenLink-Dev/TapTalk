@@ -1,9 +1,11 @@
 import AppBackground from "@/components/AppBackground";
 import NavBar from "@/components/NavBar";
+import { CardRowSkeleton } from "@/components/SkeletonLoader";
 import PlanCalendar from "@/components/myplan/PlanCalendar";
 import PlanEmptyState from "@/components/myplan/PlanEmptyState";
 import PlanItemCard from "@/components/myplan/PlanItemCard";
 import PlanOfflineBanner from "@/components/myplan/PlanOfflineBanner";
+import { useMinimumVisible } from "@/hooks/useMinimumVisible";
 import {
   FontSize,
   Fonts,
@@ -14,14 +16,17 @@ import {
 import { useAppHaptics } from "@/hooks/useAppHaptics";
 import { showActionSheet } from "@/lib/actionSheet";
 import { getMyPlanCapabilities } from "@/lib/myplan/plan-capabilities";
-import { getItemsForDate } from "@/lib/myplan/plan-index";
+import {
+  getDatesWithPlansInMonth,
+  getItemsForDate,
+} from "@/lib/myplan/plan-index";
 import { partitionCompleted } from "@/lib/myplan/plan-sort";
 import { usePlanStore } from "@/lib/myplan/plan-store";
 import { useTheme } from "@/lib/theme";
 import { useAppStore } from "@/store/appStore";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import { useRouter } from "expo-router";
+import React, { useEffect, useMemo, useRef } from "react";
 import {
   FlatList,
   Pressable,
@@ -81,20 +86,9 @@ export default function RoutineScreen() {
     hydrate(routineTemplates).catch(() => undefined);
   }, [hydrate, isHydrated, routineTemplates]);
 
-  useFocusEffect(
-    useCallback(() => {
-      const userId = session?.user?.id;
-      if (!userId || !isHydrated) return;
-      flushSync(userId, colors.primary).catch(() => undefined);
-    }, [colors.primary, flushSync, isHydrated, session?.user?.id]),
-  );
-
   const selectedDate = useMemo(
     () => parseDateKey(selectedDateKey),
     [selectedDateKey],
-  );
-  const monthDots = usePlanStore((s) =>
-    s.getMonthDots(selectedDate.getFullYear(), selectedDate.getMonth() + 1),
   );
   const selectedItems = useMemo(
     () => getItemsForDate(index, selectedDateKey),
@@ -105,23 +99,29 @@ export default function RoutineScreen() {
     [selectedItems],
   );
   const rows = [...active, ...completed];
-  const collapseRef = useRef(calendarCollapsed);
+  const showHydrationLoading = useMinimumVisible({
+    isLoading: !isHydrated,
+    preset: "fetch",
+    reduceMotionMinDurationMs: 0,
+  });
+  const initialSyncRef = useRef(false);
+
+  const monthDots = useMemo(
+    () =>
+      getDatesWithPlansInMonth(
+        index,
+        selectedDate.getFullYear(),
+        selectedDate.getMonth() + 1,
+      ),
+    [index, selectedDate],
+  );
 
   useEffect(() => {
-    collapseRef.current = calendarCollapsed;
-  }, [calendarCollapsed]);
-
-  const handleListScroll = useCallback(
-    (y: number) => {
-      // Add hysteresis so the threshold does not flap and trigger update loops.
-      const current = collapseRef.current;
-      const next = current ? y > 80 : y > 120;
-      if (next === current) return;
-      collapseRef.current = next;
-      setCalendarCollapsed(next);
-    },
-    [setCalendarCollapsed],
-  );
+    const userId = session?.user?.id;
+    if (!userId || !isHydrated || initialSyncRef.current) return;
+    initialSyncRef.current = true;
+    flushSync(userId, colors.primary).catch(() => undefined);
+  }, [colors.primary, flushSync, isHydrated, session?.user?.id]);
 
   const onMonthShift = (delta: -1 | 1) => {
     const current = parseDateKey(selectedDateKey);
@@ -175,10 +175,6 @@ export default function RoutineScreen() {
         data={rows}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.content}
-        onScroll={(event) => {
-          handleListScroll(event.nativeEvent.contentOffset.y);
-        }}
-        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={isSyncing}
@@ -205,7 +201,9 @@ export default function RoutineScreen() {
               {sectionTitle(selectedDateKey)}
             </Text>
             {isOffline ? <PlanOfflineBanner /> : null}
-            {rows.length === 0 ? <PlanEmptyState /> : null}
+            {!showHydrationLoading && rows.length === 0 ? (
+              <PlanEmptyState />
+            ) : null}
             {completed.length > 0 ? (
               <View
                 style={[
@@ -227,6 +225,15 @@ export default function RoutineScreen() {
               </View>
             ) : null}
           </View>
+        }
+        ListEmptyComponent={
+          showHydrationLoading ? (
+            <View style={styles.loadingList}>
+              <CardRowSkeleton />
+              <CardRowSkeleton />
+              <CardRowSkeleton />
+            </View>
+          ) : null
         }
         renderItem={({ item }) => (
           <PlanItemCard
@@ -270,6 +277,9 @@ const styles = StyleSheet.create({
   headerWrap: {
     gap: Spacing.sm,
     marginBottom: Spacing.sm,
+  },
+  loadingList: {
+    gap: Spacing.sm,
   },
   sectionTitle: {
     fontFamily: Fonts.bold,

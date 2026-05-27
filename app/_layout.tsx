@@ -13,9 +13,9 @@
 import ToastHost from '@/components/Toast';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import LoadingScreen from '@/components/LoadingScreen';
+import { useMinimumVisible } from '@/hooks/useMinimumVisible';
 import { initSentry, sentrySetUser } from '@/lib/sentry';
 import {
-  areNotificationsAvailableInCurrentRuntime,
   registerNotificationCategories,
   registerPushToken,
 } from '@/lib/notifications';
@@ -75,15 +75,6 @@ export default function RootLayout() {
   const loadProfile  = useAppStore((s) => s.loadProfile);
   const loadTotalWordsSpoken = useAppStore((s) => s.loadTotalWordsSpoken);
   const [sessionLoaded, setSessionLoaded] = useState(false);
-  const [minLoadDone, setMinLoadDone] = useState(false);
-
-  // Deliberately show the LoadingScreen for 3-6 seconds so all animations are visible.
-  // This also ensures fonts, session, and assets are fully settled before render.
-  useEffect(() => {
-    const delay = 3000 + Math.random() * 3000; // 3–6 seconds
-    const t = setTimeout(() => setMinLoadDone(true), delay);
-    return () => clearTimeout(t);
-  }, []);
 
   const [fontsLoaded] = useFonts({
     'SFProRounded-Thin':       require('../fonts/SF-Pro-Rounded-Thin.otf'),
@@ -151,8 +142,15 @@ export default function RootLayout() {
     return () => subscription.unsubscribe();
   }, []);
 
+  const shellLoading = !fontsLoaded || !sessionLoaded;
+  const showLoading = useMinimumVisible({
+    isLoading: shellLoading,
+    preset: 'appInit',
+    reduceMotionMinDurationMs: 0,
+  });
+
   // All hooks above this line. Safe to early-return after all hooks have run.
-  if (!fontsLoaded || !sessionLoaded) return <LoadingScreen />;
+  if (showLoading) return <LoadingScreen />;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
