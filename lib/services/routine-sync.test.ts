@@ -66,4 +66,41 @@ describe("mapRemoteToLocalTemplates", () => {
     expect(out[0].id).toBe("morning-wellbeing");
     expect(out[0].tasks[0].id).toBe("wake-check");
   });
+
+  it("maps reminder and colour fields for create/update sync", () => {
+    const routines = [
+      makeRoutine({
+        id: "r-sync",
+        name: "School Morning",
+        color: "#30D158",
+        reminder_enabled: true,
+        reminder_hour: 7,
+        reminder_minute: 30,
+      }),
+    ];
+    const steps = [
+      makeStep({
+        id: "s-a",
+        routine_id: "r-sync",
+        position: 0,
+        title: "Breakfast",
+      }),
+      makeStep({
+        id: "s-b",
+        routine_id: "r-sync",
+        position: 1,
+        title: "Pack school bag",
+      }),
+    ];
+    const out = mapRemoteToLocalTemplates(routines, steps);
+    expect(out[0].name).toBe("School Morning");
+    expect(out[0].accent).toBe("#30D158");
+    expect(out[0].reminderEnabled).toBe(true);
+    expect(out[0].reminderHour).toBe(7);
+    expect(out[0].reminderMinute).toBe(30);
+    expect(out[0].tasks.map((task) => task.title)).toEqual([
+      "Breakfast",
+      "Pack school bag",
+    ]);
+  });
 });

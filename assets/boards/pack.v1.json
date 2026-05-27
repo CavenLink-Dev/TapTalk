@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "updatedAt": "2026-05-27T12:24:10.478Z",
+  "checksum": "cf863e3b",
+  "categoryPresets": {
+    "core": [
+      "all done",
+      "wait please",
+      "not now"
+    ],
+    "feelings": [
+      "overwhelmed",
+      "frustrated",
+      "comfortable"
+    ],
+    "food": [
+      "spaghetti",
+      "yoghurt",
+      "smoothie"
+    ],
+    "outings": [
+      "community centre",
+      "library trip",
+      "park walk"
+    ],
+    "self_care": [
+      "brush teeth",
+      "wash hands",
+      "take medicine"
+    ]
+  }
+}

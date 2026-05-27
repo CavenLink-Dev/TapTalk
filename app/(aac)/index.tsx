@@ -4,8 +4,7 @@
  * Layout top → bottom:
  *   1. Speech bar  - word chips · backspace · clear · layout picker · edit toggle · Speak
  *   2. Category pills - pinned horizontal strip (with Back chip when in sub-board)
- *   3. FlatList    - symbol grid (performant with getItemLayout; FlashList
- *                    needs a dev build — swap back once EAS build is live)
+ *   3. FlashList   - symbol grid (fast scrolling + low re-render cost)
  *                    AddTile appears as the final grid item in edit mode.
  *   4. (No content-area FABs.) Emergency FAB lives in the parent layout and
  *      owns the bottom-right corner alone.
@@ -38,7 +37,9 @@ import SpeechRateButton from "@/components/SpeechRateButton";
 import SuggestionStrip from "@/components/SuggestionStrip";
 import SymbolImage from "@/components/SymbolImage";
 import TalkSearch, { TalkSearchResult } from "@/components/TalkSearch";
+import { markGuidedTourSeen } from "@/lib/guidedTour";
 import { getPredictions, type Prediction } from "@/lib/prediction";
+import { setAutoCorrectPersonalWords } from "@/lib/autocorrect";
 import { DEFAULT_CATEGORIES } from "@/constants/categories";
 import { Duration, Scale, Spring } from "@/constants/motion";
 import {
@@ -60,6 +61,7 @@ import {
   isValidUUID,
   setCachedCells,
 } from "@/lib/boards";
+import { ensureBoardPackReady } from "@/lib/boards/board-pack";
 import { loadCaldPrefs } from "@/lib/cald";
 import { getFolderMulberryWord, resolveCategory } from "@/lib/categories";
 import { getSymbolById, resolveSymbolSource } from "@/lib/mulberry";
@@ -80,6 +82,7 @@ import { toast } from "@/lib/toast";
 import { useAppStore, visibleCells } from "@/store/appStore";
 import { Cell } from "@/types/database";
 import { Ionicons } from "@expo/vector-icons";
+import { FlashList } from "@shopify/flash-list";
 import { BlurView } from "expo-blur";
 import { router } from "expo-router";
 import React, {
@@ -94,8 +97,8 @@ import {
   ActivityIndicator,
   Animated,
   Dimensions,
-  FlatList,
   Image,
+  InteractionManager,
   Platform,
   RefreshControl,
   ScrollView,
@@ -336,6 +339,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 34,
     justifyContent: "center",
+    maxWidth: 120,
   },
   folderBackPill: {
     minWidth: 74,
@@ -491,6 +495,7 @@ export default function HomeScreen() {
   const communicationLogging = useAppStore(
     (s) => s.communicationLoggingEnabled,
   );
+  const learnFromSpeechEnabled = useAppStore((s) => s.learnFromSpeechEnabled);
   const userReduceMotion = useAppStore((s) => s.reduceMotionEnabled);
   const symbolPickerMultiResult = useAppStore((s) => s.symbolPickerMultiResult);
   const setSymbolPickerMultiResult = useAppStore(
@@ -645,10 +650,19 @@ export default function HomeScreen() {
   }, [isSpeaking, skipAnim]);
 
   const inSubBoard = boardHistory.length > 0;
+  const folderTrailLabel = useMemo(
+    () => breadcrumbPath.map((segment) => segment.label).join(", "),
+    [breadcrumbPath],
+  );
 
   // #2 Offline sync — fires once per session in the background
   useEffect(() => {
-    if (session?.user.id) runOfflineSync(session.user.id);
+    if (!session?.user.id) return;
+    const task = InteractionManager.runAfterInteractions(() => {
+      runOfflineSync(session.user.id);
+      ensureBoardPackReady().catch(() => undefined);
+    });
+    return () => task.cancel();
   }, [session?.user.id]);
 
   // #18 Load CALD language preference for bilingual tile labels
@@ -658,24 +672,84 @@ export default function HomeScreen() {
 
   // ── Prediction: load personal word history once on mount ──────────────────
   useEffect(() => {
-    if (!session?.user.id || !communicationLogging) return;
-    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    supabase
-      .from("communication_logs")
-      .select("utterance")
-      .eq("user_id", session.user.id)
-      .gte("timestamp", since)
-      .order("timestamp", { ascending: false })
-      .limit(500)
-      .then(({ data }) => {
-        if (!data) return;
-        const words: string[] = [];
-        for (const { utterance } of data) {
-          words.push(...utterance.trim().split(/\s+/));
-        }
-        setPersonalWordHistory(words);
-      });
-  }, [session?.user.id, communicationLogging]);
+    if (!session?.user.id || !communicationLogging || !learnFromSpeechEnabled) {
+      // #region agent log
+      fetch(
+        "http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Debug-Session-Id": "2d91c2",
+          },
+          body: JSON.stringify({
+            sessionId: "2d91c2",
+            runId: "pre-fix",
+            hypothesisId: "E",
+            location: "app/(aac)/index.tsx:personal-learning",
+            message: "personal learning skipped",
+            data: {
+              hasSession: !!session?.user.id,
+              communicationLogging,
+              learnFromSpeechEnabled,
+            },
+            timestamp: Date.now(),
+          }),
+        },
+      ).catch(() => {});
+      // #endregion
+      setPersonalWordHistory([]);
+      setAutoCorrectPersonalWords([]);
+      return;
+    }
+    const task = InteractionManager.runAfterInteractions(() => {
+      const since = new Date(
+        Date.now() - 30 * 24 * 60 * 60 * 1000,
+      ).toISOString();
+      supabase
+        .from("communication_logs")
+        .select("utterance")
+        .eq("user_id", session.user.id)
+        .gte("timestamp", since)
+        .order("timestamp", { ascending: false })
+        .limit(500)
+        .then(({ data }) => {
+          if (!data) return;
+          const nextWords: string[] = [];
+          for (const { utterance } of data) {
+            nextWords.push(...utterance.trim().split(/\s+/));
+          }
+          // #region agent log
+          fetch(
+            "http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Debug-Session-Id": "2d91c2",
+              },
+              body: JSON.stringify({
+                sessionId: "2d91c2",
+                runId: "pre-fix",
+                hypothesisId: "E",
+                location: "app/(aac)/index.tsx:personal-learning",
+                message: "personal learning loaded",
+                data: { rowCount: data.length, wordCount: nextWords.length },
+                timestamp: Date.now(),
+              }),
+            },
+          ).catch(() => {});
+          // #endregion
+          setPersonalWordHistory(nextWords);
+          setAutoCorrectPersonalWords(nextWords);
+        });
+    });
+    return () => task.cancel();
+  }, [session?.user.id, communicationLogging, learnFromSpeechEnabled]);
+
+  const getGridItemType = useCallback((item: Cell) => {
+    return item.sub_board_id ? "folder" : "symbol";
+  }, []);
 
   // ── Prediction: recompute whenever speech bar changes ────────────────────
   useEffect(() => {
@@ -894,7 +968,9 @@ export default function HomeScreen() {
   const handleMoveToFolder = useCallback(
     async (cellIds: string[], targetBoardId: string) => {
       if (!session?.user.id) return;
-      const targetFolder = cells.find((cell) => cell.sub_board_id === targetBoardId);
+      const targetFolder = cells.find(
+        (cell) => cell.sub_board_id === targetBoardId,
+      );
       const { error } = await supabase
         .from("cells")
         .update({ board_id: targetBoardId })
@@ -904,11 +980,14 @@ export default function HomeScreen() {
         toast.error("Could not move cells", { description: error.message });
       } else {
         invalidateOfflineSync().catch(() => undefined);
-        toast.success(`Moved ${cellIds.length} item${cellIds.length !== 1 ? "s" : ""}`, {
-          description: targetFolder
-            ? `Placed in ${targetFolder.label}`
-            : "Placement saved.",
-        });
+        toast.success(
+          `Moved ${cellIds.length} item${cellIds.length !== 1 ? "s" : ""}`,
+          {
+            description: targetFolder
+              ? `Placed in ${targetFolder.label}`
+              : "Placement saved.",
+          },
+        );
         setSelectedCells(new Set());
         loadCells();
       }
@@ -1463,6 +1542,32 @@ export default function HomeScreen() {
   displayedLengthRef.current = displayed.length;
   displayedRef.current = displayed as Cell[];
 
+  useEffect(() => {
+    if (loading) return;
+    // #region agent log
+    fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Debug-Session-Id": "2d91c2",
+      },
+      body: JSON.stringify({
+        sessionId: "2d91c2",
+        runId: "pre-fix",
+        hypothesisId: "F",
+        location: "app/(aac)/index.tsx:FlashList",
+        message: "talk grid ready",
+        data: {
+          cellCount: displayed.length,
+          activeCategory,
+          editMode,
+        },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+    // #endregion
+  }, [loading, displayed.length, activeCategory, editMode]);
+
   // ── Render ────────────────────────────────────────────────
   return (
     <SafeAreaView
@@ -2001,6 +2106,13 @@ export default function HomeScreen() {
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.catContent}
+          accessible={inSubBoard}
+          accessibilityRole={inSubBoard ? "text" : undefined}
+          accessibilityLabel={
+            inSubBoard && folderTrailLabel
+              ? `Folder path: ${folderTrailLabel}`
+              : undefined
+          }
         >
           {inSubBoard && (
             <>
@@ -2102,6 +2214,8 @@ export default function HomeScreen() {
                   <Text
                     style={[styles.catPillText, { color: colors.primary }]}
                     maxFontSizeMultiplier={MaxFontScale.compact}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
                   >
                     {segment.label}
                   </Text>
@@ -2255,18 +2369,15 @@ export default function HomeScreen() {
           ))}
         </View>
       ) : (
-        <FlatList
+        <FlashList
           key={`grid-${NUM_COLS}`}
           data={displayed as Cell[]}
           numColumns={NUM_COLS}
           keyExtractor={(item) => item.id}
+          getItemType={getGridItemType}
+          estimatedItemSize={TILE_SIZE + GRID_GAP}
           contentContainerStyle={styles.gridContent}
           showsVerticalScrollIndicator={false}
-          getItemLayout={(_data, index) => ({
-            length: TILE_SIZE + GRID_GAP,
-            offset: (TILE_SIZE + GRID_GAP) * Math.floor(index / NUM_COLS),
-            index,
-          })}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -2407,7 +2518,12 @@ export default function HomeScreen() {
       {/* Guided first run tour — only shows on the first launch after a brand
           new user finishes the auth/onboarding flow. Clears itself on dismiss. */}
       {pendingTour ? (
-        <GuidedTour onClose={() => setPendingTour(false)} />
+        <GuidedTour
+          onClose={() => {
+            void markGuidedTourSeen();
+            setPendingTour(false);
+          }}
+        />
       ) : null}
     </SafeAreaView>
   );

@@ -1,10 +1,7 @@
 import SuccessAnimation from "@/components/SuccessAnimation";
 import ErrorAnimation from "@/components/ErrorAnimation";
 import SymbolImage from "@/components/SymbolImage";
-import {
-  STARTER_AAC_WORDS,
-  StarterWord,
-} from "@/constants/data";
+import { STARTER_AAC_WORDS, StarterWord } from "@/constants/data";
 import { DEFAULT_CATEGORIES } from "@/constants/categories";
 import { folderMulberryUrl, resolveCategory } from "@/lib/categories";
 import {
@@ -28,7 +25,7 @@ import { useAppStore } from "@/store/appStore";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   ActivityIndicator,
@@ -56,6 +53,7 @@ type FolderOption = {
 
 export default function CellEditScreen() {
   const styles = useStyles();
+  const params = useLocalSearchParams<{ type?: string; label?: string }>();
 
   const session = useAppStore((s) => s.session);
   const cells = useAppStore((s) => s.cells);
@@ -90,6 +88,21 @@ export default function CellEditScreen() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [showError, setShowError] = useState(false);
   const [typoSuggestion, setTypoSuggestion] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (params.type === "folder") {
+      setType("folder");
+    }
+  }, [params.type]);
+
+  useEffect(() => {
+    const raw = typeof params.label === "string" ? params.label.trim() : "";
+    if (raw) {
+      setLabel(raw);
+      setType("symbol");
+    }
+  }, [params.label]);
+
   // Placement picker — shown after symbol is built, before it's committed to DB
   const [showPlacementPicker, setShowPlacementPicker] = useState(false);
   const [folderOptions, setFolderOptions] = useState<FolderOption[]>([]);
@@ -271,7 +284,8 @@ export default function CellEditScreen() {
         const selectedFolder =
           folderOptions.find((folder) => folder.id === parentFolderId) ??
           existingFolders.find((folder) => folder.id === parentFolderId);
-        if (selectedFolder?.sub_board_id) targetBoardId = selectedFolder.sub_board_id;
+        if (selectedFolder?.sub_board_id)
+          targetBoardId = selectedFolder.sub_board_id;
       }
 
       // For a folder cell, create a child board first.

@@ -6,8 +6,10 @@ import AuthBackground from "@/components/AuthBackground";
 import GlassButton from "@/components/glass/GlassButton";
 import GlassSurface from "@/components/glass/GlassSurface";
 import { Fonts, FontSize, Radius, Shadow, Spacing } from "@/constants/theme";
+import { scheduleGuidedTourForFirstAacLogin } from "@/lib/guidedTour";
 import { useTheme } from "@/lib/theme";
 import { useAppStore } from "@/store/appStore";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -22,6 +24,7 @@ const ROLE_LABELS: Record<string, string> = {
   owner: "business dashboard",
   practitioner: "practitioner dashboard",
 };
+const SETUP_WIZARD_KEY = "TapTalk_setupWizardComplete_v1";
 
 export default function WelcomeAboardScreen() {
   const { colors, scheme } = useTheme();
@@ -31,8 +34,45 @@ export default function WelcomeAboardScreen() {
   const destination =
     ROLE_LABELS[role] ?? (surface ? `${surface} dashboard` : "TapTalk");
 
-  const continueToApp = () => {
+  const continueToApp = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const setupDone = await AsyncStorage.getItem(SETUP_WIZARD_KEY);
+    const needsWizard = role === "participant" || role === "guardian";
+    // #region agent log
+    fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Debug-Session-Id": "2d91c2",
+      },
+      body: JSON.stringify({
+        sessionId: "2d91c2",
+        runId: "pre-fix",
+        hypothesisId: "B",
+        location: "app/(auth)/welcome-aboard.tsx:continueToApp",
+        message: "welcome aboard routing",
+        data: { role, needsWizard, setupDone: setupDone === "1" },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+    // #endregion
+    if (needsWizard && setupDone !== "1") {
+      router.replace("/(auth)/setup-wizard");
+      return;
+    }
+    if (needsWizard) {
+      await scheduleGuidedTourForFirstAacLogin(role);
+      router.replace("/");
+      return;
+    }
+    if (role === "support_worker") {
+      router.replace("/(worker)/");
+      return;
+    }
+    if (role === "practitioner") {
+      router.replace("/(practitioner)/");
+      return;
+    }
     router.replace("/");
   };
 

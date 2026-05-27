@@ -2425,6 +2425,8 @@ const BIGRAM_WEIGHT = 0.29;
 const UNIGRAM_WEIGHT = 0.1;
 const EMOTION_WEIGHT = 0.1;
 const HISTORY_WEIGHT = 0.05;
+const PERSONAL_CONTEXT_WEIGHT = 0.08;
+const PERSONAL_HISTORY_TOKEN_CAP = 1200;
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -2433,6 +2435,38 @@ function normalise(map: Record<string, number>): Record<string, number> {
   if (vals.length === 0) return {};
   const max = Math.max(...vals, 0.001);
   return Object.fromEntries(Object.entries(map).map(([k, v]) => [k, v / max]));
+}
+
+function buildPersonalLanguageModel(history: string[]): {
+  unigrams: Record<string, number>;
+  bigrams: Record<string, number>;
+  trigrams: Record<string, number>;
+} {
+  const window = history
+    .slice(-PERSONAL_HISTORY_TOKEN_CAP)
+    .map((w) => w.toLowerCase().replace(/[^a-z]/g, ""))
+    .filter((w) => w.length > 1);
+  const unigrams: Record<string, number> = {};
+  const bigrams: Record<string, number> = {};
+  const trigrams: Record<string, number> = {};
+  const total = Math.max(window.length, 1);
+  for (let i = 0; i < window.length; i += 1) {
+    const weight = 0.2 + 0.8 * ((i + 1) / total);
+    const curr = window[i];
+    unigrams[curr] = (unigrams[curr] ?? 0) + weight;
+    if (i >= 1) {
+      const prev = window[i - 1];
+      const biKey = `${prev} ${curr}`;
+      bigrams[biKey] = (bigrams[biKey] ?? 0) + weight;
+    }
+    if (i >= 2) {
+      const prev2 = window[i - 2];
+      const prev1 = window[i - 1];
+      const triKey = `${prev2} ${prev1} ${curr}`;
+      trigrams[triKey] = (trigrams[triKey] ?? 0) + weight;
+    }
+  }
+  return { unigrams, bigrams, trigrams };
 }
 
 // ─── Next-word prediction ────────────────────────────────────────────────────
@@ -2477,11 +2511,28 @@ export function predictNextWords(
 
   // ── Personal history signal ─────────────────────────────────────────────
   const histFreq: Record<string, number> = {};
-  for (const w of personalHistory) {
-    const c = w.toLowerCase().replace(/[^a-z]/g, "");
-    if (c.length > 1) histFreq[c] = (histFreq[c] ?? 0) + 1;
+  const personalModel = buildPersonalLanguageModel(personalHistory);
+  for (const [word, weight] of Object.entries(personalModel.unigrams)) {
+    histFreq[word] = (histFreq[word] ?? 0) + weight;
   }
   const histNorm = normalise(histFreq);
+
+  const personalContextRaw: Record<string, number> = {};
+  for (const [key, score] of Object.entries(personalModel.bigrams)) {
+    const [prevWord, nextWord] = key.split(" ");
+    if (prevWord === last && nextWord) {
+      personalContextRaw[nextWord] = (personalContextRaw[nextWord] ?? 0) + score;
+    }
+  }
+  if (prev && last) {
+    for (const [key, score] of Object.entries(personalModel.trigrams)) {
+      const [prev2, prev1, nextWord] = key.split(" ");
+      if (prev2 === prev && prev1 === last && nextWord) {
+        personalContextRaw[nextWord] = (personalContextRaw[nextWord] ?? 0) + score * 1.25;
+      }
+    }
+  }
+  const personalContextNorm = normalise(personalContextRaw);
 
   // ── Emotion signal ──────────────────────────────────────────────────────
   const emotionPrefixes = getEmotionPhrasePrefixes(emotion);
@@ -2503,6 +2554,7 @@ export function predictNextWords(
     ...Object.keys(unigramNorm),
     ...Object.keys(emotionNorm),
     ...Object.keys(histNorm),
+    ...Object.keys(personalContextNorm),
   ]);
 
   const candidates: Record<string, number> = {};
@@ -2513,7 +2565,8 @@ export function predictNextWords(
       BIGRAM_WEIGHT * (bigramNorm[w] ?? 0) +
       UNIGRAM_WEIGHT * (unigramNorm[w] ?? 0) +
       EMOTION_WEIGHT * (emotionNorm[w] ?? 0) +
-      HISTORY_WEIGHT * (histNorm[w] ?? 0);
+      HISTORY_WEIGHT * (histNorm[w] ?? 0) +
+      PERSONAL_CONTEXT_WEIGHT * (personalContextNorm[w] ?? 0);
     if (score > 0.03) candidates[w] = score;
   }
 

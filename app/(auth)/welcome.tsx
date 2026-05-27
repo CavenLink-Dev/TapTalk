@@ -46,44 +46,29 @@ const FEATURES: {
   body: string;
 }[] = [
   {
-    icon: "people",
-    title: "Participants",
-    body: "Beautiful profiles with care plans, goals & contacts in one place.",
+    icon: "chatbubbles",
+    title: "Talk & Speak",
+    body: "Tap symbols to build a sentence and hear it spoken clearly.",
+  },
+  {
+    icon: "keypad",
+    title: "Type & Predict",
+    body: "Type with autocorrect and next word suggestions when symbols are not enough.",
   },
   {
     icon: "calendar",
-    title: "Shifts & Roster",
-    body: "A live roster that keeps every worker on the same page.",
+    title: "My Plan",
+    body: "Follow morning and bedtime routines with reminders that keep you on track.",
   },
   {
-    icon: "shield-checkmark",
-    title: "Compliance",
-    body: "NDIS-ready by default — privacy, consent & audit logs built in.",
+    icon: "albums",
+    title: "My Words",
+    body: "Save phrases you use often and speak them with one tap.",
   },
   {
-    icon: "flag",
-    title: "Goal Tracking",
-    body: "Track progress with evidence and celebrate every milestone.",
-  },
-  {
-    icon: "chatbubbles",
-    title: "Communications",
-    body: "Family updates and shift handovers — clear and timely.",
-  },
-  {
-    icon: "document-text",
-    title: "Reports",
-    body: "Audit-ready documentation generated automatically.",
-  },
-  {
-    icon: "clipboard",
-    title: "Incident Reports",
-    body: "Log, escalate and resolve incidents with full traceability.",
-  },
-  {
-    icon: "book",
-    title: "Support Plans",
-    body: "Living support plans that adapt as the person grows.",
+    icon: "cloud-offline",
+    title: "Safe & Offline",
+    body: "Core boards work without internet. Your data syncs when you reconnect.",
   },
 ];
 

@@ -96,6 +96,7 @@ export default function AACLayout() {
   const isDemo = useAppStore((s) => s.isDemo);
   const surface = useAppStore((s) => s.surface);
   const role = useAppStore((s) => s.role);
+  const caregiverLocked = useAppStore((s) => s.caregiverLocked);
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const [showWhatsNew, setShowWhatsNew] = useState(false);
@@ -107,10 +108,80 @@ export default function AACLayout() {
     [role],
   );
 
+  useEffect(() => {
+    if (!caregiverLocked) return;
+    const allowWhileLocked = [
+      "/(aac)/",
+      "/(aac)/index",
+      "/(aac)/keyboard",
+      "/(aac)/phrases",
+      "/(aac)/routine",
+      "/(aac)/more",
+      "/(aac)/settings/caregiver",
+      "/(aac)/settings/passcode-verify",
+      "/(aac)/settings/passcode-set",
+      "/(aac)/settings/passcode-forgot",
+      "/(aac)/settings/passcode-otp",
+      "/(aac)/settings/passcode-reset",
+    ];
+    const blocked =
+      pathname.startsWith("/(aac)/cell-edit") ||
+      pathname.startsWith("/(aac)/routine-edit") ||
+      pathname.startsWith("/(aac)/symbol-picker") ||
+      pathname.startsWith("/(aac)/settings/");
+    const allowed = allowWhileLocked.includes(pathname);
+    // #region agent log
+    fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Debug-Session-Id": "2d91c2",
+      },
+      body: JSON.stringify({
+        sessionId: "2d91c2",
+        runId: "pre-fix",
+        hypothesisId: "C",
+        location: "app/(aac)/_layout.tsx:lock-guard",
+        message: "caregiver lock guard evaluated",
+        data: {
+          pathname,
+          blocked,
+          allowed,
+          wouldRedirect: blocked && !allowed,
+        },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+    // #endregion
+  }, [caregiverLocked, pathname]);
+
   if (!session && !isDemo) return <Redirect href="/(auth)/welcome" />;
   if (surface === "worker") return <Redirect href="/(worker)/" />;
   if (surface === "business") return <Redirect href="/(business)/" />;
   if (surface === "practitioner") return <Redirect href="/(practitioner)/" />;
+  if (caregiverLocked) {
+    const allowWhileLocked = [
+      "/(aac)/",
+      "/(aac)/index",
+      "/(aac)/keyboard",
+      "/(aac)/phrases",
+      "/(aac)/routine",
+      "/(aac)/more",
+      "/(aac)/settings/caregiver",
+      "/(aac)/settings/passcode-verify",
+      "/(aac)/settings/passcode-set",
+      "/(aac)/settings/passcode-forgot",
+      "/(aac)/settings/passcode-otp",
+      "/(aac)/settings/passcode-reset",
+    ];
+    const blocked =
+      pathname.startsWith("/(aac)/cell-edit") ||
+      pathname.startsWith("/(aac)/routine-edit") ||
+      pathname.startsWith("/(aac)/symbol-picker") ||
+      pathname.startsWith("/(aac)/settings/");
+    const allowed = allowWhileLocked.includes(pathname);
+    if (blocked && !allowed) return <Redirect href="/(aac)/" />;
+  }
 
   useEffect(() => {
     recordRoute(pathname);
@@ -157,6 +228,7 @@ export default function AACLayout() {
         <Tabs.Screen name="keyboard" />
         <Tabs.Screen name="phrases" />
         <Tabs.Screen name="routine" />
+        <Tabs.Screen name="routine-edit" options={{ href: null }} />
         <Tabs.Screen name="more" />
         <Tabs.Screen
           name="care"

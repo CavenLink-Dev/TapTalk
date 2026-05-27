@@ -37,6 +37,7 @@ export async function setCachedCells(
 }
 import { DEFAULT_CATEGORIES } from "@/constants/categories";
 import { CATEGORY_PRESETS } from "@/constants/data";
+import { ensureBoardPackReady, getBoardPresetWords } from "@/lib/boards/board-pack";
 import { folderMulberryUrl } from "@/lib/categories";
 
 // Default board layout: one folder per category from DEFAULT_CATEGORIES.
@@ -88,7 +89,10 @@ export async function getOrCreateDefaultBoard(
       return null;
     }
 
-    // 4. Create a brand-new default board + seed preset cells
+    // 4. Fetch board pack updates before initial seeding.
+    await ensureBoardPackReady().catch(() => undefined);
+
+    // 5. Create a brand-new default board + seed preset cells
     const { data: created, error: createErr } = await supabase
       .from("boards")
       .insert({
@@ -343,8 +347,11 @@ async function seedPresetCells(boardId: string, userId: string): Promise<void> {
         continue;
       }
 
-      // 2. Seed child cells from CATEGORY_PRESETS
-      const presetWords = CATEGORY_PRESETS[cat.key] ?? [];
+      // 2. Seed child cells from CATEGORY_PRESETS merged with downloaded board pack.
+      const presetWords = getBoardPresetWords(
+        cat.key,
+        CATEGORY_PRESETS[cat.key] ?? [],
+      );
       if (presetWords.length > 0) {
         const childRows = presetWords.map((label, pos) => ({
           board_id: sub.id,

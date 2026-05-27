@@ -54,10 +54,11 @@ function isPack(value: unknown): value is VocabPack {
 }
 
 async function applyPack(pack: VocabPack): Promise<void> {
-  const [{ setPredictionBulkPack }, { setAutoCorrectBulkPack }] = await Promise.all([
-    import("@/lib/prediction"),
-    import("@/lib/autocorrect"),
-  ]);
+  const [{ setPredictionBulkPack }, { setAutoCorrectBulkPack }] =
+    await Promise.all([
+      import("@/lib/prediction"),
+      import("@/lib/autocorrect"),
+    ]);
   setPredictionBulkPack({
     trigrams: pack.trigrams,
     bigrams: pack.bigrams,
@@ -67,6 +68,39 @@ async function applyPack(pack: VocabPack): Promise<void> {
     typoSeeds: pack.typoSeeds,
     domainWords: pack.domainWords,
   });
+}
+
+export type VocabPackStatus = {
+  version: number | null;
+  checksum: string | null;
+  cachedAt: string | null;
+  updatedAt: string | null;
+  label: string;
+};
+
+export async function getVocabPackStatus(): Promise<VocabPackStatus> {
+  const meta = await readMeta();
+  if (!meta) {
+    return {
+      version: null,
+      checksum: null,
+      cachedAt: null,
+      updatedAt: null,
+      label: "Core only",
+    };
+  }
+  const cachedDate = new Date(meta.cachedAt);
+  const isToday = cachedDate.toDateString() === new Date().toDateString();
+  const datePart = isToday
+    ? "cached today"
+    : `cached ${cachedDate.toLocaleDateString()}`;
+  return {
+    version: meta.version,
+    checksum: meta.checksum,
+    cachedAt: meta.cachedAt,
+    updatedAt: meta.updatedAt,
+    label: `v${meta.version} · ${datePart}`,
+  };
 }
 
 export async function loadCachedVocabPack(): Promise<VocabPack | null> {
@@ -101,7 +135,9 @@ async function downloadManifest(): Promise<VocabPackManifest | null> {
 async function downloadPack(path: string): Promise<VocabPack | null> {
   try {
     const { supabase } = await import("@/lib/supabase");
-    const { data, error } = await supabase.storage.from(STORAGE_BUCKET).download(path);
+    const { data, error } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .download(path);
     if (error || !data) return null;
     const raw = await data.text();
     const parsed = JSON.parse(raw) as unknown;
@@ -146,7 +182,9 @@ export async function fetchAndCacheVocabPack(): Promise<VocabPack | null> {
   return downloaded;
 }
 
-export async function ensureVocabPackReady(_opts?: { userId?: string }): Promise<VocabPack | null> {
+export async function ensureVocabPackReady(_opts?: {
+  userId?: string;
+}): Promise<VocabPack | null> {
   const now = Date.now();
   if (inFlight) return inFlight;
   if (now - lastFailureAt < RETRY_MS) return null;

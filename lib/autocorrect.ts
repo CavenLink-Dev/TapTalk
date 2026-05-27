@@ -569,6 +569,7 @@ const TYPO_DICTIONARY_CORE: Record<string, string> = {
 
 let BULK_TYPO_SEEDS: Record<string, string> = {};
 let BULK_DOMAIN_WORDS: string[] = [];
+let PERSONAL_DOMAIN_WORDS: string[] = [];
 
 const EXTRA_WORDS_CORE = [
   // NDIS and care
@@ -1065,6 +1066,7 @@ function buildDomainWords(): {
   STARTER_AAC_WORDS.forEach((entry) => ingestPhrase(entry.label, 2));
   AUTOCORRECT_PHRASES_CORE.forEach((phrase) => ingestPhrase(phrase, 3));
   getExtraWords().forEach((word) => ingestPhrase(word, 2));
+  PERSONAL_DOMAIN_WORDS.forEach((word) => ingestPhrase(word, 4));
 
   const words = Object.keys(frequencies);
   return { words, frequencies, bigrams };
@@ -1094,6 +1096,12 @@ export function setAutoCorrectBulkPack(pack: {
 }): void {
   BULK_TYPO_SEEDS = pack.typoSeeds ?? {};
   BULK_DOMAIN_WORDS = pack.domainWords ?? [];
+  domainCache = null;
+  wordSetCache = null;
+}
+
+export function setAutoCorrectPersonalWords(words: string[]): void {
+  PERSONAL_DOMAIN_WORDS = words.slice(-300);
   domainCache = null;
   wordSetCache = null;
 }

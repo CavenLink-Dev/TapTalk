@@ -4,11 +4,14 @@ import { Spring } from "@/constants/motion";
 import { FontSize, Fonts, MaxFontScale, Radius, Spacing } from "@/constants/theme";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useTheme } from "@/lib/theme";
+import { toast } from "@/lib/toast";
 import { useAppStore } from "@/store/appStore";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import React, { useEffect, useMemo, useRef } from "react";
 import {
   Animated,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -48,6 +51,8 @@ export default function RoutineScreen() {
   const routineToday = useAppStore((s) => s.routineToday);
   const routineLastTemplateId = useAppStore((s) => s.routineLastTemplateId);
   const routineSyncing = useAppStore((s) => s.routineSyncing);
+  const routineSyncError = useAppStore((s) => s.routineSyncError);
+  const caregiverLocked = useAppStore((s) => s.caregiverLocked);
   const session = useAppStore((s) => s.session);
   const generateRoutineFromTemplate = useAppStore((s) => s.generateRoutineFromTemplate);
   const toggleRoutineTask = useAppStore((s) => s.toggleRoutineTask);
@@ -70,6 +75,11 @@ export default function RoutineScreen() {
     if (!userId) return;
     hydrateRoutinesFromRemote(userId).catch(() => undefined);
   }, [hydrateRoutinesFromRemote, session?.user?.id]);
+
+  useEffect(() => {
+    if (!routineSyncError) return;
+    toast.error("Routine sync issue", { description: routineSyncError });
+  }, [routineSyncError]);
 
   useEffect(() => {
     if (!routineToday && selectedTemplate) {
@@ -145,12 +155,33 @@ export default function RoutineScreen() {
           })}
         </View>
 
-        <Text
-          style={[styles.sectionTitle, { color: colors.textSecondary }]}
-          maxFontSizeMultiplier={MaxFontScale.body}
-        >
-          Daily Routine Builder
-        </Text>
+        <View style={styles.templateHeaderRow}>
+          <Text
+            style={[styles.sectionTitle, { color: colors.textSecondary }]}
+            maxFontSizeMultiplier={MaxFontScale.body}
+          >
+            Daily Routine Builder
+          </Text>
+          {!caregiverLocked && (
+            <TouchableOpacity
+              style={[
+                styles.editRoutineBtn,
+                { borderColor: colors.border, backgroundColor: colors.surface },
+              ]}
+              onPress={() => router.push("/(aac)/routine-edit")}
+              accessibilityRole="button"
+              accessibilityLabel="Edit routines"
+            >
+              <Ionicons name="create-outline" size={14} color={colors.primary} />
+              <Text
+                style={[styles.editRoutineBtnText, { color: colors.primary }]}
+                maxFontSizeMultiplier={MaxFontScale.compact}
+              >
+                Edit routines
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
 
         <View style={styles.templateRow}>
           {routineTemplates.map((template) => {
@@ -182,6 +213,26 @@ export default function RoutineScreen() {
             );
           })}
         </View>
+
+        {!caregiverLocked && routineTemplates.length === 0 && (
+          <TouchableOpacity
+            style={[
+              styles.emptyRoutineCta,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+            onPress={() => router.push("/(aac)/routine-edit")}
+            accessibilityRole="button"
+            accessibilityLabel="Create your first custom routine"
+          >
+            <Ionicons name="add-circle-outline" size={20} color={colors.primary} />
+            <Text
+              style={[styles.emptyRoutineCtaText, { color: colors.text }]}
+              maxFontSizeMultiplier={MaxFontScale.body}
+            >
+              Create your first custom routine
+            </Text>
+          </TouchableOpacity>
+        )}
 
         <View
           style={[
@@ -246,7 +297,20 @@ export default function RoutineScreen() {
                 setRoutineReminderEnabled(
                   selectedTemplate.id,
                   !(selectedTemplate.reminderEnabled ?? false),
-                ).catch(() => undefined);
+                ).catch((error: any) => {
+                  const desc =
+                    error?.message ??
+                    "Please enable notifications in Settings and try again.";
+                  toast.error("Reminder unavailable", {
+                    description: desc,
+                    action: {
+                      label: "Open Settings",
+                      onPress: () => {
+                        Linking.openSettings().catch(() => undefined);
+                      },
+                    },
+                  });
+                });
               }}
               accessibilityRole="button"
               accessibilityLabel="Toggle routine reminder"
@@ -442,6 +506,24 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     marginTop: 4,
   },
+  templateHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  editRoutineBtn: {
+    minHeight: 36,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  editRoutineBtnText: {
+    fontFamily: Fonts.semibold,
+    fontSize: FontSize.caption1,
+  },
   templateRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -458,6 +540,19 @@ const styles = StyleSheet.create({
   templateText: {
     fontFamily: Fonts.semibold,
     fontSize: FontSize.sm,
+  },
+  emptyRoutineCta: {
+    minHeight: 56,
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  emptyRoutineCtaText: {
+    fontFamily: Fonts.semibold,
+    fontSize: FontSize.md,
   },
   summaryCard: {
     minHeight: 88,

@@ -28,15 +28,24 @@ import {
 import { useAppHaptics } from "@/hooks/useAppHaptics";
 import { confirmDestructive, showActionSheet } from "@/lib/actionSheet";
 import { signOutAndReset } from "@/lib/auth";
+import { replayGuidedTour } from "@/lib/guidedTour";
 import { CALD_LANGUAGES, loadCaldPrefs, saveCaldPrefs } from "@/lib/cald";
+import {
+  getVocabPackStatus,
+  ensureVocabPackReady,
+} from "@/lib/vocab/vocab-pack";
+import {
+  ensureBoardPackReady,
+  getBoardPackStatus,
+} from "@/lib/boards/board-pack";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme";
 import { toast } from "@/lib/toast";
 import { useAppStore } from "@/store/appStore";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
-import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Linking,
   ScrollView,
@@ -116,16 +125,81 @@ export default function SettingsIndexScreen() {
     (s) => s.setBiometricUnlockEnabled,
   );
   const caregiverLocked = useAppStore((s) => s.caregiverLocked);
+  const setCaregiverLocked = useAppStore((s) => s.setCaregiverLocked);
   const communicationLoggingEnabled = useAppStore(
     (s) => s.communicationLoggingEnabled,
   );
   const setCommunicationLogging = useAppStore((s) => s.setCommunicationLogging);
+  const learnFromSpeechEnabled = useAppStore((s) => s.learnFromSpeechEnabled);
+  const setLearnFromSpeechEnabled = useAppStore((s) => s.setLearnFromSpeechEnabled);
 
   // Language (lives in AsyncStorage, not the store)
   const [language, setLanguage] = useState<string>("en");
+  const [vocabPackLabel, setVocabPackLabel] = useState<string>("Checking…");
+  const [vocabRefreshing, setVocabRefreshing] = useState(false);
+  const [boardPackLabel, setBoardPackLabel] = useState<string>("Checking…");
+  const [boardRefreshing, setBoardRefreshing] = useState(false);
+
+  const refreshVocabPackStatus = useCallback(async () => {
+    const status = await getVocabPackStatus();
+    setVocabPackLabel(status.label);
+  }, []);
+
+  const refreshBoardPackStatus = useCallback(async () => {
+    const status = await getBoardPackStatus();
+    setBoardPackLabel(status.label);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshVocabPackStatus();
+      void refreshBoardPackStatus();
+    }, [refreshBoardPackStatus, refreshVocabPackStatus]),
+  );
+
+  const handleRefreshVocabPack = async () => {
+    if (vocabRefreshing) return;
+    setVocabRefreshing(true);
+    haptics.tap();
+    try {
+      await ensureVocabPackReady({ userId: session?.user.id });
+      await refreshVocabPackStatus();
+      toast.success("Word suggestions updated");
+    } catch {
+      toast.error("Could not update suggestions", {
+        description: "Core words still work offline.",
+      });
+    } finally {
+      setVocabRefreshing(false);
+    }
+  };
+
+  const handleRefreshBoardPack = async () => {
+    if (boardRefreshing) return;
+    setBoardRefreshing(true);
+    haptics.tap();
+    try {
+      await ensureBoardPackReady();
+      await refreshBoardPackStatus();
+      toast.success("Symbol pack updated");
+    } catch {
+      toast.error("Could not update symbol pack", {
+        description: "Current boards stay available offline.",
+      });
+    } finally {
+      setBoardRefreshing(false);
+    }
+  };
+
   useEffect(() => {
     loadCaldPrefs().then((p) => setLanguage(p.language));
   }, []);
+
+  const handleReplayTour = () => {
+    haptics.tap();
+    replayGuidedTour();
+    router.push("/(aac)/");
+  };
 
   // Persist profile-backed settings to Supabase silently (no toast spam)
   const persistProfile = async (updates: Record<string, unknown>) => {
@@ -139,42 +213,6 @@ export default function SettingsIndexScreen() {
   };
 
   // ── Dropdowns ──────────────────────────────────────────────────────────
-  const pickAppearance = () => {
-    showActionSheet({
-      title: "Appearance",
-      message: "Choose how TapTalk looks.",
-      options: [
-        ...APPEARANCE_OPTIONS.map((o) => ({
-          label: o.id === themeMode ? `• ${o.label}` : `   ${o.label}`,
-          onPress: () => {
-            setThemeMode(o.id);
-            persistProfile({ theme: o.id === "system" ? "light" : o.id });
-          },
-        })),
-        {
-          label: "More themes & accent colours…",
-          onPress: () => router.push("/(aac)/settings/theme"),
-        },
-        { label: "Cancel", style: "cancel" },
-      ],
-    });
-  };
-
-  const pickTextSize = () => {
-    const current = (profile?.font_size as string) ?? "medium";
-    showActionSheet({
-      title: "Text Size",
-      message: "Used across the app for labels and content.",
-      options: [
-        ...TEXT_SIZES.map((s) => ({
-          label: s.id === current ? `• ${s.label}` : `   ${s.label}`,
-          onPress: () => persistProfile({ font_size: s.id }),
-        })),
-        { label: "Cancel", style: "cancel" },
-      ],
-    });
-  };
-
   const pickSpeechRate = () => {
     const current = profile?.speech_rate ?? 1.0;
     showActionSheet({
@@ -348,13 +386,12 @@ export default function SettingsIndexScreen() {
         {/* ── Appearance ───────────────────────────────────────────── */}
         <Section title="Appearance" colors={colors}>
           <IOSSettingsRow
-            variant="value"
+            variant="nav"
             icon="contrast"
             iconColor={SettingsAccent.appearance}
             label="Theme"
-            sublabel="Light, Dark, or match your phone"
-            value={appearanceLabel}
-            onPress={pickAppearance}
+            sublabel={`${appearanceLabel} · Light, Dark, or match your phone`}
+            onPress={() => router.push("/(aac)/settings/theme")}
             showBorder
           />
           <IOSSettingsRow
@@ -380,13 +417,12 @@ export default function SettingsIndexScreen() {
         {/* ── Text & Display ───────────────────────────────────────── */}
         <Section title="Text & Display" colors={colors}>
           <IOSSettingsRow
-            variant="value"
+            variant="nav"
             icon="text"
             iconColor={SettingsAccent.display}
             label="Text Size"
-            sublabel="Apply across the whole app"
-            value={textSizeLabel}
-            onPress={pickTextSize}
+            sublabel={`${textSizeLabel} · Preview sizes and accessibility options`}
+            onPress={() => router.push("/(aac)/settings/display")}
             showBorder
           />
           <IOSSettingsRow
@@ -404,7 +440,7 @@ export default function SettingsIndexScreen() {
             icon="options"
             iconColor="#8E8E93"
             label="Display Options"
-            sublabel="Preview and advanced toggles"
+            sublabel="Grid size, scan mode, select on release"
             onPress={() => router.push("/(aac)/settings/display")}
           />
         </Section>
@@ -502,6 +538,16 @@ export default function SettingsIndexScreen() {
         <Section title="Privacy & Security" colors={colors}>
           <IOSSettingsRow
             variant="switch"
+            icon="lock-closed"
+            iconColor="#FF9F0A"
+            label="Lock for Client Use"
+            sublabel="Hide editing controls and sensitive settings"
+            value={caregiverLocked}
+            onValueChange={setCaregiverLocked}
+            showBorder
+          />
+          <IOSSettingsRow
+            variant="switch"
             icon="finger-print"
             iconColor="#34C759"
             label="Unlock with Biometrics"
@@ -521,11 +567,22 @@ export default function SettingsIndexScreen() {
             showBorder
           />
           <IOSSettingsRow
+            variant="switch"
+            icon="sparkles"
+            iconColor="#BF5AF2"
+            label="Learn from my speech"
+            sublabel="Improve suggestions using your recent phrases"
+            value={learnFromSpeechEnabled && communicationLoggingEnabled}
+            onValueChange={setLearnFromSpeechEnabled}
+            disabled={!communicationLoggingEnabled}
+            showBorder
+          />
+          <IOSSettingsRow
             variant="value"
             icon="shield-checkmark"
             iconColor={SettingsAccent.caregiver}
-            label="Caregiver Mode"
-            sublabel="Passcode-protected restrictions"
+            label="Lock Settings"
+            sublabel="Passcode, unlock flows, and caregiver controls"
             value={caregiverLocked ? "On" : "Off"}
             onPress={() => router.push("/(aac)/settings/caregiver")}
             showBorder
@@ -611,6 +668,43 @@ export default function SettingsIndexScreen() {
             iconColor="#8E8E93"
             label="Version"
             value={appVersion}
+            showBorder
+          />
+          <IOSSettingsRow
+            variant="value"
+            icon="cloud-download"
+            iconColor="#5AC8FA"
+            label="Word Suggestions Pack"
+            sublabel={
+              vocabRefreshing
+                ? "Checking for updates…"
+                : "Autocorrect and next-word data"
+            }
+            value={vocabPackLabel}
+            onPress={handleRefreshVocabPack}
+            showBorder
+          />
+          <IOSSettingsRow
+            variant="value"
+            icon="grid"
+            iconColor="#30D158"
+            label="Symbol Pack"
+            sublabel={
+              boardRefreshing
+                ? "Checking for updates…"
+                : "Category presets and board defaults"
+            }
+            value={boardPackLabel}
+            onPress={handleRefreshBoardPack}
+            showBorder
+          />
+          <IOSSettingsRow
+            variant="nav"
+            icon="sparkles"
+            iconColor="#BF5AF2"
+            label="Replay App Tour"
+            sublabel="Walk through Talk, Type, and My Plan"
+            onPress={handleReplayTour}
             showBorder
           />
           <IOSSettingsRow

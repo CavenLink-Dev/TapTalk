@@ -12,6 +12,7 @@
  *  ⑥ All existing symbol search & speak-now behaviour preserved
  */
 
+import AutoCorrectHint from "@/components/AutoCorrectHint";
 import SymbolImage from "@/components/SymbolImage";
 import {
   Fonts,
@@ -776,6 +777,7 @@ export default function TalkSearch({
   const [allCells, setAllCells] = useState<Cell[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [addingPhrase, setAddingPhrase] = useState(false);
+  const [skipSearchCorrection, setSkipSearchCorrection] = useState(false);
   const fetchedForUser = useRef<string | null>(null);
   const inputRef = useRef<TextInput>(null);
 
@@ -809,8 +811,13 @@ export default function TalkSearch({
     } else {
       setQuery("");
       setAddingPhrase(false);
+      setSkipSearchCorrection(false);
     }
   }, [visible, slideY, opacity]);
+
+  useEffect(() => {
+    setSkipSearchCorrection(false);
+  }, [query]);
 
   // ── Fetch all cells once per user (stale-while-revalidate) ──
   useEffect(() => {
@@ -840,10 +847,15 @@ export default function TalkSearch({
   }, [visible, session?.user.id, allCells]);
 
   // ── Search results + sentence predictions ──
-  const searchCorrection = useMemo(
-    () => getSearchCorrectedQuery(query),
-    [query],
-  );
+  const searchCorrection = useMemo(() => {
+    if (skipSearchCorrection) {
+      return {
+        correctedQuery: query,
+        corrections: [] as Array<{ original: string; corrected: string }>,
+      };
+    }
+    return getSearchCorrectedQuery(query);
+  }, [query, skipSearchCorrection]);
   const hasQueryCorrection =
     query.trim().length > 0 &&
     searchCorrection.correctedQuery.trim().toLowerCase() !==
@@ -1216,19 +1228,14 @@ export default function TalkSearch({
                   />
                 </TouchableOpacity>
               </View>
-              {hasQueryCorrection && (
-                <Text
-                  style={{
-                    paddingHorizontal: Spacing.md,
-                    paddingBottom: 6,
-                    fontFamily: Fonts.medium,
-                    fontSize: FontSize.xs,
-                    color: colors.textMuted,
-                  }}
-                  maxFontSizeMultiplier={MaxFontScale.compact}
-                >
-                  searching for “{searchCorrection.correctedQuery.trim()}”
-                </Text>
+              {hasQueryCorrection && searchCorrection.corrections[0] && (
+                <View style={{ paddingHorizontal: Spacing.md }}>
+                  <AutoCorrectHint
+                    original={searchCorrection.corrections[0].original}
+                    label={`searching for “${searchCorrection.correctedQuery.trim()}”`}
+                    onUndo={() => setSkipSearchCorrection(true)}
+                  />
+                </View>
               )}
 
               {loading ? (

@@ -10,6 +10,7 @@ const ALLOW_AFTER_AUTH = [
   "account-type",
   "consent",
   "welcome-aboard",
+  "setup-wizard",
 ];
 
 export default function AuthLayout() {

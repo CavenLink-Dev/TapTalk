@@ -121,6 +121,7 @@ export async function upsertRoutineFromTemplate(
     ]),
   );
   const stepIdMap: Record<string, string> = {};
+  const seenStepIds = new Set<string>();
 
   for (let idx = 0; idx < template.tasks.length; idx += 1) {
     const task = template.tasks[idx];
@@ -144,6 +145,7 @@ export async function upsertRoutineFromTemplate(
         .eq("user_id", userId);
       if (error) throw error;
       stepIdMap[task.id] = existing.id;
+      seenStepIds.add(existing.id);
     } else {
       const { data: inserted, error } = await supabase
         .from("routine_steps")
@@ -153,11 +155,57 @@ export async function upsertRoutineFromTemplate(
       if (error || !inserted?.id)
         throw error ?? new Error("Failed to create routine step");
       stepIdMap[task.id] = inserted.id;
+      seenStepIds.add(inserted.id);
     }
+  }
+
+  const staleStepIds = (existingSteps ?? [])
+    .map((step) => step.id)
+    .filter((id) => !seenStepIds.has(id));
+  if (staleStepIds.length > 0) {
+    const { error } = await supabase
+      .from("routine_steps")
+      .delete()
+      .eq("user_id", userId)
+      .in("id", staleStepIds);
+    if (error) throw error;
   }
 
   if (!routineId) throw new Error("Missing routine id after upsert");
   return { remoteId: routineId, stepIdMap };
+}
+
+export async function deleteRoutineForTemplate(
+  userId: string,
+  template: Pick<RoutineSyncTemplate, "name" | "remoteId">,
+): Promise<void> {
+  const supabase = await getSupabaseClient();
+  let routineId = template.remoteId ?? null;
+  if (!routineId) {
+    const { data: existing } = await supabase
+      .from("routines")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("name", template.name)
+      .limit(1)
+      .maybeSingle();
+    routineId = existing?.id ?? null;
+  }
+  if (!routineId) return;
+
+  const { error: stepError } = await supabase
+    .from("routine_steps")
+    .delete()
+    .eq("user_id", userId)
+    .eq("routine_id", routineId);
+  if (stepError) throw stepError;
+
+  const { error: routineError } = await supabase
+    .from("routines")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", routineId);
+  if (routineError) throw routineError;
 }
 
 export async function seedDefaultRoutinesIfEmpty(

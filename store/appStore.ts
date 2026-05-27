@@ -18,6 +18,7 @@ import {
   saveDayTaskStatus,
 } from "@/lib/routine-day-state";
 import {
+  deleteRoutineForTemplate,
   mapRemoteToLocalTemplates,
   resetRoutineSteps,
   seedDefaultRoutinesIfEmpty,
@@ -195,6 +196,7 @@ interface SettingsState {
   setScanModeEnabled: (v: boolean) => void;
   setScanIntervalMs: (ms: number) => void;
   communicationLoggingEnabled: boolean;
+  learnFromSpeechEnabled: boolean;
   hapticsEnabled: boolean;
   reduceMotionEnabled: boolean;
   highContrastEnabled: boolean;
@@ -210,6 +212,7 @@ interface SettingsState {
   setPendingTour: (v: boolean) => void;
   setCaregiverLocked: (locked: boolean) => void;
   setCommunicationLogging: (enabled: boolean) => void;
+  setLearnFromSpeechEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
   setReduceMotionEnabled: (enabled: boolean) => void;
   setHighContrastEnabled: (enabled: boolean) => void;
@@ -262,11 +265,22 @@ interface RoutineState {
   routineToday: RoutineDayPlan | null;
   routineLastTemplateId: string | null;
   routineSyncing: boolean;
+  routineSyncError: string | null;
   generateRoutineFromTemplate: (templateId: string, dateKey?: string) => void;
   toggleRoutineTask: (taskId: string) => void;
   skipRoutineTask: (taskId: string) => void;
   resetRoutineDay: (dateKey?: string) => void;
   setRoutineTemplates: (templates: RoutineTemplate[]) => void;
+  createRoutineTemplate: (
+    template: Omit<RoutineTemplate, "id">,
+    userId?: string,
+  ) => Promise<string>;
+  updateRoutineTemplate: (
+    id: string,
+    patch: Partial<Omit<RoutineTemplate, "id">>,
+    userId?: string,
+  ) => Promise<void>;
+  deleteRoutineTemplate: (id: string, userId?: string) => Promise<void>;
   hydrateRoutinesFromRemote: (userId: string) => Promise<void>;
   syncRoutineTemplate: (templateId: string, userId?: string) => Promise<void>;
   setRoutineReminderEnabled: (
@@ -388,6 +402,16 @@ function toSyncTemplate(template: RoutineTemplate): RoutineSyncTemplate {
       stepRemoteId: task.stepRemoteId,
     })),
   };
+}
+
+function toTemplateId(name: string): string {
+  const base = name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const fallback = base || "routine";
+  return `${fallback}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -810,6 +834,7 @@ export const useAppStore = create<AppStore>()(
       favouriteSymbolIds: [],
       setFavouriteSymbolIds: (ids) => set({ favouriteSymbolIds: ids }),
       communicationLoggingEnabled: false,
+      learnFromSpeechEnabled: false,
       hapticsEnabled: true,
       reduceMotionEnabled: false,
       highContrastEnabled: false,
@@ -833,6 +858,8 @@ export const useAppStore = create<AppStore>()(
       setScanIntervalMs: (ms) => set({ scanIntervalMs: ms }),
       setCommunicationLogging: (enabled) =>
         set({ communicationLoggingEnabled: enabled }),
+      setLearnFromSpeechEnabled: (enabled) =>
+        set({ learnFromSpeechEnabled: enabled }),
       setHapticsEnabled: (enabled) => set({ hapticsEnabled: enabled }),
       setReduceMotionEnabled: (enabled) =>
         set({ reduceMotionEnabled: enabled }),
@@ -859,12 +886,89 @@ export const useAppStore = create<AppStore>()(
       routineToday: null,
       routineLastTemplateId: null,
       routineSyncing: false,
+      routineSyncError: null,
 
       setRoutineTemplates: (templates) => set({ routineTemplates: templates }),
 
+      createRoutineTemplate: async (template, userIdOverride) => {
+        const id = toTemplateId(template.name);
+        const nextTemplate: RoutineTemplate = { ...template, id };
+        set((s) => ({
+          routineTemplates: [nextTemplate, ...s.routineTemplates],
+          routineLastTemplateId: id,
+          routineSyncError: null,
+        }));
+        const userId = userIdOverride ?? get().session?.user?.id;
+        if (userId) {
+          try {
+            await get().syncRoutineTemplate(id, userId);
+          } catch (error: any) {
+            set({
+              routineSyncError: error?.message ?? "Could not save routine.",
+            });
+          }
+        }
+        return id;
+      },
+
+      updateRoutineTemplate: async (id, patch, userIdOverride) => {
+        set((s) => ({
+          routineTemplates: s.routineTemplates.map((item) =>
+            item.id === id ? { ...item, ...patch } : item,
+          ),
+          routineSyncError: null,
+        }));
+        const userId = userIdOverride ?? get().session?.user?.id;
+        if (!userId) return;
+        try {
+          await get().syncRoutineTemplate(id, userId);
+        } catch (error: any) {
+          set({
+            routineSyncError: error?.message ?? "Could not update routine.",
+          });
+        }
+      },
+
+      deleteRoutineTemplate: async (id, userIdOverride) => {
+        const existing = get().routineTemplates.find((item) => item.id === id);
+        if (!existing) return;
+        if (existing.remoteId) {
+          await cancelRoutineReminder(existing.remoteId).catch(() => undefined);
+        }
+
+        set((s) => {
+          const remaining = s.routineTemplates.filter((item) => item.id !== id);
+          const nextTemplateId =
+            s.routineLastTemplateId === id
+              ? (remaining[0]?.id ?? null)
+              : s.routineLastTemplateId;
+          const nextToday =
+            s.routineToday?.templateId === id ? null : s.routineToday;
+          return {
+            routineTemplates: remaining,
+            routineLastTemplateId: nextTemplateId,
+            routineToday: nextToday,
+            routineSyncError: null,
+          };
+        });
+
+        const userId = userIdOverride ?? get().session?.user?.id;
+        if (!userId) return;
+        try {
+          await deleteRoutineForTemplate(userId, {
+            name: existing.name,
+            remoteId: existing.remoteId,
+          });
+        } catch (error: any) {
+          set({
+            routineSyncError: error?.message ?? "Could not delete routine.",
+          });
+        }
+      },
+
       hydrateRoutinesFromRemote: async (userId) => {
         if (!userId) return;
-        set({ routineSyncing: true });
+        set({ routineSyncing: true, routineSyncError: null });
         try {
           const current = get().routineTemplates;
           const fallbacks = current.map(toSyncTemplate);
@@ -878,8 +982,16 @@ export const useAppStore = create<AppStore>()(
             remote.steps,
             fallbacks,
           );
-          const lastTemplateId = get().routineLastTemplateId ?? mapped[0]?.id ?? null;
-          set({ routineTemplates: mapped, routineLastTemplateId: lastTemplateId });
+          const lastTemplateId =
+            get().routineLastTemplateId ?? mapped[0]?.id ?? null;
+          set({
+            routineTemplates: mapped,
+            routineLastTemplateId: lastTemplateId,
+          });
+        } catch (error: any) {
+          set({
+            routineSyncError: error?.message ?? "Could not sync routines.",
+          });
         } finally {
           set({ routineSyncing: false });
         }
@@ -888,69 +1000,189 @@ export const useAppStore = create<AppStore>()(
       syncRoutineTemplate: async (templateId, userIdOverride) => {
         const userId = userIdOverride ?? get().session?.user?.id;
         if (!userId) return;
-        const template = get().routineTemplates.find((item) => item.id === templateId);
+        const template = get().routineTemplates.find(
+          (item) => item.id === templateId,
+        );
         if (!template) return;
-
-        const result = await upsertRoutineFromTemplate(userId, toSyncTemplate(template));
-        set((s) => {
-          const nextTemplates = s.routineTemplates.map((item) => {
-            if (item.id !== templateId) return item;
-            return {
-              ...item,
-              remoteId: result.remoteId,
-              tasks: item.tasks.map((task) => ({
-                ...task,
-                stepRemoteId: result.stepIdMap[task.id] ?? task.stepRemoteId,
-              })),
-            };
+        set({ routineSyncing: true, routineSyncError: null });
+        try {
+          const result = await upsertRoutineFromTemplate(
+            userId,
+            toSyncTemplate(template),
+          );
+          set((s) => {
+            const nextTemplates = s.routineTemplates.map((item) => {
+              if (item.id !== templateId) return item;
+              return {
+                ...item,
+                remoteId: result.remoteId,
+                tasks: item.tasks.map((task) => ({
+                  ...task,
+                  stepRemoteId: result.stepIdMap[task.id] ?? task.stepRemoteId,
+                })),
+              };
+            });
+            const nextToday =
+              s.routineToday?.templateId === templateId
+                ? {
+                    ...s.routineToday,
+                    tasks: s.routineToday.tasks.map((task) => ({
+                      ...task,
+                      stepRemoteId:
+                        result.stepIdMap[task.id] ?? task.stepRemoteId,
+                    })),
+                  }
+                : s.routineToday;
+            return { routineTemplates: nextTemplates, routineToday: nextToday };
           });
-          const nextToday =
-            s.routineToday?.templateId === templateId
-              ? {
-                  ...s.routineToday,
-                  tasks: s.routineToday.tasks.map((task) => ({
-                    ...task,
-                    stepRemoteId: result.stepIdMap[task.id] ?? task.stepRemoteId,
-                  })),
-                }
-              : s.routineToday;
-          return { routineTemplates: nextTemplates, routineToday: nextToday };
-        });
 
-        const routine = get().routineTemplates.find((item) => item.id === templateId);
-        const day = get().routineToday;
-        if (!routine?.remoteId || !day || day.templateId !== templateId) return;
-        const dayStatuses = await loadDayTaskStatuses(userId, routine.remoteId, day.dateKey);
-        set((s) => {
-          if (!s.routineToday || s.routineToday.templateId !== templateId) return {};
-          const tasks = s.routineToday.tasks.map((task) => {
-            const remoteStepId = task.stepRemoteId;
-            if (!remoteStepId) return task;
-            const saved = dayStatuses[remoteStepId];
-            return saved ? { ...task, status: saved } : task;
+          const syncedTemplate = get().routineTemplates.find(
+            (item) => item.id === templateId,
+          );
+          if (syncedTemplate?.remoteId) {
+            if (syncedTemplate.reminderEnabled) {
+              const reminderNotificationId = await scheduleRoutineReminder({
+                routineId: syncedTemplate.remoteId,
+                title: syncedTemplate.name,
+                hour: syncedTemplate.reminderHour ?? 8,
+                minute: syncedTemplate.reminderMinute ?? 0,
+              });
+              set((s) => ({
+                routineTemplates: s.routineTemplates.map((item) =>
+                  item.id === templateId
+                    ? { ...item, reminderNotificationId }
+                    : item,
+                ),
+              }));
+            } else {
+              await cancelRoutineReminder(syncedTemplate.remoteId);
+              set((s) => ({
+                routineTemplates: s.routineTemplates.map((item) =>
+                  item.id === templateId
+                    ? { ...item, reminderNotificationId: null }
+                    : item,
+                ),
+              }));
+            }
+          }
+
+          const routine = get().routineTemplates.find(
+            (item) => item.id === templateId,
+          );
+          const day = get().routineToday;
+          if (!routine?.remoteId || !day || day.templateId !== templateId)
+            return;
+          const dayStatuses = await loadDayTaskStatuses(
+            userId,
+            routine.remoteId,
+            day.dateKey,
+          );
+          set((s) => {
+            if (!s.routineToday || s.routineToday.templateId !== templateId)
+              return {};
+            const tasks = s.routineToday.tasks.map((task) => {
+              const remoteStepId = task.stepRemoteId;
+              if (!remoteStepId) return task;
+              const saved = dayStatuses[remoteStepId];
+              return saved ? { ...task, status: saved } : task;
+            });
+            return { routineToday: { ...s.routineToday, tasks } };
           });
-          return { routineToday: { ...s.routineToday, tasks } };
-        });
+          // #region agent log
+          fetch(
+            "http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Debug-Session-Id": "2d91c2",
+              },
+              body: JSON.stringify({
+                sessionId: "2d91c2",
+                runId: "pre-fix",
+                hypothesisId: "A",
+                location: "store/appStore.ts:syncRoutineTemplate",
+                message: "routine sync succeeded",
+                data: {
+                  templateId,
+                  remoteId: get().routineTemplates.find(
+                    (item) => item.id === templateId,
+                  )?.remoteId,
+                  reminderEnabled: get().routineTemplates.find(
+                    (item) => item.id === templateId,
+                  )?.reminderEnabled,
+                  taskCount: template.tasks.length,
+                },
+                timestamp: Date.now(),
+              }),
+            },
+          ).catch(() => {});
+          // #endregion
+        } catch (error: any) {
+          // #region agent log
+          fetch(
+            "http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Debug-Session-Id": "2d91c2",
+              },
+              body: JSON.stringify({
+                sessionId: "2d91c2",
+                runId: "pre-fix",
+                hypothesisId: "A",
+                location: "store/appStore.ts:syncRoutineTemplate",
+                message: "routine sync failed",
+                data: {
+                  templateId,
+                  error: error?.message ?? "unknown",
+                },
+                timestamp: Date.now(),
+              }),
+            },
+          ).catch(() => {});
+          // #endregion
+          set({
+            routineSyncError: error?.message ?? "Could not sync routine.",
+          });
+          throw error;
+        } finally {
+          set({ routineSyncing: false });
+        }
       },
 
-      setRoutineReminderEnabled: async (templateId, enabled, userIdOverride) => {
+      setRoutineReminderEnabled: async (
+        templateId,
+        enabled,
+        userIdOverride,
+      ) => {
         const userId = userIdOverride ?? get().session?.user?.id;
-        const template = get().routineTemplates.find((item) => item.id === templateId);
+        const template = get().routineTemplates.find(
+          (item) => item.id === templateId,
+        );
         if (!template) return;
         const reminderHour = template.reminderHour ?? 8;
         const reminderMinute = template.reminderMinute ?? 0;
         let reminderNotificationId = template.reminderNotificationId ?? null;
 
-        if (enabled && template.remoteId) {
-          reminderNotificationId = await scheduleRoutineReminder({
-            routineId: template.remoteId,
-            title: template.name,
-            hour: reminderHour,
-            minute: reminderMinute,
+        try {
+          if (enabled && template.remoteId) {
+            reminderNotificationId = await scheduleRoutineReminder({
+              routineId: template.remoteId,
+              title: template.name,
+              hour: reminderHour,
+              minute: reminderMinute,
+            });
+          } else if (!enabled && template.remoteId) {
+            await cancelRoutineReminder(template.remoteId);
+            reminderNotificationId = null;
+          }
+        } catch (error: any) {
+          set({
+            routineSyncError: error?.message ?? "Could not update reminder.",
           });
-        } else if (!enabled && template.remoteId) {
-          await cancelRoutineReminder(template.remoteId);
-          reminderNotificationId = null;
+          throw error;
         }
 
         set((s) => ({
@@ -1002,7 +1234,9 @@ export const useAppStore = create<AppStore>()(
               ? task
               : {
                   ...task,
-                  status: (task.status === "done" ? "todo" : "done") as RoutineTaskStatus,
+                  status: (task.status === "done"
+                    ? "todo"
+                    : "done") as RoutineTaskStatus,
                 },
           );
           return { routineToday: { ...s.routineToday, tasks: nextTasks } };
@@ -1011,7 +1245,9 @@ export const useAppStore = create<AppStore>()(
         const userId = state.session?.user?.id;
         const today = state.routineToday;
         if (!userId || !today) return;
-        const template = state.routineTemplates.find((item) => item.id === today.templateId);
+        const template = state.routineTemplates.find(
+          (item) => item.id === today.templateId,
+        );
         const task = today.tasks.find((item) => item.id === taskId);
         if (!template?.remoteId || !task?.stepRemoteId) return;
         void saveDayTaskStatus(
@@ -1021,9 +1257,11 @@ export const useAppStore = create<AppStore>()(
           task.stepRemoteId,
           task.status,
         ).catch(() => undefined);
-        void syncStepCompletion(userId, task.stepRemoteId, task.status === "done").catch(
-          () => undefined,
-        );
+        void syncStepCompletion(
+          userId,
+          task.stepRemoteId,
+          task.status === "done",
+        ).catch(() => undefined);
       },
 
       skipRoutineTask: (taskId) => {
@@ -1045,7 +1283,9 @@ export const useAppStore = create<AppStore>()(
         const userId = state.session?.user?.id;
         const today = state.routineToday;
         if (!userId || !today) return;
-        const template = state.routineTemplates.find((item) => item.id === today.templateId);
+        const template = state.routineTemplates.find(
+          (item) => item.id === today.templateId,
+        );
         const task = today.tasks.find((item) => item.id === taskId);
         if (!template?.remoteId || !task?.stepRemoteId) return;
         void saveDayTaskStatus(
@@ -1055,9 +1295,11 @@ export const useAppStore = create<AppStore>()(
           task.stepRemoteId,
           task.status,
         ).catch(() => undefined);
-        void syncStepCompletion(userId, task.stepRemoteId, task.status === "done").catch(
-          () => undefined,
-        );
+        void syncStepCompletion(
+          userId,
+          task.stepRemoteId,
+          task.status === "done",
+        ).catch(() => undefined);
       },
 
       resetRoutineDay: (dateKey) => {
@@ -1091,8 +1333,12 @@ export const useAppStore = create<AppStore>()(
           ? state.routineTemplates.find((item) => item.id === today.templateId)
           : null;
         if (!userId || !today || !template?.remoteId) return;
-        void clearDayStatuses(userId, template.remoteId, today.dateKey).catch(() => undefined);
-        void resetRoutineSteps(userId, template.remoteId).catch(() => undefined);
+        void clearDayStatuses(userId, template.remoteId, today.dateKey).catch(
+          () => undefined,
+        );
+        void resetRoutineSteps(userId, template.remoteId).catch(
+          () => undefined,
+        );
       },
 
       clearStore: () =>
@@ -1112,11 +1358,13 @@ export const useAppStore = create<AppStore>()(
           boardHistory: [],
           currentBoardId: null,
           communicationLoggingEnabled: false,
+          learnFromSpeechEnabled: false,
           caregiverLocked: false,
           routineTemplates: defaultRoutineTemplates(),
           routineToday: null,
           routineLastTemplateId: null,
           routineSyncing: false,
+          routineSyncError: null,
         }),
     }),
     {
