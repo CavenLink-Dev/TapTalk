@@ -1,21 +1,17 @@
-/**
- * app/(aac)/routine.tsx — My Plan
- * Under construction — full rebuild coming soon.
- */
-import AppBackground from '@/components/AppBackground';
-import NavBar from '@/components/NavBar';
-import { FontSize, Fonts } from '@/constants/theme';
-import { useTheme } from '@/lib/theme';
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import AppBackground from "@/components/AppBackground";
+import NavBar from "@/components/NavBar";
+import { FontSize, Fonts } from "@/constants/theme";
+import { useTheme } from "@/lib/theme";
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function RoutineScreen() {
   const { colors } = useTheme();
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: colors.background }}
-      edges={['bottom', 'left', 'right']}
+      edges={["bottom", "left", "right"]}
     >
       <AppBackground />
       <NavBar title="My Plan" />
@@ -25,7 +21,7 @@ export default function RoutineScreen() {
           Under Construction
         </Text>
         <Text style={[styles.sub, { color: colors.textSecondary }]}>
-          My Plan is getting a full rebuild.{'\n'}Check back soon.
+          My Plan is getting a full rebuild.{"\n"}Check back soon.
         </Text>
       </View>
     </SafeAreaView>
@@ -35,8 +31,8 @@ export default function RoutineScreen() {
 const styles = StyleSheet.create({
   center: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 32,
   },
   emoji: {
@@ -47,12 +43,12 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xxl,
     fontFamily: Fonts.heavy,
     marginBottom: 8,
-    textAlign: 'center',
+    textAlign: "center",
   },
   sub: {
     fontSize: FontSize.md,
     fontFamily: Fonts.regular,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 22,
   },
 });

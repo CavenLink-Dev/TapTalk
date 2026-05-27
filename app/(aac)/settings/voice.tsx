@@ -52,7 +52,6 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import NavBar from "@/components/NavBar";
 import { useTheme } from "@/lib/theme";
-import { router } from "expo-router";
 
 type CuratedElevenLabsVoice = ElevenLabsVoice & {
   curatedProfile: CuratedVoiceProfile;
@@ -105,12 +104,28 @@ function VoiceAvatarCircle({
     const loop = Animated.loop(
       Animated.parallel([
         Animated.sequence([
-          Animated.timing(ringScale, { toValue: 1.45, duration: 900, useNativeDriver: true }),
-          Animated.timing(ringScale, { toValue: 1, duration: 0, useNativeDriver: true }),
+          Animated.timing(ringScale, {
+            toValue: 1.45,
+            duration: 900,
+            useNativeDriver: true,
+          }),
+          Animated.timing(ringScale, {
+            toValue: 1,
+            duration: 0,
+            useNativeDriver: true,
+          }),
         ]),
         Animated.sequence([
-          Animated.timing(ringOpacity, { toValue: 0.55, duration: 120, useNativeDriver: true }),
-          Animated.timing(ringOpacity, { toValue: 0, duration: 780, useNativeDriver: true }),
+          Animated.timing(ringOpacity, {
+            toValue: 0.55,
+            duration: 120,
+            useNativeDriver: true,
+          }),
+          Animated.timing(ringOpacity, {
+            toValue: 0,
+            duration: 780,
+            useNativeDriver: true,
+          }),
         ]),
       ]),
     );
@@ -118,18 +133,25 @@ function VoiceAvatarCircle({
     return () => loop.stop();
   }, [playing]);
 
-  const gradientColors = avatar?.gradientColors ?? ['#5A6EFF', '#0A84FF'];
-  const accentColor = avatar?.accentColor ?? '#5A6EFF';
+  const gradientColors = avatar?.gradientColors ?? ["#5A6EFF", "#0A84FF"];
+  const accentColor = avatar?.accentColor ?? "#5A6EFF";
   const initials = avatar?.initials ?? voiceName.slice(0, 2).toUpperCase();
   const r = size / 2;
 
   return (
-    <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+    <View
+      style={{
+        width: size,
+        height: size,
+        justifyContent: "center",
+        alignItems: "center",
+      }}
+    >
       {/* Pulsing ring */}
       <Animated.View
         pointerEvents="none"
         style={{
-          position: 'absolute',
+          position: "absolute",
           width: size,
           height: size,
           borderRadius: r,
@@ -148,12 +170,17 @@ function VoiceAvatarCircle({
           width: size,
           height: size,
           borderRadius: r,
-          justifyContent: 'center',
-          alignItems: 'center',
+          justifyContent: "center",
+          alignItems: "center",
         }}
       >
         <Text
-          style={{ fontSize: size * 0.3, fontFamily: Fonts.black, color: '#FFFFFF', letterSpacing: 0.5 }}
+          style={{
+            fontSize: size * 0.3,
+            fontFamily: Fonts.black,
+            color: "#FFFFFF",
+            letterSpacing: 0.5,
+          }}
           maxFontSizeMultiplier={1}
           accessibilityLabel={`${voiceName} avatar`}
         >
@@ -193,13 +220,20 @@ function PlayingWaveform({ accentColor }: { accentColor?: string }) {
   }, [bars]);
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 3, height: 22 }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "flex-end",
+        gap: 3,
+        height: 22,
+      }}
+    >
       {bars.map((bar, index) => (
         <Animated.View
           key={index}
           style={{
             width: 4,
-            height: bar,       // animate height directly — grows upward from baseline
+            height: bar, // animate height directly — grows upward from baseline
             borderRadius: 2,
             backgroundColor: barColor,
           }}
@@ -211,7 +245,7 @@ function PlayingWaveform({ accentColor }: { accentColor?: string }) {
           fontFamily: Fonts.semibold,
           fontSize: FontSize.sm,
           marginLeft: 6,
-          alignSelf: 'center',
+          alignSelf: "center",
         }}
         maxFontSizeMultiplier={MaxFontScale.body}
       >
@@ -268,8 +302,6 @@ export default function VoiceSettingsScreen() {
   const session = useAppStore((s) => s.session);
   const profile = useAppStore((s) => s.profile);
   const setProfile = useAppStore((s) => s.setProfile);
-  const isPremium = useAppStore((s) => s.isPremium);
-
   const [deviceVoices, setDeviceVoices] = useState<Speech.Voice[]>([]);
   const [personalVoices, setPersonalVoices] = useState<Speech.Voice[]>([]);
   const [elVoices, setElVoices] = useState<CuratedElevenLabsVoice[]>([]);
@@ -322,7 +354,7 @@ export default function VoiceSettingsScreen() {
       // Separate Personal Voice (iOS 17+) from standard curated voices.
       // Personal Voice identifiers contain 'personal' (case-insensitive).
       const pVoices = v.filter((voice) =>
-        voice.identifier.toLowerCase().includes('personal')
+        voice.identifier.toLowerCase().includes("personal"),
       );
       setPersonalVoices(pVoices);
 
@@ -544,7 +576,11 @@ export default function VoiceSettingsScreen() {
           style={[
             styles.voiceItem,
             themed.voiceItem,
-            isSelected && { borderColor: accentColor, borderWidth: 2, backgroundColor: profile.tagColor },
+            isSelected && {
+              borderColor: accentColor,
+              borderWidth: 2,
+              backgroundColor: profile.tagColor,
+            },
           ]}
           onPress={() => selectVoice(prefixed)}
           accessibilityRole="radio"
@@ -562,14 +598,23 @@ export default function VoiceSettingsScreen() {
             {/* Name row */}
             <View style={styles.voiceNameRow}>
               <Text
-                style={[styles.voiceName, themed.voiceName, isSelected && { color: accentColor }]}
+                style={[
+                  styles.voiceName,
+                  themed.voiceName,
+                  isSelected && { color: accentColor },
+                ]}
                 maxFontSizeMultiplier={MaxFontScale.body}
               >
                 {profile.displayName}
               </Text>
               {/* AI badge */}
-              <View style={[styles.aiBadge, { backgroundColor: profile.tagColor }]}>
-                <Text style={[styles.aiBadgeText, { color: accentColor }]} maxFontSizeMultiplier={MaxFontScale.body}>
+              <View
+                style={[styles.aiBadge, { backgroundColor: profile.tagColor }]}
+              >
+                <Text
+                  style={[styles.aiBadgeText, { color: accentColor }]}
+                  maxFontSizeMultiplier={MaxFontScale.body}
+                >
                   AI
                 </Text>
               </View>
@@ -577,8 +622,13 @@ export default function VoiceSettingsScreen() {
               {gender && renderGenderPill(gender)}
             </View>
             {/* Tag pill — personality descriptor */}
-            <View style={[styles.tagPill, { backgroundColor: profile.tagColor }]}>
-              <Text style={[styles.tagText, { color: accentColor }]} maxFontSizeMultiplier={1}>
+            <View
+              style={[styles.tagPill, { backgroundColor: profile.tagColor }]}
+            >
+              <Text
+                style={[styles.tagText, { color: accentColor }]}
+                maxFontSizeMultiplier={1}
+              >
                 {profile.tag}
               </Text>
             </View>
@@ -599,7 +649,7 @@ export default function VoiceSettingsScreen() {
             accessibilityLabel={`Preview ${profile.displayName}`}
           >
             <Ionicons
-              name={isPreviewing ? 'stop-circle' : 'play-circle'}
+              name={isPreviewing ? "stop-circle" : "play-circle"}
               size={34}
               color={accentColor}
             />
@@ -609,12 +659,14 @@ export default function VoiceSettingsScreen() {
               name="checkmark-circle"
               size={20}
               color={accentColor}
-              style={{ position: 'absolute', top: 8, right: 8 }}
+              style={{ position: "absolute", top: 8, right: 8 }}
             />
           )}
         </TouchableOpacity>
         {isPreviewing && (
-          <View style={[styles.playingRow, { backgroundColor: profile.tagColor }]}>
+          <View
+            style={[styles.playingRow, { backgroundColor: profile.tagColor }]}
+          >
             <PlayingWaveform accentColor={accentColor} />
           </View>
         )}
@@ -727,51 +779,102 @@ export default function VoiceSettingsScreen() {
         )}
 
         {/* Personal Voice banner (iOS 17+) */}
-        {Platform.OS === 'ios' && (
+        {Platform.OS === "ios" && (
           <View style={[styles.section, { marginBottom: 0 }]}>
             <View style={[styles.sectionHeader]}>
-              <Text style={[styles.sectionTitle, themed.sectionTitle]}
-                maxFontSizeMultiplier={MaxFontScale.body}>
-                {personalVoices.length > 0 ? `Personal Voice (${personalVoices.length})` : 'Apple Personal Voice'}
+              <Text
+                style={[styles.sectionTitle, themed.sectionTitle]}
+                maxFontSizeMultiplier={MaxFontScale.body}
+              >
+                {personalVoices.length > 0
+                  ? `Personal Voice (${personalVoices.length})`
+                  : "Apple Personal Voice"}
               </Text>
             </View>
-            <View style={[{
-              backgroundColor: themed.voiceItem.backgroundColor,
-              borderRadius: 14,
-              borderWidth: 1,
-              borderColor: themed.voiceItem.borderColor,
-              padding: Spacing.md,
-              gap: Spacing.sm,
-              marginBottom: Spacing.md,
-            }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
-                <Ionicons name="person-circle" size={28} color={colors.primary} />
+            <View
+              style={[
+                {
+                  backgroundColor: themed.voiceItem.backgroundColor,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: themed.voiceItem.borderColor,
+                  padding: Spacing.md,
+                  gap: Spacing.sm,
+                  marginBottom: Spacing.md,
+                },
+              ]}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: Spacing.sm,
+                }}
+              >
+                <Ionicons
+                  name="person-circle"
+                  size={28}
+                  color={colors.primary}
+                />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: colors.text, fontFamily: Fonts.bold, fontSize: FontSize.md }}
-                    maxFontSizeMultiplier={MaxFontScale.body}>
+                  <Text
+                    style={{
+                      color: colors.text,
+                      fontFamily: Fonts.bold,
+                      fontSize: FontSize.md,
+                    }}
+                    maxFontSizeMultiplier={MaxFontScale.body}
+                  >
                     Clone Your Own Voice
                   </Text>
-                  <Text style={{ color: colors.textSecondary, fontSize: FontSize.sm, lineHeight: 18, marginTop: 2 }}
-                    maxFontSizeMultiplier={MaxFontScale.body}>
-                    iOS 17+ lets people with ALS, MS, or Parkinson’s save their voice before losing it.
-                    TapTalk will speak in your actual voice.
+                  <Text
+                    style={{
+                      color: colors.textSecondary,
+                      fontSize: FontSize.sm,
+                      lineHeight: 18,
+                      marginTop: 2,
+                    }}
+                    maxFontSizeMultiplier={MaxFontScale.body}
+                  >
+                    iOS 17+ lets people with ALS, MS, or Parkinson’s save their
+                    voice before losing it. TapTalk will speak in your actual
+                    voice.
                   </Text>
                 </View>
               </View>
               {personalVoices.length === 0 ? (
                 <TouchableOpacity
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 4 }}
-                  onPress={() => Linking.openURL('App-prefs:ACCESSIBILITY')}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    paddingTop: 4,
+                  }}
+                  onPress={() => Linking.openURL("App-prefs:ACCESSIBILITY")}
                   accessibilityRole="button"
                   accessibilityLabel="Open iOS Accessibility settings to set up Personal Voice"
                   accessibilityHint="Opens Settings → Accessibility → Personal Voice"
                 >
-                  <Ionicons name="settings-outline" size={16} color={colors.primary} />
-                  <Text style={{ color: colors.primary, fontFamily: Fonts.semibold, fontSize: FontSize.sm }}
-                    maxFontSizeMultiplier={MaxFontScale.body}>
+                  <Ionicons
+                    name="settings-outline"
+                    size={16}
+                    color={colors.primary}
+                  />
+                  <Text
+                    style={{
+                      color: colors.primary,
+                      fontFamily: Fonts.semibold,
+                      fontSize: FontSize.sm,
+                    }}
+                    maxFontSizeMultiplier={MaxFontScale.body}
+                  >
                     Set Up in Settings → Accessibility → Personal Voice
                   </Text>
-                  <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={14}
+                    color={colors.primary}
+                  />
                 </TouchableOpacity>
               ) : (
                 personalVoices.map((pv) => {
@@ -781,8 +884,10 @@ export default function VoiceSettingsScreen() {
                     <TouchableOpacity
                       key={pv.identifier}
                       style={[
-                        styles.voiceItem, themed.voiceItem,
-                        isSelected && styles.voiceItemActive, isSelected && themed.voiceItemActive,
+                        styles.voiceItem,
+                        themed.voiceItem,
+                        isSelected && styles.voiceItemActive,
+                        isSelected && themed.voiceItemActive,
                         { marginBottom: 0 },
                       ]}
                       onPress={() => selectVoice(pv.identifier)}
@@ -790,34 +895,81 @@ export default function VoiceSettingsScreen() {
                       accessibilityLabel={`${pv.name} Personal Voice`}
                       accessibilityState={{ checked: isSelected }}
                     >
-                      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primaryLight, justifyContent: 'center', alignItems: 'center' }}>
-                        <Ionicons name="person" size={26} color={colors.primary} />
+                      <View
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: 24,
+                          backgroundColor: colors.primaryLight,
+                          justifyContent: "center",
+                          alignItems: "center",
+                        }}
+                      >
+                        <Ionicons
+                          name="person"
+                          size={26}
+                          color={colors.primary}
+                        />
                       </View>
                       <View style={styles.voiceInfo}>
                         <View style={styles.voiceNameRow}>
-                          <Text style={[styles.voiceName, themed.voiceName, isSelected && themed.voiceNameActive]}
-                            maxFontSizeMultiplier={MaxFontScale.body}>
+                          <Text
+                            style={[
+                              styles.voiceName,
+                              themed.voiceName,
+                              isSelected && themed.voiceNameActive,
+                            ]}
+                            maxFontSizeMultiplier={MaxFontScale.body}
+                          >
                             {pv.name}
                           </Text>
-                          <View style={[styles.aiBadge, { backgroundColor: '#34C75920' }]}>
-                            <Text style={[styles.aiBadgeText, { color: '#34C759' }]}
-                              maxFontSizeMultiplier={MaxFontScale.body}>Personal</Text>
+                          <View
+                            style={[
+                              styles.aiBadge,
+                              { backgroundColor: "#34C75920" },
+                            ]}
+                          >
+                            <Text
+                              style={[styles.aiBadgeText, { color: "#34C759" }]}
+                              maxFontSizeMultiplier={MaxFontScale.body}
+                            >
+                              Personal
+                            </Text>
                           </View>
                         </View>
-                        <Text style={[styles.voiceDesc, themed.voiceDesc]}
-                          maxFontSizeMultiplier={MaxFontScale.body}>
+                        <Text
+                          style={[styles.voiceDesc, themed.voiceDesc]}
+                          maxFontSizeMultiplier={MaxFontScale.body}
+                        >
                           Your cloned Personal Voice from iOS Settings
                         </Text>
                       </View>
                       <TouchableOpacity
                         style={styles.previewBtn}
-                        onPress={() => handlePreview(pv.identifier, false, 'Hello, this is my personal voice speaking through TapTalk.')}
+                        onPress={() =>
+                          handlePreview(
+                            pv.identifier,
+                            false,
+                            "Hello, this is my personal voice speaking through TapTalk.",
+                          )
+                        }
                         accessibilityRole="button"
                         accessibilityLabel={`Preview ${pv.name}`}
                       >
-                        <Ionicons name={isPreviewing ? 'stop-circle' : 'play-circle'} size={32} color={colors.primary} />
+                        <Ionicons
+                          name={isPreviewing ? "stop-circle" : "play-circle"}
+                          size={32}
+                          color={colors.primary}
+                        />
                       </TouchableOpacity>
-                      {isSelected && <Ionicons name="checkmark-circle" size={20} color={colors.primary} style={{ position: 'absolute', top: 8, right: 8 }} />}
+                      {isSelected && (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={20}
+                          color={colors.primary}
+                          style={{ position: "absolute", top: 8, right: 8 }}
+                        />
+                      )}
                     </TouchableOpacity>
                   );
                 })
@@ -992,7 +1144,7 @@ function useStyles() {
         },
         // Tag pill — e.g. "Warm · Australian"
         tagPill: {
-          alignSelf: 'flex-start',
+          alignSelf: "flex-start",
           borderRadius: Radius.full,
           paddingHorizontal: 8,
           paddingVertical: 2,
