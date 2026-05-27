@@ -846,9 +846,7 @@ export default function VoiceSettingsScreen() {
               style={[styles.sectionTitle, themed.sectionTitle]}
               maxFontSizeMultiplier={MaxFontScale.body}
             >
-              {isPremium
-                ? `AI Voices (${CURATED_VOICE_PROFILES.length})`
-                : "AI Voices (Pro)"}
+              {`AI Voices (${CURATED_VOICE_PROFILES.length})`}
             </Text>
             <View style={[styles.elBadge, themed.elBadge]}>
               <Text
@@ -859,24 +857,7 @@ export default function VoiceSettingsScreen() {
               </Text>
             </View>
           </View>
-          {!isPremium ? (
-            <TouchableOpacity
-              style={{ paddingVertical: 12, paddingHorizontal: 4 }}
-              onPress={() => router.push("/(aac)/paywall")}
-              accessibilityRole="button"
-              accessibilityLabel="Upgrade to TapTalk Pro to access AI voices"
-            >
-              <Text
-                style={{
-                  color: colors.primary,
-                  fontFamily: Fonts.medium,
-                  fontSize: FontSize.callout,
-                }}
-              >
-                Upgrade to Pro to unlock natural AI voices
-              </Text>
-            </TouchableOpacity>
-          ) : loadingEl ? (
+          {loadingEl ? (
             <View style={styles.skeletonList}>
               {[0, 1, 2].map((item) => (
                 <CardRowSkeleton key={item} style={styles.voiceSkeleton} />

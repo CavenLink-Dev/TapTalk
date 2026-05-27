@@ -189,7 +189,7 @@ export default function DisplaySettingsScreen() {
           >Accessibility</Text>
 
           {/* #4 Grid Size */}
-          <Text style={[styles.rowLabel, { color: colors.textSecondary, marginBottom: 8 }]}>Symbol Board Size</Text>
+          <Text style={[styles.sectionTitle, themed.sectionTitle, { marginBottom: 8 }]}>Symbol Board Size</Text>
           <View style={[styles.optionGrid, { marginBottom: 16 }]}>
             {([3, 4, 5] as const).map((cols) => {
               const labels: Record<number, string> = { 3: 'Large', 4: 'Medium', 5: 'Small' };
@@ -430,5 +430,4 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', padding: Spacing.md, borderRadius: Radius.md, marginBottom: Spacing.sm, gap: Spacing.md, minHeight: MIN_TOUCH_TARGET, borderWidth: 1 },
   toggleLabel: { fontSize: FontSize.md, fontFamily: Fonts.semibold },
   toggleDesc: { fontSize: FontSize.xs, marginTop: 2 },
-  rowLabel: { fontSize: FontSize.xs, fontFamily: Fonts.heavy, textTransform: 'uppercase', letterSpacing: 0.5, paddingHorizontal: Spacing.md },
 });

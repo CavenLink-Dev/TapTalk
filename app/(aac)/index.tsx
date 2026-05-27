@@ -466,9 +466,6 @@ export default function HomeScreen() {
   // #8 Scanning mode
   const scanModeEnabled = useAppStore((s) => s.scanModeEnabled);
   const scanIntervalMs = useAppStore((s) => s.scanIntervalMs);
-  // #13 Partner-assisted scanning
-  const [partnerScanActive, setPartnerScanActive] = useState(false);
-  const [partnerScanIndex, setPartnerScanIndex] = useState(0);
   const boardHistory = useAppStore((s) => s.boardHistory);
   const popBoardHistory = useAppStore((s) => s.popBoardHistory);
   const currentBoardId = useAppStore((s) => s.currentBoardId);
@@ -479,8 +476,6 @@ export default function HomeScreen() {
   const removeLastWord = useAppStore((s) => s.removeLastWord);
   const removeWordAt = useAppStore((s) => s.removeWordAt);
   const clear = useAppStore((s) => s.clear);
-  const undoClear = useAppStore((s) => s.undoClear);
-  const lastClearedWords = useAppStore((s) => s.lastClearedWords);
   const sessionSentences = useAppStore((s) => s.sessionSentences);
   const pushSessionSentence = useAppStore((s) => s.pushSessionSentence);
   const speak = useAppStore((s) => s.speak);
@@ -514,29 +509,7 @@ export default function HomeScreen() {
   const [personalWordHistory, setPersonalWordHistory] = useState<string[]>([]);
   // Celebration burst state
   const [burst, setBurst] = useState<{ x: number; y: number } | null>(null);
-  // Helper 1: undo window — shows Undo label on clear button for 3s
-  const [showUndo, setShowUndo] = useState(false);
-  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const undoBtnScale = useRef(new Animated.Value(0)).current;
-
-  // Animate undo button spring-in/out
-  useEffect(() => {
-    if (skipAnim) { undoBtnScale.setValue(showUndo ? 1 : 0); return; }
-    if (showUndo) {
-      Animated.spring(undoBtnScale, {
-        toValue: 1,
-        useNativeDriver: true,
-        damping: 12,
-        stiffness: 320,
-      }).start();
-    } else {
-      Animated.timing(undoBtnScale, {
-        toValue: 0,
-        duration: Duration.fast,
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [showUndo, skipAnim]);
+  // (undo removed — clear is now instant and final)
   // Helper 4: session sentence tray visibility
   const [sentenceTrayOpen, setSentenceTrayOpen] = useState(false);
   // Multi-select edit state
@@ -1326,19 +1299,15 @@ export default function HomeScreen() {
 
   const handleClear = useCallback(() => {
     haptics.press();
-    if (skipAnim || words.length === 0) {
+    if (words.length === 0) return;
+    if (skipAnim) {
       clear();
-      if (words.length > 0) {
-        setShowUndo(true);
-        if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-        undoTimerRef.current = setTimeout(() => setShowUndo(false), 3000);
-      }
       return;
     }
     // Spring-based sweep with slight overshoot
     Animated.parallel([
       Animated.spring(sweepX, {
-        toValue: -width * 1.15, // overshoot slightly past edge
+        toValue: -width * 1.15,
         useNativeDriver: true,
         damping: 18,
         stiffness: 380,
@@ -1352,10 +1321,6 @@ export default function HomeScreen() {
       clear();
       sweepX.setValue(0);
       sweepOp.setValue(1);
-      // Spring-appear undo button
-      setShowUndo(true);
-      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = setTimeout(() => setShowUndo(false), 3000);
     });
   }, [haptics, skipAnim, words.length, clear, sweepX, sweepOp]);
 
@@ -1646,37 +1611,24 @@ export default function HomeScreen() {
               />
             </TouchableOpacity>
 
-            <Animated.View style={{ transform: [{ scale: showUndo ? undoBtnScale : new Animated.Value(1) }] }}>
+            <Animated.View style={{ transform: [{ scale: new Animated.Value(1) }] }}>
               <TouchableOpacity
                 style={[
                   styles.sentenceActionBtn,
-                  { backgroundColor: showUndo ? colors.warning : colors.searchBg },
+                  { backgroundColor: colors.searchBg },
                 ]}
-                onPress={() => {
-                  haptics.tap();
-                  if (showUndo && lastClearedWords.length > 0) {
-                    undoClear();
-                    setShowUndo(false);
-                    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-                  } else {
-                    handleClear();
-                  }
-                }}
-                disabled={words.length === 0 && !showUndo}
+                onPress={handleClear}
+                disabled={words.length === 0}
                 accessibilityRole="button"
-                accessibilityLabel={showUndo ? "Undo clear, restores your last sentence" : "Clear sentence"}
-                accessibilityHint={showUndo ? "Restores the sentence you just cleared" : "Removes all words from the sentence bar"}
+                accessibilityLabel="Clear sentence"
+                accessibilityHint="Removes all words from the sentence bar"
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                {showUndo ? (
-                  <Ionicons name="arrow-undo" size={22} color={colors.white} />
-                ) : (
-                  <Ionicons
-                    name="close-circle-outline"
-                    size={25}
-                    color={words.length ? colors.textSecondary : colors.textTertiary}
-                  />
-                )}
+                <Ionicons
+                  name="close-circle-outline"
+                  size={25}
+                  color={words.length ? colors.textSecondary : colors.textTertiary}
+                />
               </TouchableOpacity>
             </Animated.View>
           </View>
@@ -1846,43 +1798,9 @@ export default function HomeScreen() {
               </TouchableOpacity>
             )}
 
-            {/* #13 Partner Scan toggle */}
-            {!editMode && (
-              <TouchableOpacity
-                style={[
-                  styles.iconBtn,
-                  {
-                    backgroundColor: partnerScanActive
-                      ? colors.primary
-                      : colors.searchBg,
-                    borderWidth: 1.5,
-                    borderColor: partnerScanActive
-                      ? colors.primary
-                      : colors.searchBorder,
-                  },
-                ]}
-                onPress={() => {
-                  haptics.press();
-                  setPartnerScanActive((v) => !v);
-                  setPartnerScanIndex(0);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  partnerScanActive ? "Exit partner scan" : "Start partner scan"
-                }
-                accessibilityHint="Carer steps through symbols while client signals yes"
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Ionicons
-                  name="people"
-                  size={20}
-                  color={partnerScanActive ? colors.white : colors.primary}
-                />
-              </TouchableOpacity>
-            )}
           </View>
 
-          {/* Speak / Stop capsule — right-aligned, sized to content like a "Send" button */}
+          {/* Speak / Stop capsule */}
           <View style={styles.speakRow}>
             {isSpeaking && (
               <Animated.View
@@ -2316,6 +2234,7 @@ export default function HomeScreen() {
         </View>
       ) : (
         <FlatList
+          key={`grid-${NUM_COLS}`}
           data={displayed as Cell[]}
           numColumns={NUM_COLS}
           keyExtractor={(item) => item.id}
@@ -2455,229 +2374,6 @@ export default function HomeScreen() {
           onAddFolder={handleAddFolderPress}
         />
       )}
-
-      {/* #13 Partner-Assisted Scanning Panel */}
-      {partnerScanActive &&
-        !editMode &&
-        (() => {
-          // Build flat item list: categories + symbols for current category
-          const catItems: { type: "cat"; label: string; key: string }[] = [
-            { type: "cat", label: "All", key: "all" },
-            ...DEFAULT_CATEGORIES.map((c) => ({
-              type: "cat" as const,
-              label: c.label,
-              key: c.key,
-            })),
-          ];
-          const symItems = displayed.map((cell, i) => ({
-            type: "sym" as const,
-            label: cell.label,
-            key: cell.id,
-            index: i,
-          }));
-          const allItems = [...catItems, ...symItems];
-          const safeIdx = partnerScanIndex % Math.max(1, allItems.length);
-          const current = allItems[safeIdx];
-          return (
-            <View
-              style={{
-                position: "absolute",
-                bottom: 0,
-                left: 0,
-                right: 0,
-                backgroundColor: colors.surface,
-                borderTopWidth: 2,
-                borderTopColor: colors.primary,
-                padding: Spacing.md,
-                paddingBottom: insets.bottom + Spacing.md,
-                ...Shadow.md,
-              }}
-            >
-              {/* Current item highlighted */}
-              <View
-                style={{
-                  backgroundColor: colors.primaryLight,
-                  borderRadius: Radius.lg,
-                  padding: Spacing.md,
-                  alignItems: "center",
-                  marginBottom: Spacing.sm,
-                  borderWidth: 2,
-                  borderColor: colors.primary,
-                }}
-                accessible
-                accessibilityLiveRegion="polite"
-                accessibilityLabel={`Partner scan: ${current?.type === "cat" ? "Category" : "Symbol"}: ${current?.label}`}
-              >
-                <Text
-                  style={{
-                    color: colors.textMuted,
-                    fontSize: 10,
-                    fontFamily: Fonts.semibold,
-                    letterSpacing: 0.5,
-                    marginBottom: 2,
-                  }}
-                  maxFontSizeMultiplier={1}
-                >
-                  {current?.type === "cat" ? "CATEGORY" : "SYMBOL"}
-                </Text>
-                <Text
-                  style={{
-                    color: colors.primaryDark,
-                    fontFamily: Fonts.heavy,
-                    fontSize: FontSize.xl,
-                    textAlign: "center",
-                  }}
-                  maxFontSizeMultiplier={MaxFontScale.body}
-                >
-                  {current?.label ?? "..."}
-                </Text>
-                <Text
-                  style={{
-                    color: colors.textSecondary,
-                    fontSize: FontSize.xs,
-                    marginTop: 2,
-                  }}
-                  maxFontSizeMultiplier={1}
-                >
-                  {safeIdx + 1} of {allItems.length}
-                </Text>
-              </View>
-              {/* Controls */}
-              <View style={{ flexDirection: "row", gap: Spacing.sm }}>
-                <TouchableOpacity
-                  style={{
-                    flex: 1,
-                    height: 52,
-                    backgroundColor: colors.searchBg,
-                    borderRadius: Radius.lg,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                  }}
-                  onPress={() =>
-                    setPartnerScanIndex(
-                      (prev) => (prev - 1 + allItems.length) % allItems.length,
-                    )
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel="Previous item"
-                >
-                  <Ionicons
-                    name="chevron-back"
-                    size={22}
-                    color={colors.primary}
-                  />
-                  <Text
-                    style={{
-                      color: colors.primary,
-                      fontSize: 11,
-                      fontFamily: Fonts.semibold,
-                    }}
-                    maxFontSizeMultiplier={1}
-                  >
-                    Prev
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={{
-                    flex: 2,
-                    height: 52,
-                    backgroundColor: colors.primary,
-                    borderRadius: Radius.lg,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                  onPress={() => {
-                    if (!current) return;
-                    haptics.success();
-                    if (current.type === "cat") {
-                      setActiveCategory(current.key);
-                      setPartnerScanIndex(catItems.length); // jump to first symbol
-                    } else {
-                      const cell =
-                        displayed[(current as { index: number }).index];
-                      if (cell) handleCellPress(cell);
-                    }
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Select: ${current?.label}`}
-                >
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={24}
-                    color={colors.white}
-                  />
-                  <Text
-                    style={{
-                      color: colors.white,
-                      fontFamily: Fonts.bold,
-                      fontSize: FontSize.md,
-                    }}
-                    maxFontSizeMultiplier={1}
-                  >
-                    YES, Select
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={{
-                    flex: 1,
-                    height: 52,
-                    backgroundColor: colors.searchBg,
-                    borderRadius: Radius.lg,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                  }}
-                  onPress={() =>
-                    setPartnerScanIndex((prev) => (prev + 1) % allItems.length)
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel="Next item"
-                >
-                  <Ionicons
-                    name="chevron-forward"
-                    size={22}
-                    color={colors.primary}
-                  />
-                  <Text
-                    style={{
-                      color: colors.primary,
-                      fontSize: 11,
-                      fontFamily: Fonts.semibold,
-                    }}
-                    maxFontSizeMultiplier={1}
-                  >
-                    Next
-                  </Text>
-                </TouchableOpacity>
-              </View>
-              <TouchableOpacity
-                style={{ marginTop: Spacing.sm, alignSelf: "center" }}
-                onPress={() => {
-                  setPartnerScanActive(false);
-                  setPartnerScanIndex(0);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Exit partner scan mode"
-              >
-                <Text
-                  style={{
-                    color: colors.danger,
-                    fontFamily: Fonts.semibold,
-                    fontSize: FontSize.sm,
-                  }}
-                  maxFontSizeMultiplier={MaxFontScale.body}
-                >
-                  Exit Partner Mode
-                </Text>
-              </TouchableOpacity>
-            </View>
-          );
-        })()}
 
       {/* Celebration burst on 4+ word speaks */}
       {burst && (
