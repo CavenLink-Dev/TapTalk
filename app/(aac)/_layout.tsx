@@ -228,12 +228,12 @@ export default function AACLayout() {
         <Tabs.Screen name="keyboard" />
         <Tabs.Screen name="phrases" />
         <Tabs.Screen name="routine" />
-        <Tabs.Screen name="routine-edit" options={{ href: null }} />
         <Tabs.Screen name="more" />
         <Tabs.Screen
           name="care"
           options={{ href: role === "practitioner" ? "/(aac)/care" : null }}
         />
+        <Tabs.Screen name="routine-edit" options={{ href: null }} />
         <Tabs.Screen name="emotions" options={{ href: null }} />
         <Tabs.Screen name="emergency" options={{ href: null }} />
         <Tabs.Screen name="cell-edit" options={{ href: null }} />
@@ -318,6 +318,7 @@ function IOSTabBar({
   const caregiverLocked = useAppStore((s) => s.caregiverLocked);
   const safeBottom = Math.max(insets?.bottom ?? 0, 0);
   const totalH = TAB_INNER_H + safeBottom;
+  const activeRouteName = state.routes[state.index]?.name;
 
   // Helper 11: Quick-lock via long-press on More tab
   const handleMoreLongPress = useCallback(() => {
@@ -376,17 +377,21 @@ function IOSTabBar({
           paddingHorizontal: 6,
         }}
       >
-        {tabs.map((tab, index) => {
-          const focused = state.index === index;
+        {tabs.map((tab) => {
+          const route = state.routes.find((r) => r.name === tab.name);
+          const focused =
+            activeRouteName === tab.name ||
+            (tab.name === "routine" && activeRouteName === "routine-edit");
           const onPress = () => {
+            if (!route) return;
             const event = navigation.emit({
               type: "tabPress",
-              target: state.routes[index].key,
+              target: route.key,
               canPreventDefault: true,
             });
             if (!focused && !event.defaultPrevented) {
               haptics.select();
-              navigation.navigate(state.routes[index].name);
+              navigation.navigate(tab.name);
             }
           };
           return (
