@@ -532,6 +532,15 @@ export default function SettingsIndexScreen() {
           />
           <IOSSettingsRow
             variant="nav"
+            icon="lock-closed"
+            iconColor="#FF3B30"
+            label="Data & Privacy"
+            sublabel="Passcode-protected data access"
+            onPress={() => router.push("/(aac)/settings/data-privacy")}
+            showBorder
+          />
+          <IOSSettingsRow
+            variant="nav"
             icon="document-lock"
             iconColor={SettingsAccent.privacy}
             label="Privacy & Data"

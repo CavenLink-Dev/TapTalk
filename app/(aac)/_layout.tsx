@@ -178,6 +178,12 @@ export default function AACLayout() {
         <Tabs.Screen name="settings/voice" options={{ href: null }} />
         <Tabs.Screen name="settings/language" options={{ href: null }} />
         <Tabs.Screen name="settings/theme" options={{ href: null }} />
+        <Tabs.Screen name="settings/data-privacy" options={{ href: null }} />
+        <Tabs.Screen name="settings/passcode-set" options={{ href: null }} />
+        <Tabs.Screen name="settings/passcode-verify" options={{ href: null }} />
+        <Tabs.Screen name="settings/passcode-forgot" options={{ href: null }} />
+        <Tabs.Screen name="settings/passcode-otp" options={{ href: null }} />
+        <Tabs.Screen name="settings/passcode-reset" options={{ href: null }} />
         <Tabs.Screen name="help" options={{ href: null }} />
         <Tabs.Screen name="export" options={{ href: null }} />
         <Tabs.Screen name="paywall" options={{ href: null }} />
@@ -239,11 +245,10 @@ function IOSTabBar({
     const next = !caregiverLocked;
     setCaregiverLocked(next);
     haptics.press();
-    const { toast: toastLib } = require('@/lib/toast');
-    toastLib.success(
-      next ? 'Board locked' : 'Board unlocked',
-      { description: next ? 'Edit controls hidden' : 'Edit controls restored' },
-    );
+    const { toast: toastLib } = require("@/lib/toast");
+    toastLib.success(next ? "Board locked" : "Board unlocked", {
+      description: next ? "Edit controls hidden" : "Edit controls restored",
+    });
   }, [caregiverLocked, setCaregiverLocked, haptics]);
 
   return (
@@ -258,11 +263,11 @@ function IOSTabBar({
         },
         Platform.OS === "ios"
           ? {
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: -1 },
-            shadowOpacity: scheme === "dark" ? 0.45 : 0.1,
-            shadowRadius: 8,
-          }
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: -1 },
+              shadowOpacity: scheme === "dark" ? 0.45 : 0.1,
+              shadowRadius: 8,
+            }
           : { elevation: 16 },
       ]}
     >
@@ -311,7 +316,9 @@ function IOSTabBar({
               tab={tab}
               focused={focused}
               onPress={onPress}
-              onLongPress={tab.name === 'more' ? handleMoreLongPress : undefined}
+              onLongPress={
+                tab.name === "more" ? handleMoreLongPress : undefined
+              }
               colors={colors}
             />
           );
