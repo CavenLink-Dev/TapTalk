@@ -12,7 +12,6 @@ import {
   Spacing,
 } from "@/constants/theme";
 import { useAppHaptics } from "@/hooks/useAppHaptics";
-import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { showActionSheet } from "@/lib/actionSheet";
 import { getMyPlanCapabilities } from "@/lib/myplan/plan-capabilities";
 import { getItemsForDate } from "@/lib/myplan/plan-index";
@@ -22,7 +21,7 @@ import { useTheme } from "@/lib/theme";
 import { useAppStore } from "@/store/appStore";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   FlatList,
   Pressable,
@@ -53,9 +52,6 @@ function sectionTitle(dateKey: string): string {
 
 export default function RoutineScreen() {
   const { colors } = useTheme();
-  const reduceMotionSystem = useReduceMotion();
-  const reduceMotionUser = useAppStore((s) => s.reduceMotionEnabled);
-  const reduceMotion = reduceMotionSystem || reduceMotionUser;
   const router = useRouter();
   const haptics = useAppHaptics();
 
@@ -81,8 +77,9 @@ export default function RoutineScreen() {
   const flushSync = usePlanStore((s) => s.flushSync);
 
   useEffect(() => {
+    if (isHydrated) return;
     hydrate(routineTemplates).catch(() => undefined);
-  }, [hydrate, routineTemplates]);
+  }, [hydrate, isHydrated, routineTemplates]);
 
   useFocusEffect(
     useCallback(() => {
@@ -108,6 +105,23 @@ export default function RoutineScreen() {
     [selectedItems],
   );
   const rows = [...active, ...completed];
+  const collapseRef = useRef(calendarCollapsed);
+
+  useEffect(() => {
+    collapseRef.current = calendarCollapsed;
+  }, [calendarCollapsed]);
+
+  const handleListScroll = useCallback(
+    (y: number) => {
+      // Add hysteresis so the threshold does not flap and trigger update loops.
+      const current = collapseRef.current;
+      const next = current ? y > 80 : y > 120;
+      if (next === current) return;
+      collapseRef.current = next;
+      setCalendarCollapsed(next);
+    },
+    [setCalendarCollapsed],
+  );
 
   const onMonthShift = (delta: -1 | 1) => {
     const current = parseDateKey(selectedDateKey);
@@ -162,12 +176,7 @@ export default function RoutineScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.content}
         onScroll={(event) => {
-          const collapse = event.nativeEvent.contentOffset.y > 120;
-          if (reduceMotion) {
-            if (collapse !== calendarCollapsed) setCalendarCollapsed(collapse);
-            return;
-          }
-          if (collapse !== calendarCollapsed) setCalendarCollapsed(collapse);
+          handleListScroll(event.nativeEvent.contentOffset.y);
         }}
         scrollEventThrottle={16}
         refreshControl={
