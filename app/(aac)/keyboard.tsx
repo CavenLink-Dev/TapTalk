@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { formatForNaturalSpeech } from '@/lib/speakNormalize';
 import { getPredictions, type Prediction } from '@/lib/prediction';
+import { applyAutoCorrectOnDelimiter } from '@/lib/autocorrect';
 import { useAppStore } from '@/store/appStore';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -169,6 +170,12 @@ export default function KeyboardScreen() {
   // #12 Personal phrase history from communication_logs
   const [personalPhrases, setPersonalPhrases] = useState<string[]>([]);
   const [personalWordHistory, setPersonalWordHistory] = useState<string[]>([]);
+  const [lastAutoCorrect, setLastAutoCorrect] = useState<{
+    originalText: string;
+    correctedText: string;
+    replacement: { original: string; corrected: string; start: number; end: number };
+    alternatives: string[];
+  } | null>(null);
   const inputRef = useRef<TextInput>(null);
   const speakScale = useRef(new Animated.Value(1)).current;
   const speakGlow = useRef(new Animated.Value(0)).current;
@@ -235,17 +242,56 @@ export default function KeyboardScreen() {
       });
   }, [session?.user.id, logEnabled]);
 
+  const handleTextChange = useCallback((nextText: string) => {
+    const correction = applyAutoCorrectOnDelimiter(nextText);
+    if (correction.applied && correction.replacement) {
+      setText(correction.text);
+      setLastAutoCorrect({
+        originalText: nextText,
+        correctedText: correction.text,
+        replacement: correction.replacement,
+        alternatives: correction.alternatives,
+      });
+      return;
+    }
+    setText(nextText);
+    setLastAutoCorrect(prev => (prev && nextText === prev.correctedText ? prev : null));
+  }, []);
+
   // ── Recompute predictions whenever text changes ───────────────────────────
   useEffect(() => {
     const trimmed = text.trim();
-    if (!trimmed) { setPredictions([]); return; }
+    if (!trimmed) {
+      setPredictions([]);
+      setLastAutoCorrect(null);
+      return;
+    }
     const words = trimmed.split(/\s+/).filter(Boolean);
-    const next = getPredictions(words, {
+    const generated = getPredictions(words, {
       emotion: currentEmotion,
       personalHistory: personalWordHistory,
     });
-    setPredictions(next);
-  }, [text, currentEmotion, personalWordHistory]);
+    const correctionSuggestions =
+      lastAutoCorrect && text === lastAutoCorrect.correctedText
+        ? [lastAutoCorrect.replacement.original.toLowerCase(), ...lastAutoCorrect.alternatives]
+            .filter((candidate) =>
+              candidate.toLowerCase() !==
+              lastAutoCorrect.replacement.corrected.toLowerCase(),
+            )
+            .slice(0, 3)
+            .map((candidate, index) => ({
+              text: candidate,
+              mode: 'next-word' as const,
+              score: 1.3 - index * 0.1,
+            }))
+        : [];
+
+    const deduped = [...correctionSuggestions, ...generated].filter(
+      (item, index, arr) =>
+        arr.findIndex((candidate) => candidate.text === item.text) === index,
+    );
+    setPredictions(deduped);
+  }, [text, currentEmotion, personalWordHistory, lastAutoCorrect]);
 
   // Pulsing glow ring while speaking - kid-friendly cue, mirrors home screen.
   useEffect(() => {
@@ -314,6 +360,15 @@ export default function KeyboardScreen() {
 
   /** Prediction strip: tap a next-word chip → append to input */
   const handlePredictionWord = (word: string) => {
+    if (lastAutoCorrect && text === lastAutoCorrect.correctedText &&
+      lastAutoCorrect.alternatives.includes(word)) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setText(
+        `${text.slice(0, lastAutoCorrect.replacement.start)}${word}${text.slice(lastAutoCorrect.replacement.end)}`,
+      );
+      setLastAutoCorrect(null);
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     appendWord(word);
   };
@@ -354,7 +409,7 @@ export default function KeyboardScreen() {
                 ref={inputRef}
                 style={[styles.textInput, themed.textInput]}
                 value={text}
-                onChangeText={setText}
+                onChangeText={handleTextChange}
                 multiline
                 placeholder="Type here to speak…"
                 placeholderTextColor={colors.textMuted}
@@ -371,6 +426,25 @@ export default function KeyboardScreen() {
                 onWordTap={handlePredictionWord}
                 onSentenceTap={handlePredictionSentence}
               />
+              {lastAutoCorrect && text === lastAutoCorrect.correctedText && (
+                <View style={styles.autocorrectRow}>
+                  <Text style={[styles.autocorrectLabel, { color: colors.textMuted }]}>
+                    corrected “{lastAutoCorrect.replacement.original}”
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      setText(lastAutoCorrect.originalText);
+                      setLastAutoCorrect(null);
+                    }}
+                    style={[styles.autocorrectUndoBtn, { borderColor: colors.primary + '44', backgroundColor: colors.primary + '12' }]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Undo autocorrect"
+                  >
+                    <Text style={[styles.autocorrectUndoText, { color: colors.primary }]}>Undo</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
               {/* Action row */}
               <View style={styles.inputActions}>
                 <ActionPill
@@ -538,6 +612,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
     marginTop: Spacing.sm,
+  },
+  autocorrectRow: {
+    marginTop: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+  },
+  autocorrectLabel: {
+    flex: 1,
+    fontSize: FontSize.xs,
+    fontFamily: Fonts.medium,
+  },
+  autocorrectUndoBtn: {
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.md,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  autocorrectUndoText: {
+    fontSize: FontSize.sm,
+    fontFamily: Fonts.semibold,
   },
   pillWrap: {
     flex: 1,

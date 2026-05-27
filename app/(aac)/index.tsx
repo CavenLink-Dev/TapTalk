@@ -63,13 +63,17 @@ import {
 import { loadCaldPrefs } from "@/lib/cald";
 import { getFolderMulberryWord, resolveCategory } from "@/lib/categories";
 import { getSymbolById, resolveSymbolSource } from "@/lib/mulberry";
-import { runOfflineSync } from "@/lib/offlineSync";
+import { invalidateOfflineSync, runOfflineSync } from "@/lib/offlineSyncDiff";
 import {
   CELL_SORT_MODE_LABELS,
   sortCells,
   type CellSortMode,
 } from "@/lib/services/cell-sorting";
-import { normalizeSpeakSequence, hasLetterRun, getSpokenPreview } from "@/lib/speakNormalize";
+import {
+  normalizeSpeakSequence,
+  hasLetterRun,
+  getSpokenPreview,
+} from "@/lib/speakNormalize";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme";
 import { toast } from "@/lib/toast";
@@ -657,11 +661,11 @@ export default function HomeScreen() {
     if (!session?.user.id || !communicationLogging) return;
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     supabase
-      .from('communication_logs')
-      .select('utterance')
-      .eq('user_id', session.user.id)
-      .gte('timestamp', since)
-      .order('timestamp', { ascending: false })
+      .from("communication_logs")
+      .select("utterance")
+      .eq("user_id", session.user.id)
+      .gte("timestamp", since)
+      .order("timestamp", { ascending: false })
       .limit(500)
       .then(({ data }) => {
         if (!data) return;
@@ -808,6 +812,7 @@ export default function HomeScreen() {
         if (error) throw error;
 
         haptics.success();
+        invalidateOfflineSync().catch(() => undefined);
         toast.success(
           `${rows.length} symbol${rows.length === 1 ? "" : "s"} added`,
         );
@@ -859,7 +864,7 @@ export default function HomeScreen() {
       if (!editMode) setEditMode(true);
       // Enter glide-select mode and seed with this cell
       glideActive.current = true;
-      setSelectedCells(prev => {
+      setSelectedCells((prev) => {
         const next = new Set(prev);
         next.add(cell.id);
         return next;
@@ -871,7 +876,7 @@ export default function HomeScreen() {
   const handleCellGlide = useCallback(
     (cell: Cell) => {
       if (!glideActive.current || !editMode) return;
-      setSelectedCells(prev => {
+      setSelectedCells((prev) => {
         if (prev.has(cell.id)) return prev;
         haptics.tap();
         const next = new Set(prev);
@@ -889,34 +894,43 @@ export default function HomeScreen() {
   const handleMoveToFolder = useCallback(
     async (cellIds: string[], targetBoardId: string) => {
       if (!session?.user.id) return;
+      const targetFolder = cells.find((cell) => cell.sub_board_id === targetBoardId);
       const { error } = await supabase
-        .from('cells')
+        .from("cells")
         .update({ board_id: targetBoardId })
-        .in('id', cellIds)
-        .eq('user_id', session.user.id);
+        .in("id", cellIds)
+        .eq("user_id", session.user.id);
       if (error) {
-        toast.error('Could not move cells', { description: error.message });
+        toast.error("Could not move cells", { description: error.message });
       } else {
-        toast.success(`Moved ${cellIds.length} item${cellIds.length !== 1 ? 's' : ''}`);
+        invalidateOfflineSync().catch(() => undefined);
+        toast.success(`Moved ${cellIds.length} item${cellIds.length !== 1 ? "s" : ""}`, {
+          description: targetFolder
+            ? `Placed in ${targetFolder.label}`
+            : "Placement saved.",
+        });
         setSelectedCells(new Set());
         loadCells();
       }
     },
-    [session?.user.id, loadCells],
+    [session?.user.id, cells, loadCells],
   );
 
   const handleDeleteSelected = useCallback(
     async (cellIds: string[]) => {
       if (!session?.user.id) return;
       const { error } = await supabase
-        .from('cells')
+        .from("cells")
         .delete()
-        .in('id', cellIds)
-        .eq('user_id', session.user.id);
+        .in("id", cellIds)
+        .eq("user_id", session.user.id);
       if (error) {
-        toast.error('Could not delete', { description: error.message });
+        toast.error("Could not delete", { description: error.message });
       } else {
-        toast.success(`Deleted ${cellIds.length} item${cellIds.length !== 1 ? 's' : ''}`);
+        invalidateOfflineSync().catch(() => undefined);
+        toast.success(
+          `Deleted ${cellIds.length} item${cellIds.length !== 1 ? "s" : ""}`,
+        );
         setSelectedCells(new Set());
         loadCells();
       }
@@ -1551,22 +1565,22 @@ export default function HomeScreen() {
                 {hasLetterRun(words) && (
                   <View
                     style={{
-                      position: 'absolute',
+                      position: "absolute",
                       bottom: -18,
                       left: 0,
                       right: 0,
-                      alignItems: 'center',
+                      alignItems: "center",
                     }}
                     pointerEvents="none"
                   >
                     <View
                       style={{
-                        backgroundColor: colors.primary + '22',
+                        backgroundColor: colors.primary + "22",
                         borderRadius: Radius.full,
                         paddingHorizontal: 10,
                         paddingVertical: 2,
                         borderWidth: 1,
-                        borderColor: colors.primary + '44',
+                        borderColor: colors.primary + "44",
                       }}
                     >
                       <Text
@@ -1611,7 +1625,9 @@ export default function HomeScreen() {
               />
             </TouchableOpacity>
 
-            <Animated.View style={{ transform: [{ scale: new Animated.Value(1) }] }}>
+            <Animated.View
+              style={{ transform: [{ scale: new Animated.Value(1) }] }}
+            >
               <TouchableOpacity
                 style={[
                   styles.sentenceActionBtn,
@@ -1627,7 +1643,9 @@ export default function HomeScreen() {
                 <Ionicons
                   name="close-circle-outline"
                   size={25}
-                  color={words.length ? colors.textSecondary : colors.textTertiary}
+                  color={
+                    words.length ? colors.textSecondary : colors.textTertiary
+                  }
                 />
               </TouchableOpacity>
             </Animated.View>
@@ -1702,9 +1720,13 @@ export default function HomeScreen() {
                 style={[
                   styles.iconBtn,
                   {
-                    backgroundColor: sentenceTrayOpen ? colors.primaryLight : colors.searchBg,
+                    backgroundColor: sentenceTrayOpen
+                      ? colors.primaryLight
+                      : colors.searchBg,
                     borderWidth: 1.5,
-                    borderColor: sentenceTrayOpen ? colors.primary : colors.searchBorder,
+                    borderColor: sentenceTrayOpen
+                      ? colors.primary
+                      : colors.searchBorder,
                   },
                 ]}
                 onPress={() => {
@@ -1797,7 +1819,6 @@ export default function HomeScreen() {
                 <Ionicons name="checkmark" size={22} color={colors.white} />
               </TouchableOpacity>
             )}
-
           </View>
 
           {/* Speak / Stop capsule */}
@@ -1898,7 +1919,11 @@ export default function HomeScreen() {
           >
             THIS SESSION
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8 }}
+          >
             {sessionSentences.map((sentence, i) => (
               <TouchableOpacity
                 key={`${i}-${sentence}`}
@@ -1908,9 +1933,9 @@ export default function HomeScreen() {
                   paddingHorizontal: 12,
                   paddingVertical: 8,
                   borderWidth: 1,
-                  borderColor: colors.primary + '40',
+                  borderColor: colors.primary + "40",
                   minHeight: 44,
-                  justifyContent: 'center',
+                  justifyContent: "center",
                   maxWidth: 240,
                 }}
                 onPress={() => {
@@ -2311,9 +2336,7 @@ export default function HomeScreen() {
       )}
 
       {/* Bulk-save overlay */}
-      {bulkSaving && (
-        <LoadingScreen overlay message="Adding symbols…" />
-      )}
+      {bulkSaving && <LoadingScreen overlay message="Adding symbols…" />}
 
       {/* #8 Scanning Mode overlay — highlights current row/col, tap anywhere to step/select */}
       {scanModeEnabled && !editMode && (
@@ -2550,7 +2573,9 @@ function SymbolTileImpl({
   const wiggle = useRef(new Animated.Value(0)).current;
   const wiggleLoop = useRef<Animated.CompositeAnimation | null>(null);
   // Selection ring scale — springs in when selected becomes true
-  const selectedRingScale = useRef(new Animated.Value(selected ? 1 : 0.85)).current;
+  const selectedRingScale = useRef(
+    new Animated.Value(selected ? 1 : 0.85),
+  ).current;
 
   // Animate selection ring in/out
   useEffect(() => {
@@ -2800,7 +2825,7 @@ function SymbolTileImpl({
         <Animated.View
           pointerEvents="none"
           style={{
-            position: 'absolute',
+            position: "absolute",
             width: size + 8,
             height: size + 8,
             top: -4,
@@ -2818,15 +2843,15 @@ function SymbolTileImpl({
         <View
           pointerEvents="none"
           style={{
-            position: 'absolute',
+            position: "absolute",
             top: -6,
             right: -6,
             width: 20,
             height: 20,
             borderRadius: 10,
             backgroundColor: colors.primary,
-            justifyContent: 'center',
-            alignItems: 'center',
+            justifyContent: "center",
+            alignItems: "center",
             zIndex: 11,
           }}
         >
@@ -3009,6 +3034,7 @@ function SymbolTileImpl({
             haptics.press();
             const hidden = await hideCell(cell.id);
             if (hidden) {
+              invalidateOfflineSync().catch(() => undefined);
               toast.success(`${cell.label} hidden`, {
                 description: "Tap Undo to restore it.",
                 action: {

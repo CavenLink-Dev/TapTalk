@@ -21,7 +21,9 @@ import {
   Shadow,
   Spacing,
 } from "@/constants/theme";
+import { getSearchCorrectedQuery } from "@/lib/autocorrect";
 import { ensureDefaultBoard, isValidUUID } from "@/lib/boards";
+import { invalidateOfflineSync } from "@/lib/offlineSyncDiff";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/lib/toast";
 import { useTheme } from "@/lib/theme";
@@ -52,7 +54,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -79,60 +84,315 @@ interface TalkSearchProps {
 // ─── Sentence prediction templates ───────────────────────────────────────────
 
 const SENTENCE_TEMPLATES: Record<string, string[]> = {
-  angry:    ["I am angry", "I feel angry", "I am very angry", "That made me angry", "Please stop making me angry"],
-  mad:      ["I am mad", "I feel mad", "I am very mad", "That made me mad"],
-  sad:      ["I am sad", "I feel sad", "I am very sad", "I want a hug", "Please help me"],
-  upset:    ["I am upset", "I feel upset", "That upset me", "I need to calm down"],
-  happy:    ["I am happy", "I feel happy", "I am very happy", "That makes me happy"],
-  excited:  ["I am excited", "I feel excited", "I am very excited", "I cannot wait"],
-  scared:   ["I am scared", "I feel scared", "I am frightened", "I need help", "Please stay with me"],
-  worried:  ["I am worried", "I feel worried", "I am nervous", "I need reassurance"],
-  tired:    ["I am tired", "I feel tired", "I need to rest", "I want to sleep", "I need a break"],
-  bored:    ["I am bored", "I feel bored", "I want to do something", "I need something to do"],
-  hurt:     ["I am hurt", "I feel hurt", "I am in pain", "I need help", "Please be gentle"],
-  sick:     ["I feel sick", "I am not well", "I need help", "I need to lie down", "I feel unwell"],
-  fine:     ["I am fine", "I feel fine", "I am okay", "Everything is okay"],
-  okay:     ["I am okay", "I feel okay", "Everything is okay", "I am doing okay"],
-  hungry:   ["I am hungry", "I want to eat", "I need food", "What is for lunch", "Can I have a snack"],
-  thirsty:  ["I am thirsty", "I want water", "I want a drink", "Can I have water please"],
-  hot:      ["I am hot", "I feel hot", "Can I have water", "Can we cool down", "I need to cool down"],
-  cold:     ["I am cold", "I feel cold", "I need a blanket", "Can we go inside", "I need to warm up"],
-  pain:     ["I am in pain", "It hurts", "I need help", "Please get a nurse", "My body hurts"],
-  headache: ["I have a headache", "My head hurts", "I need medicine", "I need to rest"],
-  toilet:   ["I need the toilet", "I need the bathroom", "Bathroom please", "I need to go urgently"],
-  help:     ["I need help", "Please help me", "Can you help me", "I cannot do this alone", "I need support"],
-  stop:     ["Please stop", "I want to stop", "Stop that please", "I need a break", "That is enough"],
-  more:     ["I want more", "More please", "Can I have more", "I need more time", "I want more help"],
-  finished: ["I am finished", "I am done", "All done", "I have finished", "That is complete"],
-  wait:     ["Please wait", "I need a moment", "Give me a minute", "I am not ready yet"],
-  yes:      ["Yes please", "Yes I want that", "Yes that is right", "Yes I agree", "Yes I understand"],
-  no:       ["No thank you", "No I do not want that", "No stop please", "No that is wrong", "No I disagree"],
-  want:     ["I want to go", "I want to eat", "I want help", "I want more", "I want to rest"],
-  need:     ["I need help", "I need water", "I need to rest", "I need the toilet", "I need medicine"],
-  hello:    ["Hello there", "Hello how are you", "Good to see you", "Hello I am happy to see you"],
-  bye:      ["Goodbye", "See you later", "Bye bye", "I will miss you", "See you soon"],
-  please:   ["Please help me", "Please stop", "Please wait", "Please be gentle", "Please listen", "Please come here", "Please listen to me"],
-  sorry:    ["I am sorry", "I did not mean that", "I am very sorry", "Please forgive me"],
-  thankyou: ["Thank you", "Thank you so much", "Thank you for helping me", "I appreciate your help"],
-  love:     ["I love you", "I love this", "I really love that", "I love spending time with you"],
-  like:     ["I like this", "I really like that", "I do not like this", "I like you"],
-  play:     ["I want to play", "Can we play", "Let us play outside", "I want to play a game"],
-  go:       ["I want to go", "Let us go", "I need to go now", "I want to go home"],
-  home:     ["I want to go home", "Take me home", "I miss home", "I need to go home now"],
-  school:   ["I need to go to school", "I am at school", "School is finished", "I do not want school today"],
-  eat:      ["I want to eat", "I am hungry", "Can I eat something", "What can I eat"],
-  drink:    ["I want a drink", "I am thirsty", "Can I have a drink", "I need water"],
-  sleep:    ["I want to sleep", "I am tired", "I need to sleep now", "I cannot sleep"],
-  outside:  ["I want to go outside", "Can we go outside", "I want fresh air", "Let us play outside"],
-  music:    ["I want to listen to music", "Can we play music", "I like this song"],
-  book:     ["I want to read a book", "Can you read to me", "I like reading"],
-  support:  ["I need support", "I need my support worker", "Please get my support worker"],
-  medicine: ["I need my medicine", "It is time for medicine", "I forgot my medicine"],
-  doctor:   ["I need a doctor", "I need to see a doctor", "Please call a doctor", "I need medical help"],
-  emergency:["This is an emergency", "I need help now", "Please call for help", "Emergency please"],
-  come:     ["Can you please come here", "Please come with me", "Come here please", "Can you come now"],
-  here:     ["Can you please come here", "I am here", "Come here please", "Meet me here"],
-  can:      ["Can you please come here", "Can you help me", "Can I have some water", "Can we go outside"],
+  angry: [
+    "I am angry",
+    "I feel angry",
+    "I am very angry",
+    "That made me angry",
+    "Please stop making me angry",
+  ],
+  mad: ["I am mad", "I feel mad", "I am very mad", "That made me mad"],
+  sad: [
+    "I am sad",
+    "I feel sad",
+    "I am very sad",
+    "I want a hug",
+    "Please help me",
+  ],
+  upset: ["I am upset", "I feel upset", "That upset me", "I need to calm down"],
+  happy: [
+    "I am happy",
+    "I feel happy",
+    "I am very happy",
+    "That makes me happy",
+  ],
+  excited: [
+    "I am excited",
+    "I feel excited",
+    "I am very excited",
+    "I cannot wait",
+  ],
+  scared: [
+    "I am scared",
+    "I feel scared",
+    "I am frightened",
+    "I need help",
+    "Please stay with me",
+  ],
+  worried: [
+    "I am worried",
+    "I feel worried",
+    "I am nervous",
+    "I need reassurance",
+  ],
+  tired: [
+    "I am tired",
+    "I feel tired",
+    "I need to rest",
+    "I want to sleep",
+    "I need a break",
+  ],
+  bored: [
+    "I am bored",
+    "I feel bored",
+    "I want to do something",
+    "I need something to do",
+  ],
+  hurt: [
+    "I am hurt",
+    "I feel hurt",
+    "I am in pain",
+    "I need help",
+    "Please be gentle",
+  ],
+  sick: [
+    "I feel sick",
+    "I am not well",
+    "I need help",
+    "I need to lie down",
+    "I feel unwell",
+  ],
+  fine: ["I am fine", "I feel fine", "I am okay", "Everything is okay"],
+  okay: ["I am okay", "I feel okay", "Everything is okay", "I am doing okay"],
+  hungry: [
+    "I am hungry",
+    "I want to eat",
+    "I need food",
+    "What is for lunch",
+    "Can I have a snack",
+  ],
+  thirsty: [
+    "I am thirsty",
+    "I want water",
+    "I want a drink",
+    "Can I have water please",
+  ],
+  hot: [
+    "I am hot",
+    "I feel hot",
+    "Can I have water",
+    "Can we cool down",
+    "I need to cool down",
+  ],
+  cold: [
+    "I am cold",
+    "I feel cold",
+    "I need a blanket",
+    "Can we go inside",
+    "I need to warm up",
+  ],
+  pain: [
+    "I am in pain",
+    "It hurts",
+    "I need help",
+    "Please get a nurse",
+    "My body hurts",
+  ],
+  headache: [
+    "I have a headache",
+    "My head hurts",
+    "I need medicine",
+    "I need to rest",
+  ],
+  toilet: [
+    "I need the toilet",
+    "I need the bathroom",
+    "Bathroom please",
+    "I need to go urgently",
+  ],
+  help: [
+    "I need help",
+    "Please help me",
+    "Can you help me",
+    "I cannot do this alone",
+    "I need support",
+  ],
+  stop: [
+    "Please stop",
+    "I want to stop",
+    "Stop that please",
+    "I need a break",
+    "That is enough",
+  ],
+  more: [
+    "I want more",
+    "More please",
+    "Can I have more",
+    "I need more time",
+    "I want more help",
+  ],
+  finished: [
+    "I am finished",
+    "I am done",
+    "All done",
+    "I have finished",
+    "That is complete",
+  ],
+  wait: [
+    "Please wait",
+    "I need a moment",
+    "Give me a minute",
+    "I am not ready yet",
+  ],
+  yes: [
+    "Yes please",
+    "Yes I want that",
+    "Yes that is right",
+    "Yes I agree",
+    "Yes I understand",
+  ],
+  no: [
+    "No thank you",
+    "No I do not want that",
+    "No stop please",
+    "No that is wrong",
+    "No I disagree",
+  ],
+  want: [
+    "I want to go",
+    "I want to eat",
+    "I want help",
+    "I want more",
+    "I want to rest",
+  ],
+  need: [
+    "I need help",
+    "I need water",
+    "I need to rest",
+    "I need the toilet",
+    "I need medicine",
+  ],
+  hello: [
+    "Hello there",
+    "Hello how are you",
+    "Good to see you",
+    "Hello I am happy to see you",
+  ],
+  bye: [
+    "Goodbye",
+    "See you later",
+    "Bye bye",
+    "I will miss you",
+    "See you soon",
+  ],
+  please: [
+    "Please help me",
+    "Please stop",
+    "Please wait",
+    "Please be gentle",
+    "Please listen",
+    "Please come here",
+    "Please listen to me",
+  ],
+  sorry: [
+    "I am sorry",
+    "I did not mean that",
+    "I am very sorry",
+    "Please forgive me",
+  ],
+  thankyou: [
+    "Thank you",
+    "Thank you so much",
+    "Thank you for helping me",
+    "I appreciate your help",
+  ],
+  love: [
+    "I love you",
+    "I love this",
+    "I really love that",
+    "I love spending time with you",
+  ],
+  like: [
+    "I like this",
+    "I really like that",
+    "I do not like this",
+    "I like you",
+  ],
+  play: [
+    "I want to play",
+    "Can we play",
+    "Let us play outside",
+    "I want to play a game",
+  ],
+  go: ["I want to go", "Let us go", "I need to go now", "I want to go home"],
+  home: [
+    "I want to go home",
+    "Take me home",
+    "I miss home",
+    "I need to go home now",
+  ],
+  school: [
+    "I need to go to school",
+    "I am at school",
+    "School is finished",
+    "I do not want school today",
+  ],
+  eat: [
+    "I want to eat",
+    "I am hungry",
+    "Can I eat something",
+    "What can I eat",
+  ],
+  drink: [
+    "I want a drink",
+    "I am thirsty",
+    "Can I have a drink",
+    "I need water",
+  ],
+  sleep: [
+    "I want to sleep",
+    "I am tired",
+    "I need to sleep now",
+    "I cannot sleep",
+  ],
+  outside: [
+    "I want to go outside",
+    "Can we go outside",
+    "I want fresh air",
+    "Let us play outside",
+  ],
+  music: ["I want to listen to music", "Can we play music", "I like this song"],
+  book: ["I want to read a book", "Can you read to me", "I like reading"],
+  support: [
+    "I need support",
+    "I need my support worker",
+    "Please get my support worker",
+  ],
+  medicine: [
+    "I need my medicine",
+    "It is time for medicine",
+    "I forgot my medicine",
+  ],
+  doctor: [
+    "I need a doctor",
+    "I need to see a doctor",
+    "Please call a doctor",
+    "I need medical help",
+  ],
+  emergency: [
+    "This is an emergency",
+    "I need help now",
+    "Please call for help",
+    "Emergency please",
+  ],
+  come: [
+    "Can you please come here",
+    "Please come with me",
+    "Come here please",
+    "Can you come now",
+  ],
+  here: [
+    "Can you please come here",
+    "I am here",
+    "Come here please",
+    "Meet me here",
+  ],
+  can: [
+    "Can you please come here",
+    "Can you help me",
+    "Can I have some water",
+    "Can we go outside",
+  ],
 };
 
 function findPredictionMatches(query: string): string[] {
@@ -143,7 +403,10 @@ function findPredictionMatches(query: string): string[] {
   for (const [trigger, sentences] of Object.entries(SENTENCE_TEMPLATES)) {
     if (trigger.startsWith(q) || q.includes(trigger) || trigger.includes(q)) {
       for (const s of sentences) {
-        if (!seen.has(s)) { seen.add(s); results.push(s); }
+        if (!seen.has(s)) {
+          seen.add(s);
+          results.push(s);
+        }
       }
     }
   }
@@ -156,7 +419,8 @@ function getFolderIconName(cell: Cell): keyof typeof Ionicons.glyphMap {
   const raw = cell.emoji?.trim();
   if (raw?.startsWith("icon:")) {
     const icon = raw.slice("icon:".length).trim();
-    if (icon in Ionicons.glyphMap) return icon as keyof typeof Ionicons.glyphMap;
+    if (icon in Ionicons.glyphMap)
+      return icon as keyof typeof Ionicons.glyphMap;
   }
   return "folder";
 }
@@ -213,18 +477,46 @@ function PredictionPill({
     <Animated.View style={{ transform: [{ scale }] }}>
       <TouchableOpacity
         onPress={onPress}
-        onPressIn={() => Animated.spring(scale, { toValue: 0.94, useNativeDriver: true, damping: 12, stiffness: 300 }).start()}
-        onPressOut={() => Animated.spring(scale, { toValue: 1, useNativeDriver: true, damping: 12, stiffness: 300 }).start()}
+        onPressIn={() =>
+          Animated.spring(scale, {
+            toValue: 0.94,
+            useNativeDriver: true,
+            damping: 12,
+            stiffness: 300,
+          }).start()
+        }
+        onPressOut={() =>
+          Animated.spring(scale, {
+            toValue: 1,
+            useNativeDriver: true,
+            damping: 12,
+            stiffness: 300,
+          }).start()
+        }
         activeOpacity={0.9}
-        style={[pp.pill, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "50" }]}
+        style={[
+          pp.pill,
+          {
+            backgroundColor: colors.primary + "15",
+            borderColor: colors.primary + "50",
+          },
+        ]}
         accessibilityRole="button"
         accessibilityLabel={`Sentence suggestion: ${sentence}. Tap to speak and add.`}
       >
         <Ionicons name="chatbubble-outline" size={13} color={colors.primary} />
-        <Text style={[pp.text, { color: colors.primary }]} maxFontSizeMultiplier={MaxFontScale.compact} numberOfLines={1}>
+        <Text
+          style={[pp.text, { color: colors.primary }]}
+          maxFontSizeMultiplier={MaxFontScale.compact}
+          numberOfLines={1}
+        >
           {sentence}
         </Text>
-        <Ionicons name="return-down-forward" size={12} color={colors.primary + "90"} />
+        <Ionicons
+          name="return-down-forward"
+          size={12}
+          color={colors.primary + "90"}
+        />
       </TouchableOpacity>
     </Animated.View>
   );
@@ -269,12 +561,22 @@ function PhraseSynthesisCard({
   isDark: boolean;
 }) {
   const hearScale = useRef(new Animated.Value(1)).current;
-  const addScale  = useRef(new Animated.Value(1)).current;
+  const addScale = useRef(new Animated.Value(1)).current;
 
   const press = (anim: Animated.Value) =>
-    Animated.spring(anim, { toValue: 0.93, useNativeDriver: true, damping: 10, stiffness: 300 }).start();
+    Animated.spring(anim, {
+      toValue: 0.93,
+      useNativeDriver: true,
+      damping: 10,
+      stiffness: 300,
+    }).start();
   const release = (anim: Animated.Value) =>
-    Animated.spring(anim, { toValue: 1, useNativeDriver: true, damping: 12, stiffness: 260 }).start();
+    Animated.spring(anim, {
+      toValue: 1,
+      useNativeDriver: true,
+      damping: 12,
+      stiffness: 260,
+    }).start();
 
   return (
     <View
@@ -282,7 +584,9 @@ function PhraseSynthesisCard({
         psc.card,
         {
           backgroundColor: isDark ? "rgba(255,255,255,0.06)" : colors.surface,
-          borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(60,60,67,0.14)",
+          borderColor: isDark
+            ? "rgba(255,255,255,0.12)"
+            : "rgba(60,60,67,0.14)",
         },
         Shadow.sm,
       ]}
@@ -290,14 +594,27 @@ function PhraseSynthesisCard({
     >
       {/* Phrase text + icon */}
       <View style={psc.header}>
-        <View style={[psc.iconWrap, { backgroundColor: colors.primary + "18" }]}>
-          <Ionicons name="chatbubble-ellipses" size={20} color={colors.primary} />
+        <View
+          style={[psc.iconWrap, { backgroundColor: colors.primary + "18" }]}
+        >
+          <Ionicons
+            name="chatbubble-ellipses"
+            size={20}
+            color={colors.primary}
+          />
         </View>
         <View style={psc.textWrap}>
-          <Text style={[psc.phraseLabel, { color: colors.textSecondary }]} maxFontSizeMultiplier={MaxFontScale.compact}>
+          <Text
+            style={[psc.phraseLabel, { color: colors.textSecondary }]}
+            maxFontSizeMultiplier={MaxFontScale.compact}
+          >
             Your phrase
           </Text>
-          <Text style={[psc.phraseText, { color: colors.text }]} numberOfLines={3} maxFontSizeMultiplier={MaxFontScale.body}>
+          <Text
+            style={[psc.phraseText, { color: colors.text }]}
+            numberOfLines={3}
+            maxFontSizeMultiplier={MaxFontScale.body}
+          >
             "{phrase}"
           </Text>
         </View>
@@ -306,9 +623,17 @@ function PhraseSynthesisCard({
       {/* Action buttons */}
       <View style={psc.actions}>
         {/* Hear it */}
-        <Animated.View style={[psc.actionBtn, { transform: [{ scale: hearScale }] }]}>
+        <Animated.View
+          style={[psc.actionBtn, { transform: [{ scale: hearScale }] }]}
+        >
           <TouchableOpacity
-            style={[psc.hearBtn, { backgroundColor: colors.primary + "14", borderColor: colors.primary + "50" }]}
+            style={[
+              psc.hearBtn,
+              {
+                backgroundColor: colors.primary + "14",
+                borderColor: colors.primary + "50",
+              },
+            ]}
             onPress={onHear}
             onPressIn={() => press(hearScale)}
             onPressOut={() => release(hearScale)}
@@ -318,14 +643,19 @@ function PhraseSynthesisCard({
             accessibilityHint="Speaks the phrase out loud"
           >
             <Ionicons name="volume-high" size={20} color={colors.primary} />
-            <Text style={[psc.actionText, { color: colors.primary }]} maxFontSizeMultiplier={MaxFontScale.compact}>
+            <Text
+              style={[psc.actionText, { color: colors.primary }]}
+              maxFontSizeMultiplier={MaxFontScale.compact}
+            >
               Hear it
             </Text>
           </TouchableOpacity>
         </Animated.View>
 
         {/* Add to Board */}
-        <Animated.View style={[psc.actionBtn, { transform: [{ scale: addScale }] }]}>
+        <Animated.View
+          style={[psc.actionBtn, { transform: [{ scale: addScale }] }]}
+        >
           <TouchableOpacity
             style={[psc.addBtn, { backgroundColor: colors.primary }]}
             onPress={onAdd}
@@ -342,7 +672,10 @@ function PhraseSynthesisCard({
             ) : (
               <>
                 <Ionicons name="add-circle" size={20} color="#fff" />
-                <Text style={[psc.actionText, { color: "#fff" }]} maxFontSizeMultiplier={MaxFontScale.compact}>
+                <Text
+                  style={[psc.actionText, { color: "#fff" }]}
+                  maxFontSizeMultiplier={MaxFontScale.compact}
+                >
                   Add to Board
                 </Text>
               </>
@@ -446,7 +779,7 @@ export default function TalkSearch({
   const inputRef = useRef<TextInput>(null);
 
   // ── Entrance animation ──
-  const slideY  = useRef(new Animated.Value(80)).current;
+  const slideY = useRef(new Animated.Value(80)).current;
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -454,8 +787,17 @@ export default function TalkSearch({
       slideY.setValue(80);
       opacity.setValue(0);
       Animated.parallel([
-        Animated.spring(slideY, { toValue: 0, useNativeDriver: true, damping: 24, stiffness: 280 }),
-        Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.spring(slideY, {
+          toValue: 0,
+          useNativeDriver: true,
+          damping: 24,
+          stiffness: 280,
+        }),
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
       ]).start(() => setTimeout(() => inputRef.current?.focus(), 60));
     } else {
       setQuery("");
@@ -482,14 +824,27 @@ export default function TalkSearch({
       setLoading(false);
     };
 
-    fetchCells().catch(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+    fetchCells().catch(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [visible, session?.user.id, allCells]);
 
   // ── Search results + sentence predictions ──
+  const searchCorrection = useMemo(
+    () => getSearchCorrectedQuery(query),
+    [query],
+  );
+  const hasQueryCorrection =
+    query.trim().length > 0 &&
+    searchCorrection.correctedQuery.trim().toLowerCase() !==
+      query.trim().toLowerCase();
+
   const { results, predictions } = useMemo(() => {
     const cells = (allCells ?? []).filter((c) => !c.is_hidden);
-    const trimmed = query.trim();
+    const trimmed = searchCorrection.correctedQuery.trim();
     if (!trimmed) return { results: [], predictions: [] };
 
     const parentByBoard = new Map<string, Cell>();
@@ -506,8 +861,11 @@ export default function TalkSearch({
       .sort((a, b) => a.target.label.localeCompare(b.target.label))
       .slice(0, 40);
 
-    return { results: searchResults, predictions: findPredictionMatches(trimmed) };
-  }, [allCells, query]);
+    return {
+      results: searchResults,
+      predictions: findPredictionMatches(trimmed),
+    };
+  }, [allCells, searchCorrection]);
 
   // ── Phrase synthesis: Add to Board ──
   const handleAddPhrase = useCallback(async () => {
@@ -547,13 +905,16 @@ export default function TalkSearch({
       });
 
       if (error) throw error;
+      invalidateOfflineSync().catch(() => undefined);
 
       // Remove the manual optimistic store update — let onPhraseAdded trigger
       // a proper loadCells() in the parent which gives the real DB cell with
       // its correct id, created_at, etc.
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.success("Added to board", { description: `"${phrase}" is now on your board.` });
+      toast.success("Added to board", {
+        description: `"${phrase}" is now on your board.`,
+      });
       onPhraseAdded?.();
       onClose();
     } catch (err: unknown) {
@@ -574,146 +935,237 @@ export default function TalkSearch({
   }, [query, onSpeakPhrase]);
 
   // ── Sentence prediction tap ──
-  const handlePredictionTap = useCallback((sentence: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    onSentencePrediction?.(sentence);
-    onClose();
-  }, [onClose, onSentencePrediction]);
+  const handlePredictionTap = useCallback(
+    (sentence: string) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      onSentencePrediction?.(sentence);
+      onClose();
+    },
+    [onClose, onSentencePrediction],
+  );
 
   // ── Styles (memoised so they don't rebuild unless theme changes) ──
-  const s = useMemo(() => StyleSheet.create({
-    backdrop:   { flex: 1, backgroundColor: "rgba(0,0,0,0.50)" },
-    container:  { flex: 1, justifyContent: "flex-end" },
-    sheet: {
-      height: "94%",
-      borderTopLeftRadius:  Radius.xxl,
-      borderTopRightRadius: Radius.xxl,
-      backgroundColor: isDark ? "#0C0C0E" : "#F2F2F7",
-      overflow: "hidden",
-    },
-    topBar: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: Spacing.md,
-      paddingTop: Spacing.md,
-      paddingBottom: Spacing.sm,
-      gap: Spacing.sm,
-    },
-    searchBar: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: Spacing.sm,
-      paddingHorizontal: Spacing.md,
-      minHeight: 48,
-      borderRadius: Radius.full,
-      backgroundColor: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.07)",
-      borderWidth: 1,
-      borderColor: isDark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.10)",
-    },
-    input: {
-      flex: 1,
-      color: colors.text,
-      fontFamily: Fonts.regular,
-      fontSize: FontSize.md,
-      paddingVertical: 0,
-    },
-    closeBtn: {
-      width: 44, height: 44,
-      alignItems: "center", justifyContent: "center",
-      borderRadius: Radius.full,
-      backgroundColor: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.07)",
-    },
-    sectionLabel: {
-      fontSize: FontSize.caption1,
-      fontFamily: Fonts.semibold,
-      letterSpacing: 0.5,
-      textTransform: "uppercase",
-      color: colors.textMuted,
-      paddingHorizontal: Spacing.md,
-      paddingTop: Spacing.sm,
-      paddingBottom: 8,
-    },
-    predictionsScroll: { paddingLeft: Spacing.md, paddingBottom: Spacing.sm },
-    divider: {
-      height: StyleSheet.hairlineWidth,
-      marginHorizontal: Spacing.md,
-      marginVertical: Spacing.xs,
-      backgroundColor: colors.separator,
-    },
-    resultRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      paddingHorizontal: Spacing.md,
-      marginBottom: 8,
-    },
-    result: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: Spacing.md,
-      paddingVertical: 12,
-      paddingHorizontal: Spacing.md,
-      borderRadius: Radius.lg,
-      borderWidth: 1,
-      borderColor: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)",
-      backgroundColor: isDark ? "rgba(255,255,255,0.06)" : colors.surface,
-      ...Shadow.sm,
-    },
-    speakNowBtn: {
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 3,
-      paddingHorizontal: Spacing.sm,
-      paddingVertical: Spacing.sm,
-      borderRadius: Radius.lg,
-      minHeight: 64,
-      minWidth: 52,
-      backgroundColor: colors.primary + "18",
-      borderWidth: 1,
-      borderColor: colors.primary + "40",
-    },
-    speakNowText: { color: colors.primary, fontFamily: Fonts.bold, fontSize: FontSize.xs, textAlign: "center" },
-    thumb: { width: 48, height: 48, borderRadius: Radius.md, alignItems: "center", justifyContent: "center" },
-    resultText: { flex: 1, gap: 2 },
-    label:     { color: colors.text, fontFamily: Fonts.bold, fontSize: FontSize.md },
-    breadcrumb:{ color: colors.textSecondary, fontFamily: Fonts.regular, fontSize: FontSize.sm },
-    empty: {
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: Spacing.xl,
-      paddingVertical: Spacing.xl,
-      gap: Spacing.sm,
-    },
-    emptyTitle: { color: colors.text, fontFamily: Fonts.bold, fontSize: FontSize.lg, textAlign: "center" },
-    emptyTip:   { color: colors.textSecondary, fontFamily: Fonts.regular, fontSize: FontSize.md, textAlign: "center", lineHeight: 22 },
-    loading:    { paddingVertical: Spacing.xl, alignItems: "center" },
-    idleHint: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: Spacing.xl, gap: Spacing.md },
-    idleTitle:  { fontSize: FontSize.lg, fontFamily: Fonts.bold, color: colors.text, textAlign: "center" },
-    idleBody:   { fontSize: FontSize.md, fontFamily: Fonts.regular, color: colors.textSecondary, textAlign: "center", lineHeight: 22 },
-    idleChipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center", marginTop: Spacing.sm },
-    idleChip: {
-      paddingHorizontal: 12, paddingVertical: 7,
-      borderRadius: Radius.full,
-      backgroundColor: colors.primary + "15",
-      borderWidth: 1, borderColor: colors.primary + "30",
-    },
-    idleChipText: { fontSize: FontSize.sm, fontFamily: Fonts.medium, color: colors.primary },
-  }), [colors, isDark]);
+  const s = useMemo(
+    () =>
+      StyleSheet.create({
+        backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.50)" },
+        container: { flex: 1, justifyContent: "flex-end" },
+        sheet: {
+          height: "94%",
+          borderTopLeftRadius: Radius.xxl,
+          borderTopRightRadius: Radius.xxl,
+          backgroundColor: isDark ? "#0C0C0E" : "#F2F2F7",
+          overflow: "hidden",
+        },
+        topBar: {
+          flexDirection: "row",
+          alignItems: "center",
+          paddingHorizontal: Spacing.md,
+          paddingTop: Spacing.md,
+          paddingBottom: Spacing.sm,
+          gap: Spacing.sm,
+        },
+        searchBar: {
+          flex: 1,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: Spacing.sm,
+          paddingHorizontal: Spacing.md,
+          minHeight: 48,
+          borderRadius: Radius.full,
+          backgroundColor: isDark
+            ? "rgba(255,255,255,0.10)"
+            : "rgba(0,0,0,0.07)",
+          borderWidth: 1,
+          borderColor: isDark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.10)",
+        },
+        input: {
+          flex: 1,
+          color: colors.text,
+          fontFamily: Fonts.regular,
+          fontSize: FontSize.md,
+          paddingVertical: 0,
+        },
+        closeBtn: {
+          width: 44,
+          height: 44,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: Radius.full,
+          backgroundColor: isDark
+            ? "rgba(255,255,255,0.10)"
+            : "rgba(0,0,0,0.07)",
+        },
+        sectionLabel: {
+          fontSize: FontSize.caption1,
+          fontFamily: Fonts.semibold,
+          letterSpacing: 0.5,
+          textTransform: "uppercase",
+          color: colors.textMuted,
+          paddingHorizontal: Spacing.md,
+          paddingTop: Spacing.sm,
+          paddingBottom: 8,
+        },
+        predictionsScroll: {
+          paddingLeft: Spacing.md,
+          paddingBottom: Spacing.sm,
+        },
+        divider: {
+          height: StyleSheet.hairlineWidth,
+          marginHorizontal: Spacing.md,
+          marginVertical: Spacing.xs,
+          backgroundColor: colors.separator,
+        },
+        resultRow: {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          paddingHorizontal: Spacing.md,
+          marginBottom: 8,
+        },
+        result: {
+          flex: 1,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: Spacing.md,
+          paddingVertical: 12,
+          paddingHorizontal: Spacing.md,
+          borderRadius: Radius.lg,
+          borderWidth: 1,
+          borderColor: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)",
+          backgroundColor: isDark ? "rgba(255,255,255,0.06)" : colors.surface,
+          ...Shadow.sm,
+        },
+        speakNowBtn: {
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 3,
+          paddingHorizontal: Spacing.sm,
+          paddingVertical: Spacing.sm,
+          borderRadius: Radius.lg,
+          minHeight: 64,
+          minWidth: 52,
+          backgroundColor: colors.primary + "18",
+          borderWidth: 1,
+          borderColor: colors.primary + "40",
+        },
+        speakNowText: {
+          color: colors.primary,
+          fontFamily: Fonts.bold,
+          fontSize: FontSize.xs,
+          textAlign: "center",
+        },
+        thumb: {
+          width: 48,
+          height: 48,
+          borderRadius: Radius.md,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        resultText: { flex: 1, gap: 2 },
+        label: {
+          color: colors.text,
+          fontFamily: Fonts.bold,
+          fontSize: FontSize.md,
+        },
+        breadcrumb: {
+          color: colors.textSecondary,
+          fontFamily: Fonts.regular,
+          fontSize: FontSize.sm,
+        },
+        empty: {
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: Spacing.xl,
+          paddingVertical: Spacing.xl,
+          gap: Spacing.sm,
+        },
+        emptyTitle: {
+          color: colors.text,
+          fontFamily: Fonts.bold,
+          fontSize: FontSize.lg,
+          textAlign: "center",
+        },
+        emptyTip: {
+          color: colors.textSecondary,
+          fontFamily: Fonts.regular,
+          fontSize: FontSize.md,
+          textAlign: "center",
+          lineHeight: 22,
+        },
+        loading: { paddingVertical: Spacing.xl, alignItems: "center" },
+        idleHint: {
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: Spacing.xl,
+          gap: Spacing.md,
+        },
+        idleTitle: {
+          fontSize: FontSize.lg,
+          fontFamily: Fonts.bold,
+          color: colors.text,
+          textAlign: "center",
+        },
+        idleBody: {
+          fontSize: FontSize.md,
+          fontFamily: Fonts.regular,
+          color: colors.textSecondary,
+          textAlign: "center",
+          lineHeight: 22,
+        },
+        idleChipsRow: {
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: 8,
+          justifyContent: "center",
+          marginTop: Spacing.sm,
+        },
+        idleChip: {
+          paddingHorizontal: 12,
+          paddingVertical: 7,
+          borderRadius: Radius.full,
+          backgroundColor: colors.primary + "15",
+          borderWidth: 1,
+          borderColor: colors.primary + "30",
+        },
+        idleChipText: {
+          fontSize: FontSize.sm,
+          fontFamily: Fonts.medium,
+          color: colors.primary,
+        },
+      }),
+    [colors, isDark],
+  );
 
   const IDLE_SUGGESTIONS = ["happy", "hungry", "help", "tired", "sad", "play"];
   const trimmedQuery = query.trim();
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="none"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
       <View style={s.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => { Keyboard.dismiss(); onClose(); }} />
-        <KeyboardAvoidingView style={s.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <Animated.View style={[s.sheet, { transform: [{ translateY: slideY }], opacity }]}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => {
+            Keyboard.dismiss();
+            onClose();
+          }}
+        />
+        <KeyboardAvoidingView
+          style={s.container}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          <Animated.View
+            style={[s.sheet, { transform: [{ translateY: slideY }], opacity }]}
+          >
             <SafeAreaView edges={["bottom"]} style={{ flex: 1 }}>
-
               {/* ── Search bar + close ── */}
               <View style={s.topBar}>
                 <View style={s.searchBar}>
@@ -722,7 +1174,7 @@ export default function TalkSearch({
                     ref={inputRef}
                     value={query}
                     onChangeText={setQuery}
-                    autoCorrect={false}
+                    autoCorrect
                     autoCapitalize="none"
                     placeholder="Say something… e.g. 'can you come here'"
                     placeholderTextColor={colors.textMuted}
@@ -736,14 +1188,41 @@ export default function TalkSearch({
                       hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       accessibilityLabel="Clear search"
                     >
-                      <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+                      <Ionicons
+                        name="close-circle"
+                        size={18}
+                        color={colors.textMuted}
+                      />
                     </TouchableOpacity>
                   )}
                 </View>
-                <TouchableOpacity style={s.closeBtn} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close search">
-                  <Ionicons name="close" size={22} color={colors.textSecondary} />
+                <TouchableOpacity
+                  style={s.closeBtn}
+                  onPress={onClose}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close search"
+                >
+                  <Ionicons
+                    name="close"
+                    size={22}
+                    color={colors.textSecondary}
+                  />
                 </TouchableOpacity>
               </View>
+              {hasQueryCorrection && (
+                <Text
+                  style={{
+                    paddingHorizontal: Spacing.md,
+                    paddingBottom: 6,
+                    fontFamily: Fonts.medium,
+                    fontSize: FontSize.xs,
+                    color: colors.textMuted,
+                  }}
+                  maxFontSizeMultiplier={MaxFontScale.compact}
+                >
+                  searching for “{searchCorrection.correctedQuery.trim()}”
+                </Text>
+              )}
 
               {loading ? (
                 <View style={s.loading}>
@@ -752,21 +1231,42 @@ export default function TalkSearch({
               ) : !trimmedQuery ? (
                 /* ── Idle state ── */
                 <View style={s.idleHint}>
-                  <Ionicons name="chatbubble-ellipses" size={48} color={colors.primary + "70"} />
-                  <Text style={s.idleTitle} maxFontSizeMultiplier={MaxFontScale.body}>What do you want to say?</Text>
-                  <Text style={s.idleBody} maxFontSizeMultiplier={MaxFontScale.body}>
-                    Type any word or phrase.{"\n"}Find symbols, get sentence ideas, or create a new phrase card.
+                  <Ionicons
+                    name="chatbubble-ellipses"
+                    size={48}
+                    color={colors.primary + "70"}
+                  />
+                  <Text
+                    style={s.idleTitle}
+                    maxFontSizeMultiplier={MaxFontScale.body}
+                  >
+                    What do you want to say?
+                  </Text>
+                  <Text
+                    style={s.idleBody}
+                    maxFontSizeMultiplier={MaxFontScale.body}
+                  >
+                    Type any word or phrase.{"\n"}Find symbols, get sentence
+                    ideas, or create a new phrase card.
                   </Text>
                   <View style={s.idleChipsRow}>
                     {IDLE_SUGGESTIONS.map((word) => (
                       <TouchableOpacity
                         key={word}
                         style={s.idleChip}
-                        onPress={() => { Haptics.selectionAsync(); setQuery(word); }}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setQuery(word);
+                        }}
                         accessibilityRole="button"
                         accessibilityLabel={`Try: ${word}`}
                       >
-                        <Text style={s.idleChipText} maxFontSizeMultiplier={MaxFontScale.compact}>{word}</Text>
+                        <Text
+                          style={s.idleChipText}
+                          maxFontSizeMultiplier={MaxFontScale.compact}
+                        >
+                          {word}
+                        </Text>
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -782,7 +1282,10 @@ export default function TalkSearch({
                   ListHeaderComponent={
                     <>
                       {/* ① Phrase synthesis card — always at the top */}
-                      <Text style={s.sectionLabel} maxFontSizeMultiplier={MaxFontScale.compact}>
+                      <Text
+                        style={s.sectionLabel}
+                        maxFontSizeMultiplier={MaxFontScale.compact}
+                      >
                         Your phrase
                       </Text>
                       <PhraseSynthesisCard
@@ -798,7 +1301,10 @@ export default function TalkSearch({
                       {predictions.length > 0 && (
                         <>
                           <View style={s.divider} />
-                          <Text style={s.sectionLabel} maxFontSizeMultiplier={MaxFontScale.compact}>
+                          <Text
+                            style={s.sectionLabel}
+                            maxFontSizeMultiplier={MaxFontScale.compact}
+                          >
                             Sentence suggestions
                           </Text>
                           <ScrollView
@@ -823,7 +1329,10 @@ export default function TalkSearch({
                       {results.length > 0 && (
                         <>
                           <View style={s.divider} />
-                          <Text style={s.sectionLabel} maxFontSizeMultiplier={MaxFontScale.compact}>
+                          <Text
+                            style={s.sectionLabel}
+                            maxFontSizeMultiplier={MaxFontScale.compact}
+                          >
                             Symbols on your boards
                           </Text>
                         </>
@@ -834,12 +1343,23 @@ export default function TalkSearch({
                     // No symbol results — the phrase card above is already helpful,
                     // just add a gentle note.
                     <View style={s.empty}>
-                      <Ionicons name="albums-outline" size={40} color={colors.textMuted} />
-                      <Text style={s.emptyTitle} maxFontSizeMultiplier={MaxFontScale.body}>
+                      <Ionicons
+                        name="albums-outline"
+                        size={40}
+                        color={colors.textMuted}
+                      />
+                      <Text
+                        style={s.emptyTitle}
+                        maxFontSizeMultiplier={MaxFontScale.body}
+                      >
                         No existing symbols match
                       </Text>
-                      <Text style={s.emptyTip} maxFontSizeMultiplier={MaxFontScale.body}>
-                        Use the phrase card above to{"\n"}speak or add this to your board.
+                      <Text
+                        style={s.emptyTip}
+                        maxFontSizeMultiplier={MaxFontScale.body}
+                      >
+                        Use the phrase card above to{"\n"}speak or add this to
+                        your board.
                       </Text>
                     </View>
                   }
@@ -847,41 +1367,85 @@ export default function TalkSearch({
                     const isFolder = Boolean(item.target.sub_board_id);
                     const color = item.target.color ?? colors.primary;
                     const thumbnail = isFolder ? (
-                      <Ionicons name={getFolderIconName(item.target)} size={28} color={color} />
+                      <Ionicons
+                        name={getFolderIconName(item.target)}
+                        size={28}
+                        color={color}
+                      />
                     ) : (
-                      <SymbolImage word={item.target.label} fallbackIcon="chatbubble-outline" fallbackColor={color} size={34} />
+                      <SymbolImage
+                        word={item.target.label}
+                        fallbackIcon="chatbubble-outline"
+                        fallbackColor={color}
+                        size={34}
+                      />
                     );
 
                     return (
                       <View style={s.resultRow}>
                         <TouchableOpacity
                           style={s.result}
-                          onPress={() => { Haptics.selectionAsync(); onClose(); onSelect(item); }}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            onClose();
+                            onSelect(item);
+                          }}
                           activeOpacity={0.85}
                           accessibilityRole="button"
                           accessibilityLabel={`Navigate to ${item.target.label}. ${item.breadcrumb}`}
                           accessibilityHint="Opens the board and highlights this symbol"
                         >
-                          <View style={[s.thumb, { backgroundColor: color + "22" }]}>{thumbnail}</View>
+                          <View
+                            style={[s.thumb, { backgroundColor: color + "22" }]}
+                          >
+                            {thumbnail}
+                          </View>
                           <View style={s.resultText}>
-                            <Text style={s.label} maxFontSizeMultiplier={MaxFontScale.body}>{item.target.label}</Text>
-                            <Text style={s.breadcrumb} numberOfLines={2} maxFontSizeMultiplier={MaxFontScale.body}>
+                            <Text
+                              style={s.label}
+                              maxFontSizeMultiplier={MaxFontScale.body}
+                            >
+                              {item.target.label}
+                            </Text>
+                            <Text
+                              style={s.breadcrumb}
+                              numberOfLines={2}
+                              maxFontSizeMultiplier={MaxFontScale.body}
+                            >
                               {item.breadcrumb}
                             </Text>
                           </View>
-                          <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+                          <Ionicons
+                            name="chevron-forward"
+                            size={18}
+                            color={colors.textTertiary}
+                          />
                         </TouchableOpacity>
 
                         {!isFolder && onSpeakNow != null && (
                           <TouchableOpacity
                             style={s.speakNowBtn}
-                            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onSpeakNow(item); }}
+                            onPress={() => {
+                              Haptics.impactAsync(
+                                Haptics.ImpactFeedbackStyle.Medium,
+                              );
+                              onSpeakNow(item);
+                            }}
                             accessibilityRole="button"
                             accessibilityLabel={`Speak ${item.target.label} now`}
                             accessibilityHint="Adds this word to your sentence and speaks it immediately"
                           >
-                            <Ionicons name="volume-high-outline" size={20} color={colors.primary} />
-                            <Text style={s.speakNowText} maxFontSizeMultiplier={MaxFontScale.body}>Speak</Text>
+                            <Ionicons
+                              name="volume-high-outline"
+                              size={20}
+                              color={colors.primary}
+                            />
+                            <Text
+                              style={s.speakNowText}
+                              maxFontSizeMultiplier={MaxFontScale.body}
+                            >
+                              Speak
+                            </Text>
                           </TouchableOpacity>
                         )}
                       </View>

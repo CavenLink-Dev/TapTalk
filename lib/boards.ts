@@ -121,108 +121,190 @@ export async function getOrCreateDefaultBoard(
   }
 }
 
-/**
- * Sub-folder definitions for categories that benefit from a second level.
- * Each entry maps a category key → array of sub-folders.
- * Each sub-folder has a label and the Mulberry symbol words to seed inside it.
- * Seeding is idempotent — checked before inserting.
- */
-const CATEGORY_SUB_FOLDERS: Record<string, Array<{ label: string; symbols: string[] }>> = {
-  food: [
-    { label: 'Breakfast', symbols: ['cereal','toast','egg','pancake','orange juice','yogurt','fruit'] },
-    { label: 'Lunch',     symbols: ['sandwich','soup','salad','pasta','rice','wrap','apple'] },
-    { label: 'Dinner',    symbols: ['chicken','fish','vegetables','potato','steak','curry','noodles'] },
-    { label: 'Snacks',    symbols: ['biscuit','chips','crackers','fruit','cheese','popcorn','muesli bar'] },
-    { label: 'Drinks',    symbols: ['water','juice','milk','tea','coffee','soft drink','smoothie'] },
-  ],
-  feelings: [
-    { label: 'Happy',  symbols: ['happy','excited','proud','grateful','content','joyful'] },
-    { label: 'Sad',    symbols: ['sad','unhappy','lonely','disappointed','upset','tearful'] },
-    { label: 'Scared', symbols: ['scared','afraid','worried','nervous','anxious','frightened'] },
-    { label: 'Angry',  symbols: ['angry','frustrated','annoyed','cross','furious','irritated'] },
-    { label: 'Calm',   symbols: ['calm','relaxed','peaceful','comfortable','okay','settled'] },
-    { label: 'Sick',   symbols: ['sick','pain','tired','dizzy','nauseous','unwell','headache'] },
-  ],
-  outings: [
-    { label: 'Park',     symbols: ['park','playground','grass','swing','slide','picnic','garden'] },
-    { label: 'Shops',    symbols: ['shopping','supermarket','clothes','pharmacy','bakery','market'] },
-    { label: 'Hospital', symbols: ['hospital','doctor','nurse','medicine','appointment','clinic'] },
-    { label: 'School',   symbols: ['school','classroom','teacher','book','pen','bag','bus'] },
-    { label: 'Beach',    symbols: ['beach','swim','sand','sun','surf','fish','shell'] },
-  ],
+type NestedFolderDef = {
+  label: string;
+  symbols?: string[];
+  children?: NestedFolderDef[];
 };
 
 /**
- * Seeds sub-folders inside a category's sub-board.
- * Idempotent — checks for existing sub-folder boards before creating.
+ * Nested folder definitions for richer hierarchy seeding.
+ * Supports arbitrary depth via children[].
  */
-async function seedSubFolders(
-  categoryBoardId: string,
+const CATEGORY_SUB_FOLDERS: Record<string, NestedFolderDef[]> = {
+  food: [
+    {
+      label: "Breakfast",
+      symbols: ["cereal", "toast", "egg", "pancake", "orange juice", "yogurt", "fruit"],
+    },
+    {
+      label: "Lunch",
+      symbols: ["sandwich", "soup", "salad", "pasta", "rice", "wrap", "apple"],
+    },
+    {
+      label: "Dinner",
+      symbols: ["chicken", "fish", "vegetables", "potato", "steak", "curry", "noodles"],
+    },
+    {
+      label: "Dessert",
+      symbols: ["dessert", "cake", "cookie", "chocolate", "ice cream", "fruit"],
+      children: [
+        {
+          label: "Ice Cream",
+          symbols: ["ice cream", "vanilla", "chocolate", "strawberry", "cone", "scoop"],
+        },
+      ],
+    },
+    {
+      label: "Snacks",
+      symbols: ["biscuit", "chips", "crackers", "fruit", "cheese", "popcorn", "muesli bar"],
+    },
+    {
+      label: "Drinks",
+      symbols: ["water", "juice", "milk", "tea", "coffee", "soft drink", "smoothie"],
+    },
+  ],
+  feelings: [
+    {
+      label: "Happy",
+      symbols: ["happy", "excited", "proud", "grateful", "content", "joyful"],
+    },
+    {
+      label: "Sad",
+      symbols: ["sad", "unhappy", "lonely", "disappointed", "upset", "tearful"],
+    },
+    {
+      label: "Scared",
+      symbols: ["scared", "afraid", "worried", "nervous", "anxious", "frightened"],
+    },
+    {
+      label: "Angry",
+      symbols: ["angry", "frustrated", "annoyed", "cross", "furious", "irritated"],
+    },
+    {
+      label: "Calm",
+      symbols: ["calm", "relaxed", "peaceful", "comfortable", "okay", "settled"],
+    },
+    {
+      label: "Sick",
+      symbols: ["sick", "pain", "tired", "dizzy", "nauseous", "unwell", "headache"],
+    },
+  ],
+  outings: [
+    {
+      label: "Park",
+      symbols: ["park", "playground", "grass", "swing", "slide", "picnic", "garden"],
+    },
+    {
+      label: "Shops",
+      symbols: ["shopping", "supermarket", "clothes", "pharmacy", "bakery", "market"],
+    },
+    {
+      label: "Hospital",
+      symbols: ["hospital", "doctor", "nurse", "medicine", "appointment", "clinic"],
+    },
+    {
+      label: "School",
+      symbols: ["school", "classroom", "teacher", "book", "pen", "bag", "bus"],
+    },
+    {
+      label: "Beach",
+      symbols: ["beach", "swim", "sand", "sun", "surf", "fish", "shell"],
+    },
+  ],
+};
+
+async function getExistingFolderMap(
+  boardId: string,
+  userId: string,
+): Promise<Map<string, string>> {
+  const { data } = await supabase
+    .from("cells")
+    .select("label, sub_board_id")
+    .eq("board_id", boardId)
+    .eq("user_id", userId)
+    .not("sub_board_id", "is", null);
+
+  const map = new Map<string, string>();
+  (data ?? []).forEach((row) => {
+    if (row.sub_board_id) map.set(row.label.toLowerCase(), row.sub_board_id);
+  });
+  return map;
+}
+
+async function seedNestedFolderTree(
+  parentBoardId: string,
   userId: string,
   categoryKey: string,
+  folders: NestedFolderDef[],
+  positionOffset = 1000,
 ): Promise<void> {
-  const subFolders = CATEGORY_SUB_FOLDERS[categoryKey];
-  if (!subFolders || subFolders.length === 0) return;
+  if (!folders.length) return;
+  const existingFolders = await getExistingFolderMap(parentBoardId, userId);
 
-  // Check existing sub-folder tiles to avoid duplicates
-  const { data: existingFolders } = await supabase
-    .from('cells')
-    .select('label, sub_board_id')
-    .eq('board_id', categoryBoardId)
-    .eq('user_id', userId)
-    .not('sub_board_id', 'is', null);
-
-  const existingLabels = new Set((existingFolders ?? []).map(f => f.label.toLowerCase()));
-
-  for (let i = 0; i < subFolders.length; i++) {
-    const sf = subFolders[i];
-    if (existingLabels.has(sf.label.toLowerCase())) continue; // already seeded
-
+  for (let i = 0; i < folders.length; i += 1) {
+    const folder = folders[i];
     try {
-      // Create the sub-folder board
-      const { data: sfBoard, error: sfErr } = await supabase
-        .from('boards')
-        .insert({ user_id: userId, name: sf.label, is_default: false })
-        .select('id')
-        .single();
+      let targetBoardId = existingFolders.get(folder.label.toLowerCase()) ?? null;
 
-      if (sfErr || !sfBoard?.id) {
-        console.warn(`[boards] sub-folder board failed (${sf.label}):`, sfErr?.message);
-        continue;
-      }
+      if (!targetBoardId) {
+        const { data: createdBoard, error: boardError } = await supabase
+          .from("boards")
+          .insert({ user_id: userId, name: folder.label, is_default: false })
+          .select("id")
+          .single();
 
-      // Seed symbols inside the sub-folder board
-      if (sf.symbols.length > 0) {
-        const symbolRows = sf.symbols.map((label, pos) => ({
-          board_id: sfBoard.id,
+        if (boardError || !createdBoard?.id) {
+          console.warn(
+            `[boards] nested board create failed (${folder.label}):`,
+            boardError?.message,
+          );
+          continue;
+        }
+        targetBoardId = createdBoard.id;
+
+        const symbols = folder.symbols ?? [];
+        if (symbols.length > 0) {
+          const rows = symbols.map((label, position) => ({
+            board_id: targetBoardId,
+            user_id: userId,
+            label,
+            symbol_url: `mulberry:${label}`,
+            color: null,
+            category: categoryKey,
+            position,
+            is_hidden: false,
+            sub_board_id: null,
+            emoji: null,
+          }));
+          await supabase.from("cells").insert(rows);
+        }
+
+        await supabase.from("cells").insert({
+          board_id: parentBoardId,
           user_id: userId,
-          label,
-          symbol_url: `mulberry:${label}`,
+          label: folder.label,
+          symbol_url: `mulberry:${folder.symbols?.[0] ?? folder.label}`,
           color: null,
           category: categoryKey,
-          position: pos,
+          position: positionOffset + i,
           is_hidden: false,
-          sub_board_id: null,
-          emoji: null,
-        }));
-        await supabase.from('cells').insert(symbolRows);
+          sub_board_id: targetBoardId,
+          emoji: "icon:folder",
+        });
       }
 
-      // Insert the sub-folder tile inside the category board
-      await supabase.from('cells').insert({
-        board_id: categoryBoardId,
-        user_id: userId,
-        label: sf.label,
-        symbol_url: `mulberry:${sf.symbols[0] ?? sf.label}`,
-        color: null,
-        category: categoryKey,
-        position: 1000 + i, // place after any flat symbols
-        is_hidden: false,
-        sub_board_id: sfBoard.id,
-        emoji: 'icon:folder',
-      });
-    } catch (e) {
-      console.warn(`[boards] sub-folder seed exception (${sf.label}):`, e);
+      if (targetBoardId && folder.children?.length) {
+        await seedNestedFolderTree(
+          targetBoardId,
+          userId,
+          categoryKey,
+          folder.children,
+          positionOffset,
+        );
+      }
+    } catch (error) {
+      console.warn(`[boards] nested folder seed exception (${folder.label}):`, error);
     }
   }
 }
@@ -304,9 +386,14 @@ async function seedPresetCells(boardId: string, userId: string): Promise<void> {
           folderErr.message,
         );
 
-      // 4. Seed sub-folders inside this category board (idempotent)
-      await seedSubFolders(sub.id, userId, cat.key).catch(e =>
-        console.warn(`[boards] sub-folder seed error (${cat.key}):`, e)
+      // 4. Seed deeper nested folders inside this category board (idempotent)
+      await seedNestedFolderTree(
+        sub.id,
+        userId,
+        cat.key,
+        CATEGORY_SUB_FOLDERS[cat.key] ?? [],
+      ).catch((e) =>
+        console.warn(`[boards] sub-folder seed error (${cat.key}):`, e),
       );
     } catch (e) {
       console.warn(`[boards] seed exception (${cat.key}):`, e);

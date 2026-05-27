@@ -206,11 +206,49 @@ interface SettingsState {
   clearStore: () => void;
 }
 
+export type RoutineTaskStatus = "todo" | "done" | "skipped";
+
+export interface RoutineTemplateTask {
+  id: string;
+  title: string;
+  detail?: string;
+}
+
+export interface RoutineTemplate {
+  id: string;
+  name: string;
+  accent: string;
+  tasks: RoutineTemplateTask[];
+}
+
+export interface RoutineDayTask extends RoutineTemplateTask {
+  status: RoutineTaskStatus;
+}
+
+export interface RoutineDayPlan {
+  dateKey: string;
+  templateId: string;
+  generatedAt: string;
+  tasks: RoutineDayTask[];
+}
+
+interface RoutineState {
+  routineTemplates: RoutineTemplate[];
+  routineToday: RoutineDayPlan | null;
+  routineLastTemplateId: string | null;
+  generateRoutineFromTemplate: (templateId: string, dateKey?: string) => void;
+  toggleRoutineTask: (taskId: string) => void;
+  skipRoutineTask: (taskId: string) => void;
+  resetRoutineDay: (dateKey?: string) => void;
+  setRoutineTemplates: (templates: RoutineTemplate[]) => void;
+}
+
 type AppStore = UserState &
   BoardState &
   SpeechBarState &
   TTSState &
-  SettingsState;
+  SettingsState &
+  RoutineState;
 
 const PERSIST_EXCLUDE = new Set<keyof AppStore>([
   "session",
@@ -227,6 +265,66 @@ const PERSIST_EXCLUDE = new Set<keyof AppStore>([
   "_elevenLabsPlayer",
   "isDemo",
 ]);
+
+function routineDateKey(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function defaultRoutineTemplates(): RoutineTemplate[] {
+  return [
+    {
+      id: "morning-wellbeing",
+      name: "Morning Wellbeing",
+      accent: "#0A84FF",
+      tasks: [
+        {
+          id: "wake-check",
+          title: "Wake up and check in",
+          detail: "Mood and body comfort",
+        },
+        { id: "toileting", title: "Toileting routine" },
+        { id: "hygiene", title: "Brush teeth and wash face" },
+        { id: "meds-am", title: "Morning medication", detail: "If prescribed" },
+        { id: "breakfast", title: "Breakfast and hydration" },
+      ],
+    },
+    {
+      id: "community-day",
+      name: "Community Day",
+      accent: "#30D158",
+      tasks: [
+        {
+          id: "bag-pack",
+          title: "Pack essentials",
+          detail: "Device, keys, water, supports",
+        },
+        { id: "transport-check", title: "Confirm transport plan" },
+        { id: "outdoor-activity", title: "Attend planned outing" },
+        { id: "lunch-break", title: "Lunch and rest break" },
+        { id: "home-return", title: "Return home and debrief" },
+      ],
+    },
+    {
+      id: "calm-evening",
+      name: "Calm Evening",
+      accent: "#FF9F0A",
+      tasks: [
+        { id: "dinner", title: "Dinner and hydration" },
+        { id: "reflection", title: "Reflect on day highlights" },
+        { id: "meds-pm", title: "Evening medication", detail: "If prescribed" },
+        { id: "wind-down", title: "Quiet wind-down activity" },
+        {
+          id: "sleep-setup",
+          title: "Sleep setup",
+          detail: "Lighting, comfort, alarm",
+        },
+      ],
+    },
+  ];
+}
 
 // ─── Store ────────────────────────────────────────────────────────────────────
 
@@ -692,6 +790,93 @@ export const useAppStore = create<AppStore>()(
         set({ authBackgroundVariant: variant }),
       setPendingTour: (v) => set({ pendingTour: v }),
 
+      // ── Routine Builder ────────────────────────────────────────────────────
+      routineTemplates: defaultRoutineTemplates(),
+      routineToday: null,
+      routineLastTemplateId: null,
+
+      setRoutineTemplates: (templates) => set({ routineTemplates: templates }),
+
+      generateRoutineFromTemplate: (templateId, dateKey) =>
+        set((s) => {
+          const selectedTemplate =
+            s.routineTemplates.find((template) => template.id === templateId) ??
+            s.routineTemplates[0];
+          if (!selectedTemplate) return {};
+          const key = dateKey ?? routineDateKey();
+          return {
+            routineToday: {
+              dateKey: key,
+              templateId: selectedTemplate.id,
+              generatedAt: new Date().toISOString(),
+              tasks: selectedTemplate.tasks.map((task) => ({
+                ...task,
+                status: "todo" as RoutineTaskStatus,
+              })),
+            },
+            routineLastTemplateId: selectedTemplate.id,
+          };
+        }),
+
+      toggleRoutineTask: (taskId) =>
+        set((s) => {
+          if (!s.routineToday) return {};
+          const nextTasks = s.routineToday.tasks.map((task) => {
+            if (task.id !== taskId) return task;
+            return {
+              ...task,
+              status: (task.status === "done"
+                ? "todo"
+                : "done") as RoutineTaskStatus,
+            };
+          });
+          return {
+            routineToday: { ...s.routineToday, tasks: nextTasks },
+          };
+        }),
+
+      skipRoutineTask: (taskId) =>
+        set((s) => {
+          if (!s.routineToday) return {};
+          const nextTasks = s.routineToday.tasks.map((task) => {
+            if (task.id !== taskId) return task;
+            return {
+              ...task,
+              status: (task.status === "skipped"
+                ? "todo"
+                : "skipped") as RoutineTaskStatus,
+            };
+          });
+          return {
+            routineToday: { ...s.routineToday, tasks: nextTasks },
+          };
+        }),
+
+      resetRoutineDay: (dateKey) =>
+        set((s) => {
+          const templateId =
+            s.routineToday?.templateId ??
+            s.routineLastTemplateId ??
+            s.routineTemplates[0]?.id;
+          if (!templateId) return {};
+          const selectedTemplate =
+            s.routineTemplates.find((template) => template.id === templateId) ??
+            s.routineTemplates[0];
+          if (!selectedTemplate) return {};
+          return {
+            routineToday: {
+              dateKey: dateKey ?? routineDateKey(),
+              templateId: selectedTemplate.id,
+              generatedAt: new Date().toISOString(),
+              tasks: selectedTemplate.tasks.map((task) => ({
+                ...task,
+                status: "todo" as RoutineTaskStatus,
+              })),
+            },
+            routineLastTemplateId: selectedTemplate.id,
+          };
+        }),
+
       clearStore: () =>
         set({
           session: null,
@@ -710,6 +895,9 @@ export const useAppStore = create<AppStore>()(
           currentBoardId: null,
           communicationLoggingEnabled: false,
           caregiverLocked: false,
+          routineTemplates: defaultRoutineTemplates(),
+          routineToday: null,
+          routineLastTemplateId: null,
         }),
     }),
     {

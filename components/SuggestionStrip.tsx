@@ -232,8 +232,7 @@ export default function SuggestionStrip({
         {
           opacity: stripOpacity,
           transform: [{ translateY: stripY }],
-          borderBottomColor: colors.separator ?? 'rgba(120,120,128,0.2)',
-          backgroundColor: colors.background,
+          backgroundColor: 'transparent',
         },
       ]}
       accessibilityRole="toolbar"
@@ -281,18 +280,14 @@ export default function SuggestionStrip({
         </TouchableOpacity>
       )}
 
-      <View
-        style={[styles.separator, { backgroundColor: colors.separator ?? 'rgba(120,120,128,0.18)' }]}
-        pointerEvents="none"
-      />
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   strip: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 6,
+    paddingTop: 6,
+    paddingBottom: 4,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -333,12 +328,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 6,
     flexShrink: 0,
-  },
-  separator: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: StyleSheet.hairlineWidth,
   },
 });

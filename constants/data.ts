@@ -1,5 +1,7 @@
 // Default starter content seeded for new users
 import type { Ionicons } from "@expo/vector-icons";
+import { CATEGORY_PRESETS_BULK } from "./generated/categoryPresetsBulk.generated";
+import { mergeCategoryPresets } from "@/lib/vocabMerge";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -189,7 +191,7 @@ export const LEGACY_CATEGORY_MAP: Record<string, string> = {
 //     rows of the 4-col grid — no scroll required.
 //   • Order = frequency of real-world AAC use, most common first.
 //   • No duplicates across folders (one canonical home).
-export const CATEGORY_PRESETS: Record<string, string[]> = {
+const CATEGORY_PRESETS_BASE: Record<string, string[]> = {
   core: [
     "yes",
     "no",
@@ -203,6 +205,9 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "all done",
     "go",
     "i want",
+    "i need",
+    "don't want",
+    "not now",
   ],
   feelings: [
     "happy",
@@ -217,6 +222,10 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "proud",
     "sick",
     "hurt",
+    "worried",
+    "nervous",
+    "confused",
+    "overwhelmed",
   ],
   food: [
     "water",
@@ -232,7 +241,10 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "eat",
     "drink",
     "yummy",
-    "more",
+    "breakfast",
+    "lunch",
+    "dinner",
+    "ice cream",
   ],
   outings: [
     "go outside",
@@ -247,6 +259,8 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "go home",
     "bus",
     "car",
+    "taxi",
+    "restaurant",
   ],
   road_signs: [
     "stop",
@@ -289,6 +303,8 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "can i go",
     "what is next",
     "which one",
+    "what time is it",
+    "can i have a break",
   ],
   people: [
     "me",
@@ -303,6 +319,10 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "doctor",
     "he",
     "she",
+    "carer",
+    "support worker",
+    "brother",
+    "sister",
   ],
   actions: [
     "go",
@@ -321,6 +341,9 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "work",
     "open",
     "close",
+    "eat",
+    "drink",
+    "help",
   ],
   places: [
     "home",
@@ -335,6 +358,9 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "bus",
     "kitchen",
     "bedroom",
+    "library",
+    "restaurant",
+    "bathroom",
   ],
   body: [
     "head",
@@ -349,6 +375,10 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "mouth",
     "nose",
     "hurt",
+    "pain",
+    "stomach",
+    "teeth",
+    "chest",
   ],
   time: [
     "now",
@@ -363,6 +393,9 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "start",
     "wait",
     "again",
+    "afternoon",
+    "evening",
+    "appointment",
   ],
   describe: [
     "big",
@@ -379,6 +412,8 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "dirty",
     "loud",
     "quiet",
+    "same",
+    "different",
   ],
   self_care: [
     "bath",
@@ -395,6 +430,9 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "sick",
     "glasses",
     "wheelchair",
+    "medication",
+    "appointment",
+    "therapy",
   ],
   social: [
     "hello",
@@ -409,6 +447,8 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "i love you",
     "see you later",
     "nice to meet you",
+    "good afternoon",
+    "friend",
   ],
   activities: [
     "swim",
@@ -425,6 +465,8 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "ball",
     "movie",
     "puzzle",
+    "watch",
+    "bicycle",
   ],
   colours: [
     "red",
@@ -459,6 +501,11 @@ export const CATEGORY_PRESETS: Record<string, string[]> = {
     "call",
   ],
 };
+
+export const CATEGORY_PRESETS = mergeCategoryPresets(
+  CATEGORY_PRESETS_BASE,
+  CATEGORY_PRESETS_BULK,
+);
 
 // ─── Quick Phrases — common sentences spoken via the speech bar ──────────
 export const QUICK_PHRASES: string[] = [
