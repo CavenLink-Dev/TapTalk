@@ -1,9 +1,9 @@
 import { CATEGORY_PRESETS, STARTER_AAC_WORDS } from "@/constants/data";
-import { SENTENCE_TEMPLATES } from "@/lib/prediction";
 import {
   EXTRA_WORDS_BULK,
   TYPO_DICTIONARY_BULK,
 } from "@/lib/generated/autocorrectBulk.generated";
+import { createLazyGetter, warmLazyGetters } from "@/lib/vocab/lazyVocab";
 import { mergeTypoDictionary, mergeWordList } from "@/lib/vocabMerge";
 
 export interface AutoCorrectReplacement {
@@ -1020,6 +1020,16 @@ const EXTRA_WORDS_CORE = [
 ];
 
 const EXTRA_WORDS = mergeWordList(EXTRA_WORDS_CORE, EXTRA_WORDS_BULK);
+const AUTOCORRECT_PHRASES_CORE = [
+  "i need help",
+  "i need water",
+  "i feel sick",
+  "i feel anxious",
+  "i need a break",
+  "i need the toilet",
+  "please wait",
+  "thank you",
+];
 
 const WORD_REGEX = /[a-z']+/gi;
 const DELIMITER_REGEX = /[\s.,!?;:\n]$/;
@@ -1057,15 +1067,19 @@ function buildDomainWords(): {
     bucket.forEach((phrase) => ingestPhrase(phrase, 2)),
   );
   STARTER_AAC_WORDS.forEach((entry) => ingestPhrase(entry.label, 2));
-  SENTENCE_TEMPLATES.forEach((tpl) => ingestPhrase(tpl.text, 3));
+  AUTOCORRECT_PHRASES_CORE.forEach((phrase) => ingestPhrase(phrase, 3));
   EXTRA_WORDS.forEach((word) => ingestPhrase(word, 2));
 
   const words = Object.keys(frequencies);
   return { words, frequencies, bigrams };
 }
 
-const DOMAIN = buildDomainWords();
-const WORD_SET = new Set(DOMAIN.words);
+const getDomain = createLazyGetter(buildDomainWords);
+const getWordSet = createLazyGetter(() => new Set(getDomain().words));
+
+export function warmAutoCorrectCache(): void {
+  warmLazyGetters([getDomain, getWordSet]);
+}
 
 function levenshteinDistance(a: string, b: string): number {
   if (a === b) return 0;
@@ -1128,13 +1142,11 @@ function scoreCandidate(
   source: string,
   previous: string | null,
 ): number {
+  const domain = getDomain();
   const distance = levenshteinDistance(source, candidate);
-  const frequencyBoost = Math.min(
-    (DOMAIN.frequencies[candidate] ?? 0) / 12,
-    0.7,
-  );
+  const frequencyBoost = Math.min((domain.frequencies[candidate] ?? 0) / 12, 0.7);
   const contextBoost =
-    previous && DOMAIN.bigrams.has(`${previous} ${candidate}`) ? 0.55 : 0;
+    previous && domain.bigrams.has(`${previous} ${candidate}`) ? 0.55 : 0;
   return distance - frequencyBoost - contextBoost;
 }
 
@@ -1143,11 +1155,12 @@ function getCandidates(
   previousWord: string | null,
   limit = 3,
 ): Array<{ word: string; score: number }> {
+  const domain = getDomain();
   const fromDictionary = TYPO_DICTIONARY[token];
   if (fromDictionary) {
     const primary = [
       { word: fromDictionary, score: -1 },
-      ...DOMAIN.words
+      ...domain.words
         .filter(
           (w) => w !== fromDictionary && w.startsWith(fromDictionary[0] ?? ""),
         )
@@ -1160,9 +1173,9 @@ function getCandidates(
     return primary.slice(0, limit);
   }
 
-  if (WORD_SET.has(token) || token.length < 3) return [];
+  if (getWordSet().has(token) || token.length < 3) return [];
 
-  const ranked = DOMAIN.words
+  const ranked = domain.words
     .filter((candidate) => {
       if (!candidate || candidate === token) return false;
       if (Math.abs(candidate.length - token.length) > 2) return false;

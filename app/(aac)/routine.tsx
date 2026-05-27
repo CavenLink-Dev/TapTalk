@@ -1,6 +1,6 @@
 import AppBackground from "@/components/AppBackground";
 import NavBar from "@/components/NavBar";
-import { Duration, Spring } from "@/constants/motion";
+import { Spring } from "@/constants/motion";
 import { FontSize, Fonts, MaxFontScale, Radius, Spacing } from "@/constants/theme";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useTheme } from "@/lib/theme";
@@ -47,10 +47,14 @@ export default function RoutineScreen() {
   const routineTemplates = useAppStore((s) => s.routineTemplates);
   const routineToday = useAppStore((s) => s.routineToday);
   const routineLastTemplateId = useAppStore((s) => s.routineLastTemplateId);
+  const routineSyncing = useAppStore((s) => s.routineSyncing);
+  const session = useAppStore((s) => s.session);
   const generateRoutineFromTemplate = useAppStore((s) => s.generateRoutineFromTemplate);
   const toggleRoutineTask = useAppStore((s) => s.toggleRoutineTask);
   const skipRoutineTask = useAppStore((s) => s.skipRoutineTask);
   const resetRoutineDay = useAppStore((s) => s.resetRoutineDay);
+  const hydrateRoutinesFromRemote = useAppStore((s) => s.hydrateRoutinesFromRemote);
+  const setRoutineReminderEnabled = useAppStore((s) => s.setRoutineReminderEnabled);
 
   const today = new Date();
   const todayKey = dateKey(today);
@@ -60,6 +64,12 @@ export default function RoutineScreen() {
     routineTemplates.find((template) => template.id === selectedTemplateId) ??
     routineTemplates[0] ??
     null;
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    hydrateRoutinesFromRemote(userId).catch(() => undefined);
+  }, [hydrateRoutinesFromRemote, session?.user?.id]);
 
   useEffect(() => {
     if (!routineToday && selectedTemplate) {
@@ -192,23 +202,70 @@ export default function RoutineScreen() {
             >
               {doneCount} of {totalCount} tasks complete
             </Text>
+            {routineSyncing && (
+              <Text
+                style={[styles.summarySub, { color: colors.textMuted }]}
+                maxFontSizeMultiplier={MaxFontScale.compact}
+              >
+                Syncing plan...
+              </Text>
+            )}
           </View>
-          <TouchableOpacity
-            style={[
-              styles.resetBtn,
-              { backgroundColor: colors.primary + "18", borderColor: colors.primary + "45" },
-            ]}
-            onPress={() => resetRoutineDay(todayKey)}
-            accessibilityRole="button"
-            accessibilityLabel="Reset all tasks for today"
-          >
-            <Text
-              style={[styles.resetBtnText, { color: colors.primary }]}
-              maxFontSizeMultiplier={MaxFontScale.compact}
+          <View style={styles.summaryActions}>
+            <TouchableOpacity
+              style={[
+                styles.resetBtn,
+                { backgroundColor: colors.primary + "18", borderColor: colors.primary + "45" },
+              ]}
+              onPress={() => resetRoutineDay(todayKey)}
+              accessibilityRole="button"
+              accessibilityLabel="Reset all tasks for today"
             >
-              Reset day
-            </Text>
-          </TouchableOpacity>
+              <Text
+                style={[styles.resetBtnText, { color: colors.primary }]}
+                maxFontSizeMultiplier={MaxFontScale.compact}
+              >
+                Reset day
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.resetBtn,
+                {
+                  backgroundColor:
+                    selectedTemplate?.reminderEnabled
+                      ? colors.success + "20"
+                      : colors.surface,
+                  borderColor: selectedTemplate?.reminderEnabled
+                    ? colors.success + "66"
+                    : colors.border,
+                },
+              ]}
+              onPress={() => {
+                if (!selectedTemplate) return;
+                setRoutineReminderEnabled(
+                  selectedTemplate.id,
+                  !(selectedTemplate.reminderEnabled ?? false),
+                ).catch(() => undefined);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Toggle routine reminder"
+            >
+              <Text
+                style={[
+                  styles.resetBtnText,
+                  {
+                    color: selectedTemplate?.reminderEnabled
+                      ? colors.success
+                      : colors.textSecondary,
+                  },
+                ]}
+                maxFontSizeMultiplier={MaxFontScale.compact}
+              >
+                {selectedTemplate?.reminderEnabled ? "Reminder on" : "Remind me"}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.taskList}>
@@ -420,6 +477,10 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular,
     fontSize: FontSize.sm,
     marginTop: 2,
+  },
+  summaryActions: {
+    gap: 8,
+    alignItems: "flex-end",
   },
   resetBtn: {
     minHeight: 44,

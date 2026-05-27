@@ -18,7 +18,7 @@ import {
   DEFAULT_CATEGORIES,
   LEGACY_CATEGORY_MAP,
   type CategoryDef,
-} from "@/constants/data";
+} from "@/constants/categories";
 
 export function normaliseCategory(raw: string | null | undefined): string {
   if (!raw) return "core";

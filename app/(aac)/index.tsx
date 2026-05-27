@@ -39,7 +39,7 @@ import SuggestionStrip from "@/components/SuggestionStrip";
 import SymbolImage from "@/components/SymbolImage";
 import TalkSearch, { TalkSearchResult } from "@/components/TalkSearch";
 import { getPredictions, type Prediction } from "@/lib/prediction";
-import { DEFAULT_CATEGORIES } from "@/constants/data";
+import { DEFAULT_CATEGORIES } from "@/constants/categories";
 import { Duration, Scale, Spring } from "@/constants/motion";
 import {
   ChipColors,
@@ -1314,10 +1314,8 @@ export default function HomeScreen() {
   const handleClear = useCallback(() => {
     haptics.press();
     if (words.length === 0) return;
-    if (skipAnim) {
-      clear();
-      return;
-    }
+    clear();
+    if (skipAnim) return;
     // Spring-based sweep with slight overshoot
     Animated.parallel([
       Animated.spring(sweepX, {
@@ -1332,7 +1330,6 @@ export default function HomeScreen() {
         useNativeDriver: true,
       }),
     ]).start(() => {
-      clear();
       sweepX.setValue(0);
       sweepOp.setValue(1);
     });

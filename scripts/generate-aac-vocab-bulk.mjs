@@ -1,6 +1,14 @@
 /**
  * Generates bulk AAC vocabulary for autocorrect, prediction, and category presets.
  * Run: node scripts/generate-aac-vocab-bulk.mjs
+ *
+ * Routing policy:
+ * - TYPO_DICTIONARY_BULK / EXTRA_WORDS_BULK -> lib/generated/autocorrectBulk.generated.ts only
+ * - TRIGRAMS_BULK / BIGRAMS_BULK / SENTENCE_TEMPLATES_BULK -> lib/generated/predictionBulk.generated.ts only
+ * - CATEGORY_PRESETS_BULK -> constants/generated/categoryPresetsBulk.generated.ts only
+ *
+ * Keep domain phrase expansion in prediction/category presets.
+ * Do not wire CATEGORY_PRESETS bulk directly into autocorrect ranking logic.
  */
 import fs from "node:fs";
 import path from "node:path";

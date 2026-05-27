@@ -35,7 +35,8 @@ export async function setCachedCells(
     /* non-fatal */
   }
 }
-import { CATEGORY_PRESETS, DEFAULT_CATEGORIES } from "@/constants/data";
+import { DEFAULT_CATEGORIES } from "@/constants/categories";
+import { CATEGORY_PRESETS } from "@/constants/data";
 import { folderMulberryUrl } from "@/lib/categories";
 
 // Default board layout: one folder per category from DEFAULT_CATEGORIES.

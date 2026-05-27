@@ -32,6 +32,7 @@ import {
   TRIGRAMS_BULK,
 } from "./generated/predictionBulk.generated";
 import { classifyIntent, INTENT_BOOSTS } from "./intentClassifier";
+import { createLazyGetter, warmLazyGetters } from "./vocab/lazyVocab";
 import { mergeScoreTupleMaps, mergeSentenceTemplates } from "./vocabMerge";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -524,7 +525,9 @@ const TRIGRAMS_CORE: Record<string, Array<[string, number]>> = {
   ],
 };
 
-const TRIGRAMS = mergeScoreTupleMaps(TRIGRAMS_BULK, TRIGRAMS_CORE);
+const getTrigrams = createLazyGetter(() =>
+  mergeScoreTupleMaps(TRIGRAMS_BULK, TRIGRAMS_CORE),
+);
 
 // ─── Bigram table ───────────────────────────────────────────────────────────
 // P(next | prev). Scores are relative likelihoods 0.5–3.0.
@@ -1630,7 +1633,9 @@ const BIGRAMS_CORE: Record<string, Array<[string, number]>> = {
   ],
 };
 
-const BIGRAMS = mergeScoreTupleMaps(BIGRAMS_BULK, BIGRAMS_CORE);
+const getBigrams = createLazyGetter(() =>
+  mergeScoreTupleMaps(BIGRAMS_BULK, BIGRAMS_CORE),
+);
 
 // ─── Unigram priors ─────────────────────────────────────────────────────────
 // Frequency weight 0.1–1.0. Every word that appears in bigrams should be here.
@@ -2213,12 +2218,11 @@ const SENTENCE_TEMPLATES_CORE: Array<{
   },
 ];
 
-export const SENTENCE_TEMPLATES = mergeSentenceTemplates(
-  [...SENTENCE_TEMPLATES_BULK],
-  SENTENCE_TEMPLATES_CORE,
+const getSentenceTemplates = createLazyGetter(() =>
+  mergeSentenceTemplates([...SENTENCE_TEMPLATES_BULK], SENTENCE_TEMPLATES_CORE),
 );
 
-export const SENTENCE_TRIGGER_WORDS = new Set([
+const SENTENCE_TRIGGER_WORDS_BASE = [
   // Physical / medical
   "hungry",
   "thirsty",
@@ -2303,8 +2307,19 @@ export const SENTENCE_TRIGGER_WORDS = new Set([
   "ready",
   "break",
   "review",
-  ...SENTENCE_TEMPLATES_BULK.flatMap((tpl) => tpl.keywords),
-]);
+];
+
+const getSentenceTriggerWords = createLazyGetter(
+  () =>
+    new Set([
+      ...SENTENCE_TRIGGER_WORDS_BASE,
+      ...getSentenceTemplates().flatMap((tpl) => tpl.keywords),
+    ]),
+);
+
+export function warmPredictionCache(): void {
+  warmLazyGetters([getTrigrams, getBigrams, getSentenceTemplates]);
+}
 
 // ─── Weights ────────────────────────────────────────────────────────────────
 
@@ -2343,18 +2358,20 @@ export function predictNextWords(
   const last = clean[clean.length - 1] ?? "";
   const prev = clean.length >= 2 ? clean[clean.length - 2] : "";
   const triKey = prev && last ? `${prev} ${last}` : "";
+  const trigrams = getTrigrams();
+  const bigrams = getBigrams();
 
   // ── Trigram signal ──────────────────────────────────────────────────────
   const trigramRaw: Record<string, number> = {};
-  if (triKey && TRIGRAMS[triKey]) {
-    for (const [w, s] of TRIGRAMS[triKey]) trigramRaw[w] = s;
+  if (triKey && trigrams[triKey]) {
+    for (const [w, s] of trigrams[triKey]) trigramRaw[w] = s;
   }
   const trigramNorm = normalise(trigramRaw);
 
   // ── Bigram signal ───────────────────────────────────────────────────────
   const bigramRaw: Record<string, number> = {};
-  if (BIGRAMS[last]) {
-    for (const [w, s] of BIGRAMS[last]) bigramRaw[w] = s;
+  if (bigrams[last]) {
+    for (const [w, s] of bigrams[last]) bigramRaw[w] = s;
   }
   const bigramNorm = normalise(bigramRaw);
 
@@ -2423,12 +2440,13 @@ export function predictSentences(
 ): Prediction[] {
   const lower = words.map((w) => w.toLowerCase().replace(/[^a-z]/g, ""));
   const joined = lower.join(" ");
+  const sentenceTemplates = getSentenceTemplates();
 
   // ── Intent classification via compromise ─────────────────────────────────
   const { intent, confidence } = classifyIntent(words);
   const intentKeywords = INTENT_BOOSTS[intent] ?? [];
 
-  const scored = SENTENCE_TEMPLATES.map((tpl) => {
+  const scored = sentenceTemplates.map((tpl) => {
     const tplLower = tpl.text.toLowerCase();
 
     // Prefix match bonus — strongest signal
@@ -2510,7 +2528,8 @@ export function getPredictions(
   }
 
   const lower = words.map((w) => w.toLowerCase().replace(/[^a-z]/g, ""));
-  const hasTrigger = lower.some((w) => SENTENCE_TRIGGER_WORDS.has(w));
+  const sentenceTriggerWords = getSentenceTriggerWords();
+  const hasTrigger = lower.some((w) => sentenceTriggerWords.has(w));
   const longEnough = words.length >= 2;
 
   if (hasTrigger || longEnough) {

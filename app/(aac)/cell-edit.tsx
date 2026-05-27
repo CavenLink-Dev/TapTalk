@@ -2,10 +2,10 @@ import SuccessAnimation from "@/components/SuccessAnimation";
 import ErrorAnimation from "@/components/ErrorAnimation";
 import SymbolImage from "@/components/SymbolImage";
 import {
-  DEFAULT_CATEGORIES,
   STARTER_AAC_WORDS,
   StarterWord,
 } from "@/constants/data";
+import { DEFAULT_CATEGORIES } from "@/constants/categories";
 import { folderMulberryUrl, resolveCategory } from "@/lib/categories";
 import {
   Fonts,
