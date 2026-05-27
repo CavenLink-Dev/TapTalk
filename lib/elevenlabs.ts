@@ -45,18 +45,24 @@ async function getFunctionHeaders(): Promise<HeadersInit | null> {
   if (!SUPABASE_ANON_KEY) return null;
 
   const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token ?? SUPABASE_ANON_KEY;
-
-  return {
+  const token = data.session?.access_token;
+  const headers: Record<string, string> = {
     apikey: SUPABASE_ANON_KEY,
-    authorization: `Bearer ${token}`,
     'content-type': 'application/json',
   };
+
+  // Only attach Authorization when we have a real JWT access token.
+  // EXPO_PUBLIC_SUPABASE_ANON_KEY is now a "sb_publishable_*" key, not JWT.
+  if (token?.startsWith('eyJ')) {
+    headers.authorization = `Bearer ${token}`;
+  }
+
+  return headers;
 }
 
 /** Fetch voices from ElevenLabs (cached per session). */
 export async function getElevenLabsVoices(): Promise<ElevenLabsVoice[]> {
-  if (_voicesCache) return _voicesCache;
+  if (_voicesCache && _voicesCache.length > 0) return _voicesCache;
 
   try {
     const { data, error } = await supabase.functions.invoke(
@@ -66,7 +72,10 @@ export async function getElevenLabsVoices(): Promise<ElevenLabsVoice[]> {
     if (error) return [];
 
     const voices = data?.voices ?? [];
-    _voicesCache = voices;
+    // Avoid permanently caching an empty list from transient failures/migrations.
+    if (voices.length > 0) {
+      _voicesCache = voices;
+    }
     return voices;
   } catch {
     return [];
