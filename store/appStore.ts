@@ -20,10 +20,7 @@ import {
 import { ensureProfileExists } from "@/lib/profiles";
 import { checkIsPremium } from "@/lib/revenuecat";
 import { type CellSortMode } from "@/lib/services/cell-sorting";
-import {
-  normalizePreviewSpeakText,
-  normalizeSpeakText,
-} from "@/lib/speakNormalize";
+import { normalizeSpeakText } from "@/lib/speakNormalize";
 import { supabase } from "@/lib/supabase";
 import { Board, Cell, Profile } from "@/types/database";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -88,11 +85,9 @@ function toHumanAacRate(rate: number): number {
   return Math.min(1.6, Math.max(0.35, rate * AAC_SPEECH_RATE_BASELINE));
 }
 
-let previewSpeechQueue: Promise<void> = Promise.resolve();
 let previewSpeechToken = 0;
 function cancelQueuedPreviewSpeech(): void {
   previewSpeechToken += 1;
-  previewSpeechQueue = Promise.resolve();
 }
 
 // ─── Slice interfaces ─────────────────────────────────────────────────────────
@@ -134,11 +129,11 @@ interface BoardState {
 
 interface SpeechBarState {
   words: string[];
-  lastClearedWords: string[];       // Helper 1: sentence undo
-  sessionSentences: string[];       // Helper 4: session sentence tray (capped at 5)
-  currentEmotion: string | null;    // Helper 3: emotion-aware suggestions
-  totalWordsSpoken: number;         // Helper 10: milestone tracking
-  sessionWordCount: number;         // Helper 10: words spoken this session
+  lastClearedWords: string[]; // Helper 1: sentence undo
+  sessionSentences: string[]; // Helper 4: session sentence tray (capped at 5)
+  currentEmotion: string | null; // Helper 3: emotion-aware suggestions
+  totalWordsSpoken: number; // Helper 10: milestone tracking
+  sessionWordCount: number; // Helper 10: words spoken this session
   loadTotalWordsSpoken: () => Promise<void>;
   append: (word: string) => void;
   removeLastWord: () => void;
@@ -281,11 +276,11 @@ export const useAppStore = create<AppStore>()(
         // the warmest, most natural-sounding voice for AAC. Patched to DB so it persists.
         const profile = data as Profile;
         if (!profile.preferred_voice) {
-          const defaultVoice = 'elevenlabs:XB0fDUnXU5powFXDhCwa'; // Charlotte — warm, natural, best for AAC
+          const defaultVoice = "elevenlabs:XB0fDUnXU5powFXDhCwa"; // Charlotte — warm, natural, best for AAC
           supabase
-            .from('profiles')
+            .from("profiles")
             .update({ preferred_voice: defaultVoice })
-            .eq('id', userId)
+            .eq("id", userId)
             .then(() => undefined);
           profile.preferred_voice = defaultVoice;
         }
@@ -398,37 +393,47 @@ export const useAppStore = create<AppStore>()(
         if (!userId || !get().communicationLoggingEnabled) return;
         try {
           const { count } = await supabase
-            .from('communication_logs')
-            .select('id', { count: 'exact', head: true })
-            .eq('user_id', userId);
-          if (typeof count === 'number') set({ totalWordsSpoken: count });
-        } catch { /* non-fatal */ }
+            .from("communication_logs")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId);
+          if (typeof count === "number") set({ totalWordsSpoken: count });
+        } catch {
+          /* non-fatal */
+        }
       },
 
       // Helper 2: Smart capitalisation — first word is capitalised, rest lowercase
       // Helper 10: Increment session counter, fire milestone toast if boundary crossed
-      append: (word) => set((s) => {
-        const formatted =
-          s.words.length === 0
-            ? word.charAt(0).toUpperCase() + word.slice(1)
-            : word;
-        const newSession = s.sessionWordCount + 1;
-        const newTotal = s.totalWordsSpoken + 1;
-        const MILESTONES = [100, 500, 1000, 5000, 10000];
-        const hitMilestone = MILESTONES.find(
-          (m) => s.totalWordsSpoken < m && newTotal >= m,
-        );
-        if (hitMilestone) {
-          // Fire toast on next tick so we're not setting state during a render
-          setTimeout(() => {
-            const { toast: toastLib } = require('@/lib/toast');
-            toastLib.success(`${hitMilestone.toLocaleString()} words communicated!`, {
-              description: 'Amazing work — keep going.',
-            });
-          }, 0);
-        }
-        return { words: [...s.words, formatted], sessionWordCount: newSession, totalWordsSpoken: newTotal };
-      }),
+      append: (word) =>
+        set((s) => {
+          const formatted =
+            s.words.length === 0
+              ? word.charAt(0).toUpperCase() + word.slice(1)
+              : word;
+          const newSession = s.sessionWordCount + 1;
+          const newTotal = s.totalWordsSpoken + 1;
+          const MILESTONES = [100, 500, 1000, 5000, 10000];
+          const hitMilestone = MILESTONES.find(
+            (m) => s.totalWordsSpoken < m && newTotal >= m,
+          );
+          if (hitMilestone) {
+            // Fire toast on next tick so we're not setting state during a render
+            setTimeout(() => {
+              const { toast: toastLib } = require("@/lib/toast");
+              toastLib.success(
+                `${hitMilestone.toLocaleString()} words communicated!`,
+                {
+                  description: "Amazing work — keep going.",
+                },
+              );
+            }, 0);
+          }
+          return {
+            words: [...s.words, formatted],
+            sessionWordCount: newSession,
+            totalWordsSpoken: newTotal,
+          };
+        }),
 
       removeLastWord: () => set((s) => ({ words: s.words.slice(0, -1) })),
       removeWordAt: (index) =>
@@ -562,40 +567,43 @@ export const useAppStore = create<AppStore>()(
 
       previewSpeak: async (text: string): Promise<void> => {
         if (!text.trim()) return;
-        const normalized = normalizePreviewSpeakText(text);
+        // Latest-wins: interrupt whatever is playing and speak this word now.
+        // Use normalizeSpeakText (no terminal pause) for snappier single-word previews.
+        const normalized = normalizeSpeakText(text);
+        cancelQueuedPreviewSpeech();
+        Speech.stop();
         const token = previewSpeechToken;
-        const runPreview = async (): Promise<void> => {
-          if (token !== previewSpeechToken) return;
-          const { profile, speechRateMultiplier } = get();
-          const previewRate = toHumanAacRate(
-            (profile?.speech_rate ?? 1.0) * speechRateMultiplier,
-          );
-          return new Promise<void>((resolve) => {
-            let settled = false;
-            const finish = () => {
-              if (!settled) {
-                settled = true;
-                resolve();
-              }
-            };
-            Speech.speak(normalized, {
-              language: "en-AU",
-              rate: previewRate,
-              pitch: profile?.speech_pitch ?? 1.0,
-              volume: 0.55,
-              voice:
-                profile?.preferred_voice &&
-                !isElevenLabsVoice(profile.preferred_voice)
-                  ? profile.preferred_voice
-                  : undefined,
-              onDone: finish,
-              onStopped: finish,
-              onError: finish,
-            });
+        const { profile, speechRateMultiplier } = get();
+        const previewRate = toHumanAacRate(
+          (profile?.speech_rate ?? 1.0) * speechRateMultiplier,
+        );
+        return new Promise<void>((resolve) => {
+          if (token !== previewSpeechToken) {
+            resolve();
+            return;
+          }
+          let settled = false;
+          const finish = () => {
+            if (!settled) {
+              settled = true;
+              resolve();
+            }
+          };
+          Speech.speak(normalized, {
+            language: "en-AU",
+            rate: previewRate,
+            pitch: profile?.speech_pitch ?? 1.0,
+            volume: 0.55,
+            voice:
+              profile?.preferred_voice &&
+              !isElevenLabsVoice(profile.preferred_voice)
+                ? profile.preferred_voice
+                : undefined,
+            onDone: finish,
+            onStopped: finish,
+            onError: finish,
           });
-        };
-        previewSpeechQueue = previewSpeechQueue.then(runPreview, runPreview);
-        await previewSpeechQueue;
+        });
       },
 
       stop: () => {
