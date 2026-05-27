@@ -25,6 +25,7 @@ import {
   Animated,
   Dimensions,
   FlatList,
+  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -403,6 +404,16 @@ export default function WelcomeScreen() {
           <View style={s.hero}>
             {/* Text elements — padded 20pt from edges */}
             <View style={s.heroText}>
+              {/* Brand tile mark — assets/brand/tile-mark-128.png */}
+              <Animated.View style={[s.brandMarkWrap, rise(0)]}>
+                <Image
+                  source={require("@/assets/brand/tile-mark-128.png")}
+                  style={s.brandMark}
+                  accessibilityIgnoresInvertColors
+                  accessibilityLabel="TapTalk logo"
+                />
+              </Animated.View>
+
               {/* Wordmark — SVG gradient on "Talk" */}
               <Animated.View style={rise(0)}>
                 <WordmarkGradient fontSize={56} />
@@ -482,8 +493,18 @@ const s = StyleSheet.create({
     paddingBottom: Spacing.lg,
   },
 
-  // Hero — no horizontal padding; text wrapper handles its own insets
-  hero: { alignItems: "center", gap: 16, paddingTop: 8 },
+  // Hero — fills all available space between the safe-area top and the CTA
+  // dock, distributing the title / carousel / NDIS pill evenly so there is
+  // no visible empty band before the buttons. No horizontal padding; the
+  // text wrapper handles its own insets.
+  hero: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "space-around",
+    gap: 8,
+    paddingTop: 8,
+    paddingBottom: 8,
+  },
   // Text-only content — inset 20pt from screen edges (iOS standard content margin)
   heroText: {
     alignItems: "center",
@@ -491,6 +512,21 @@ const s = StyleSheet.create({
     paddingHorizontal: 20,
     width: "100%",
   },
+
+  // Brand tile mark sits above the wordmark on the welcome screen so the
+  // brand asset (assets/brand/tile-mark-128.png) is actually visible to
+  // first-run users — not just baked into the home/splash icons.
+  brandMarkWrap: {
+    width: 64,
+    height: 64,
+    marginBottom: 4,
+    borderRadius: 16,
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 0.5,
+    borderColor: "rgba(255,255,255,0.10)",
+  },
+  brandMark: { width: "100%", height: "100%" },
 
   eyebrow: {
     color: "#0A84FF",
@@ -534,7 +570,6 @@ const s = StyleSheet.create({
     borderRadius: 20,
     padding: 16,
     marginHorizontal: 20,
-    marginTop: "auto",
   },
 
   primaryBtn: {

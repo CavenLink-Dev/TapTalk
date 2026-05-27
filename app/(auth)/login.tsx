@@ -112,6 +112,19 @@ const ROLE_OPTIONS: RoleOption[] = [
 ];
 
 // ─── Field component — stable, no key-based remount ───────────────────────
+//
+// When `isPassword` is true the field applies an iOS-specific autofill
+// mitigation so the input does NOT turn bright yellow once Safari/Keychain
+// fills it. The mitigation has four layers:
+//   1. textContentType="oneTimeCode" — disables iOS strong password
+//      suggestion while still allowing Keychain autofill without the
+//      yellow background tint.
+//   2. autoComplete="off" + importantForAutofill="no" — Android safety.
+//   3. WebKit inset box-shadow override — defangs the yellow fill that
+//      WebKit/RN-Web injects when autofill triggers.
+//   4. overflow: 'hidden' on the wrapping row — even if the system paints
+//      a yellow rectangle behind the input, the rounded border clips it
+//      and the visual design stays consistent with the rest of the form.
 function Field({
   label,
   value,
@@ -125,6 +138,7 @@ function Field({
   fRef,
   right,
   textContentType,
+  isPassword,
 }: {
   label: string;
   value: string;
@@ -138,12 +152,15 @@ function Field({
   fRef?: React.RefObject<TextInput | null>;
   right?: React.ReactNode;
   textContentType?: any;
+  isPassword?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
       <Text style={fl.label}>{label}</Text>
-      <View style={[fl.row, focused && fl.focused]}>
+      <View
+        style={[fl.row, focused && fl.focused, isPassword && fl.passwordClip]}
+      >
         <TextInput
           ref={fRef}
           value={value}
@@ -159,9 +176,13 @@ function Field({
           onSubmitEditing={onSubmitEditing}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={fl.input}
+          style={[fl.input, isPassword && (fl.passwordInput as any)]}
           blurOnSubmit={false}
-          textContentType={textContentType ?? "none"}
+          textContentType={
+            isPassword ? "oneTimeCode" : (textContentType ?? "none")
+          }
+          autoComplete={isPassword ? "off" : undefined}
+          importantForAutofill={isPassword ? "no" : undefined}
         />
         {right && <View style={fl.right}>{right}</View>}
       </View>
@@ -202,6 +223,17 @@ const fl = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
+  },
+  // Password-only row clipping — keeps the iOS Keychain yellow tint inside
+  // the rounded field border so it never bleeds onto the dark form surface.
+  passwordClip: {
+    overflow: "hidden",
+    backgroundColor: FILL_FIELD,
+  },
+  // Web/RN-Web only: kills the autofill yellow background by stacking a
+  // huge transparent inset box-shadow on top of the browser default.
+  passwordInput: {
+    WebkitBoxShadow: "0 0 0 1000px transparent inset",
   },
 });
 
@@ -1170,7 +1202,7 @@ export default function LoginScreen() {
                   isSignup ? "Choose a strong password" : "Enter your password"
                 }
                 secure={!showPass}
-                textContentType={isSignup ? "newPassword" : "password"}
+                isPassword
                 returnKeyType={isSignup ? "next" : "go"}
                 onSubmitEditing={
                   isSignup ? () => confirmRef.current?.focus() : handleSubmit
@@ -1206,7 +1238,7 @@ export default function LoginScreen() {
                   onChangeText={setConfirm}
                   placeholder="Re-enter your password"
                   secure={!showConfirm}
-                  textContentType="oneTimeCode"
+                  isPassword
                   returnKeyType="go"
                   onSubmitEditing={handleSubmit}
                   right={
