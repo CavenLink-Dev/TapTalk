@@ -8,20 +8,21 @@ import {
 import { useAppHaptics } from "@/hooks/useAppHaptics";
 import { useReduceTransparency } from "@/hooks/useReduceTransparency";
 import { useTheme } from "@/lib/theme";
+import type { PlanDateMarker } from "@/lib/myplan/plan-index";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 type PlanCalendarProps = {
-  selectedDateKey: string;
-  viewMode: "month" | "week";
-  datesWithPlans: string[];
-  collapsed: boolean;
-  onSelectDate: (dateKey: string) => void;
-  onChangeMonth: (delta: -1 | 1) => void;
-  onToggleView: (mode: "month" | "week") => void;
-  onExpandCalendar: () => void;
+  readonly selectedDateKey: string;
+  readonly viewMode: "month" | "week";
+  readonly markers: PlanDateMarker[];
+  readonly collapsed: boolean;
+  readonly onSelectDate: (dateKey: string) => void;
+  readonly onChangeMonth: (delta: -1 | 1) => void;
+  readonly onToggleView: (mode: "month" | "week") => void;
+  readonly onExpandCalendar: () => void;
 };
 
 type DayCell = { dateKey: string; day: number; inMonth: boolean };
@@ -69,7 +70,7 @@ const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 export default function PlanCalendar({
   selectedDateKey,
   viewMode,
-  datesWithPlans,
+  markers,
   collapsed,
   onSelectDate,
   onChangeMonth,
@@ -87,7 +88,11 @@ export default function PlanCalendar({
   const grid = useMemo(() => monthGrid(selectedDate), [selectedDate]);
   const visibleCells =
     viewMode === "week" || collapsed ? weekSlice(grid, selectedDateKey) : grid;
-  const planDates = useMemo(() => new Set(datesWithPlans), [datesWithPlans]);
+  const markerMap = useMemo(() => {
+    const map = new Map<string, string | null>();
+    for (const m of markers) map.set(m.date, m.color);
+    return map;
+  }, [markers]);
 
   const monthLabel = selectedDate.toLocaleDateString(undefined, {
     month: "long",
@@ -195,7 +200,10 @@ export default function PlanCalendar({
       <View style={styles.grid}>
         {visibleCells.map((cell) => {
           const active = cell.dateKey === selectedDateKey;
-          const hasPlan = planDates.has(cell.dateKey);
+          const hasMarker = markerMap.has(cell.dateKey);
+          const markerColor = markerMap.get(cell.dateKey) ?? colors.primary;
+          let dotBg: string = "transparent";
+          if (hasMarker) dotBg = markerColor;
           return (
             <Pressable
               key={cell.dateKey}
@@ -224,12 +232,7 @@ export default function PlanCalendar({
               >
                 {cell.day}
               </Text>
-              <View
-                style={[
-                  styles.dot,
-                  { backgroundColor: hasPlan ? colors.primary : "transparent" },
-                ]}
-              />
+              <View style={[styles.dot, { backgroundColor: dotBg }]} />
             </Pressable>
           );
         })}

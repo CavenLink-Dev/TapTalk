@@ -12,7 +12,14 @@ import { seedFromRoutineTemplates } from "./plan-migrate";
 import { cancelPlanNotification, schedulePlanNotification } from "./plan-notifications";
 import { planItemToSyncTemplate } from "./plan-sync-bridge";
 import { loadPlanIndex, savePlanIndex } from "./plan-storage";
-import type { PlanCategory, PlanIndex, PlanItem, ReminderOffset, RepeatRule } from "./plan-types";
+import type {
+  PlanCategory,
+  PlanColorTag,
+  PlanIndex,
+  PlanItem,
+  ReminderOffset,
+  RepeatRule,
+} from "./plan-types";
 
 function newId(): string {
   return `plan-${Math.random().toString(36).slice(2, 9)}`;
@@ -25,11 +32,13 @@ function todayKey(): string {
 
 export type CreatePlanInput = {
   title: string;
+  description?: string | null;
   date: string;
   startTime?: string | null;
   endTime?: string | null;
   allDay?: boolean;
   category?: PlanCategory | null;
+  colorTag?: PlanColorTag;
   location?: string | null;
   notes?: string | null;
   reminderOffset?: ReminderOffset;
@@ -75,7 +84,23 @@ export const usePlanStore = create<PlanStore>((set, get) => ({
       index = seedFromRoutineTemplates(templates, todayKey());
       await savePlanIndex(index);
     }
-    set({ index, isHydrated: true });
+    // Backfill new fields on legacy items so the UI never sees undefined.
+    const byId = { ...index.byId };
+    let migrated = false;
+    for (const id of Object.keys(byId)) {
+      const item: Partial<PlanItem> & PlanItem = byId[id];
+      if (item.description === undefined) {
+        byId[id] = { ...item, description: null };
+        migrated = true;
+      }
+      if (item.colorTag === undefined) {
+        byId[id] = { ...byId[id], colorTag: null };
+        migrated = true;
+      }
+    }
+    const hydrated = migrated ? { ...index, byId } : index;
+    if (migrated) await savePlanIndex(hydrated);
+    set({ index: hydrated, isHydrated: true });
   },
 
   selectDate: (dateKey) => set({ selectedDateKey: dateKey }),
@@ -93,11 +118,13 @@ export const usePlanStore = create<PlanStore>((set, get) => ({
     const item: PlanItem = {
       id: newId(),
       title: input.title.trim(),
+      description: input.description?.trim() || null,
       date: input.date,
       startTime: input.allDay ? null : (input.startTime ?? null),
       endTime: input.endTime ?? null,
       allDay: input.allDay ?? false,
       category: input.category ?? null,
+      colorTag: input.colorTag ?? null,
       location: input.location ?? null,
       notes: input.notes ?? null,
       reminderOffset: input.reminderOffset ?? -1,

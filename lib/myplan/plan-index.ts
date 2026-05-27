@@ -1,4 +1,6 @@
-import type { PlanIndex, PlanItem } from "./plan-types";
+import { getPlanTagColor, type PlanIndex, type PlanItem } from "./plan-types";
+
+export type PlanDateMarker = { date: string; color: string | null };
 
 export function emptyIndex(): PlanIndex {
   return { byId: {}, byDate: {}, version: 1 };
@@ -28,4 +30,22 @@ export function getItemsForDate(index: PlanIndex, dateKey: string): PlanItem[] {
 export function getDatesWithPlansInMonth(index: PlanIndex, year: number, month: number): string[] {
   const prefix = `${year}-${String(month).padStart(2, "0")}`;
   return Object.keys(index.byDate).filter((d) => d.startsWith(prefix) && index.byDate[d]?.length);
+}
+
+export function getMonthMarkers(index: PlanIndex, year: number, month: number): PlanDateMarker[] {
+  const prefix = `${year}-${String(month).padStart(2, "0")}`;
+  return Object.keys(index.byDate)
+    .filter((d) => d.startsWith(prefix) && index.byDate[d]?.length)
+    .map((d) => {
+      const ids = index.byDate[d] ?? [];
+      let color: string | null = null;
+      for (const id of ids) {
+        const candidate = getPlanTagColor(index.byId[id]?.colorTag ?? null);
+        if (candidate) {
+          color = candidate;
+          break;
+        }
+      }
+      return { date: d, color };
+    });
 }

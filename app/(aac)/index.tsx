@@ -95,6 +95,7 @@ import React, {
 } from "react";
 import {
   ActionSheetIOS,
+  Alert,
   Animated,
   Dimensions,
   FlatList,
@@ -1130,6 +1131,71 @@ export default function HomeScreen() {
       router.push("/(aac)/export");
     },
     [haptics],
+  );
+
+  const renameCell = useCallback(
+    async (cellId: string, nextLabel: string) => {
+      const trimmed = nextLabel.trim();
+      if (!trimmed) return;
+      const userId = session?.user.id;
+      if (!userId) return;
+      const cell = cells.find((c) => c.id === cellId);
+      if (!cell) return;
+      const { error } = await supabase
+        .from("cells")
+        .update({ label: trimmed })
+        .eq("id", cellId)
+        .eq("user_id", userId);
+      if (error) {
+        toast.error("Could not rename", { description: error.message });
+        return;
+      }
+      // If it's a folder, also rename the underlying board.
+      if (cell.sub_board_id) {
+        await supabase
+          .from("boards")
+          .update({ name: trimmed })
+          .eq("id", cell.sub_board_id)
+          .eq("user_id", userId)
+          .then(() => undefined, () => undefined);
+      }
+      invalidateOfflineSync().catch(() => undefined);
+      toast.success("Renamed");
+      loadCells();
+    },
+    [cells, loadCells, session?.user.id],
+  );
+
+  const handleRenameCell = useCallback(
+    (cellId: string) => {
+      const cell = cells.find((c) => c.id === cellId);
+      if (!cell) return;
+      const title = cell.sub_board_id ? "Rename folder" : "Rename symbol";
+      if (Platform.OS === "ios" && typeof Alert.prompt === "function") {
+        Alert.prompt(
+          title,
+          undefined,
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Save",
+              onPress: (value?: string) => {
+                if (value) renameCell(cellId, value);
+              },
+            },
+          ],
+          "plain-text",
+          cell.label,
+        );
+        return;
+      }
+      // Fallback for Android — route to the cell-edit screen which has full text input UI.
+      router.push({
+        pathname: "/(aac)/cell-edit",
+        params: { id: cellId, focus: "label" },
+      });
+    },
+    [cells, renameCell],
   );
 
   // ── Handlers ──────────────────────────────────────────────
@@ -2533,14 +2599,17 @@ export default function HomeScreen() {
       {editMode && (
         <DragEditOverlay
           cells={cells}
-          tileSize={TILE_SIZE}
-          numCols={NUM_COLS}
           selectedIds={selectedCells}
           onSelectionChange={setSelectedCells}
           onMoveToFolder={handleMoveToFolder}
           onMoveOutOfFolder={handleMoveOutOfFolder}
           onCreateFolderFromSelection={handleCreateFolderFromSelection}
           onDelete={handleDeleteSelected}
+          onRename={handleRenameCell}
+          onDone={() => {
+            setSelectedCells(new Set());
+            setEditMode(false);
+          }}
           onImport={handleImportFromEdit}
           onExport={handleExportFromEdit}
         />
@@ -3053,6 +3122,27 @@ function SymbolTileImpl({
             zIndex: 10,
           }}
         />
+      )}
+      {/* Drag-handle hint — only in edit mode, only when not selected, so users
+          see "press + hold" affordance on every tile. */}
+      {editMode && !selected && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: -4,
+            left: -4,
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            backgroundColor: "rgba(0,0,0,0.55)",
+            justifyContent: "center",
+            alignItems: "center",
+            zIndex: 11,
+          }}
+        >
+          <Ionicons name="reorder-three" size={14} color="#FFFFFF" />
+        </View>
       )}
       {/* Selection checkmark badge */}
       {selected && (

@@ -1,4 +1,5 @@
 import AppBackground from "@/components/AppBackground";
+import MagneticFAB from "@/components/MagneticFAB";
 import NavBar from "@/components/NavBar";
 import { CardRowSkeleton } from "@/components/SkeletonLoader";
 import PlanCalendar from "@/components/myplan/PlanCalendar";
@@ -13,23 +14,21 @@ import {
   Radius,
   Spacing,
 } from "@/constants/theme";
-import { useAppHaptics } from "@/hooks/useAppHaptics";
 import { showActionSheet } from "@/lib/actionSheet";
 import { getMyPlanCapabilities } from "@/lib/myplan/plan-capabilities";
 import {
-  getDatesWithPlansInMonth,
   getItemsForDate,
+  getMonthMarkers,
+  type PlanDateMarker,
 } from "@/lib/myplan/plan-index";
 import { partitionCompleted } from "@/lib/myplan/plan-sort";
 import { usePlanStore } from "@/lib/myplan/plan-store";
 import { useTheme } from "@/lib/theme";
 import { useAppStore } from "@/store/appStore";
-import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef } from "react";
 import {
   FlatList,
-  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -58,7 +57,6 @@ function sectionTitle(dateKey: string): string {
 export default function RoutineScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const haptics = useAppHaptics();
 
   const caregiverLocked = useAppStore((s) => s.caregiverLocked);
   const routineTemplates = useAppStore((s) => s.routineTemplates);
@@ -106,9 +104,9 @@ export default function RoutineScreen() {
   });
   const initialSyncRef = useRef(false);
 
-  const monthDots = useMemo(
+  const monthMarkers: PlanDateMarker[] = useMemo(
     () =>
-      getDatesWithPlansInMonth(
+      getMonthMarkers(
         index,
         selectedDate.getFullYear(),
         selectedDate.getMonth() + 1,
@@ -187,7 +185,7 @@ export default function RoutineScreen() {
             <PlanCalendar
               selectedDateKey={selectedDateKey}
               viewMode={viewMode}
-              datesWithPlans={monthDots}
+              markers={monthMarkers}
               collapsed={calendarCollapsed}
               onSelectDate={selectDate}
               onChangeMonth={onMonthShift}
@@ -253,17 +251,13 @@ export default function RoutineScreen() {
       />
 
       {capabilities.canCreate ? (
-        <Pressable
-          onPress={() => {
-            haptics.press();
-            router.push(`/(aac)/plan-edit?date=${selectedDateKey}`);
-          }}
-          style={[styles.fab, { backgroundColor: colors.primary }]}
-          accessibilityRole="button"
-          accessibilityLabel="Add plan item"
-        >
-          <Ionicons name="add" size={24} color={colors.white} />
-        </Pressable>
+        <MagneticFAB
+          storageKey="TapTalk.fab.myplan.position.v1"
+          accessibilityLabel="New plan"
+          onPress={() =>
+            router.push(`/(aac)/plan-edit?date=${selectedDateKey}`)
+          }
+        />
       ) : null}
     </SafeAreaView>
   );
@@ -296,20 +290,5 @@ const styles = StyleSheet.create({
   completedText: {
     fontFamily: Fonts.semibold,
     fontSize: FontSize.caption1,
-  },
-  fab: {
-    position: "absolute",
-    right: Spacing.md,
-    bottom: 92,
-    width: 56,
-    height: 56,
-    borderRadius: Radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 6,
   },
 });

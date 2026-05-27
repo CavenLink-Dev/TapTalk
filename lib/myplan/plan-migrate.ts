@@ -14,6 +14,7 @@ export function seedFromRoutineTemplates(templates: RoutineTemplate[], dateKey: 
       const item: PlanItem = {
         id: newId(),
         title: task.title,
+        description: null,
         date: dateKey,
         startTime:
           tpl.reminderHour != null
@@ -22,6 +23,7 @@ export function seedFromRoutineTemplates(templates: RoutineTemplate[], dateKey: 
         endTime: null,
         allDay: false,
         category: null,
+        colorTag: null,
         location: null,
         notes: task.detail ?? null,
         reminderOffset: tpl.reminderEnabled ? 0 : -1,

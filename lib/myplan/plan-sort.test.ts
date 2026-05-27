@@ -10,11 +10,13 @@ function item(
   return {
     id,
     title: id,
+    description: null,
     date: "2026-05-28",
     startTime: time,
     endTime: null,
     allDay: false,
     category: null,
+    colorTag: null,
     location: null,
     notes: null,
     reminderOffset: -1,
