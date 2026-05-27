@@ -127,6 +127,7 @@ export default function AACLayout() {
     const blocked =
       pathname.startsWith("/(aac)/cell-edit") ||
       pathname.startsWith("/(aac)/routine-edit") ||
+      pathname.startsWith("/(aac)/plan-edit") ||
       pathname.startsWith("/(aac)/symbol-picker") ||
       pathname.startsWith("/(aac)/settings/");
     const allowed = allowWhileLocked.includes(pathname);
@@ -177,6 +178,7 @@ export default function AACLayout() {
     const blocked =
       pathname.startsWith("/(aac)/cell-edit") ||
       pathname.startsWith("/(aac)/routine-edit") ||
+      pathname.startsWith("/(aac)/plan-edit") ||
       pathname.startsWith("/(aac)/symbol-picker") ||
       pathname.startsWith("/(aac)/settings/");
     const allowed = allowWhileLocked.includes(pathname);
@@ -234,6 +236,7 @@ export default function AACLayout() {
           options={{ href: role === "practitioner" ? "/(aac)/care" : null }}
         />
         <Tabs.Screen name="routine-edit" options={{ href: null }} />
+        <Tabs.Screen name="plan-edit" options={{ href: null }} />
         <Tabs.Screen name="emotions" options={{ href: null }} />
         <Tabs.Screen name="emergency" options={{ href: null }} />
         <Tabs.Screen name="cell-edit" options={{ href: null }} />
@@ -381,7 +384,8 @@ function IOSTabBar({
           const route = state.routes.find((r) => r.name === tab.name);
           const focused =
             activeRouteName === tab.name ||
-            (tab.name === "routine" && activeRouteName === "routine-edit");
+            (tab.name === "routine" &&
+              (activeRouteName === "routine-edit" || activeRouteName === "plan-edit"));
           const onPress = () => {
             if (!route) return;
             const event = navigation.emit({

@@ -19,6 +19,19 @@ module.exports = ({ config }) => {
     return true;
   });
 
+  const hasDateTimePickerPlugin = filteredPlugins.some((pluginEntry) => {
+    if (typeof pluginEntry === "string") {
+      return pluginEntry === "@react-native-community/datetimepicker";
+    }
+    return (
+      Array.isArray(pluginEntry) &&
+      pluginEntry[0] === "@react-native-community/datetimepicker"
+    );
+  });
+  if (!hasDateTimePickerPlugin) {
+    filteredPlugins.push("@react-native-community/datetimepicker");
+  }
+
   return {
     ...config,
     plugins: filteredPlugins,

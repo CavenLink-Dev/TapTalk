@@ -86,7 +86,7 @@
   "git.confirmSync": false,
   "projectManager.git.baseFolders": ["C:\\Users\\louie\\TapTalk"],
   "terminal.integrated.gpuAcceleration": "on",
-  "workbench.editor.enablePreview": true,
+  "workbench.editor.enablePreview": false,
   "workbench.experimental.cloudChanges.partialMatches.enabled": true,
   "git.alwaysShowStagedChangesResourceGroup": true,
   "eslint.enable": false,
