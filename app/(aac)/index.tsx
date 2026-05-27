@@ -4,7 +4,7 @@
  * Layout top → bottom:
  *   1. Speech bar  - word chips · backspace · clear · layout picker · edit toggle · Speak
  *   2. Category pills - pinned horizontal strip (with Back chip when in sub-board)
- *   3. FlashList   - symbol grid (fast scrolling + low re-render cost)
+ *   3. FlatList    - symbol grid
  *                    AddTile appears as the final grid item in edit mode.
  *   4. (No content-area FABs.) Emergency FAB lives in the parent layout and
  *      owns the bottom-right corner alone.
@@ -82,7 +82,6 @@ import { toast } from "@/lib/toast";
 import { useAppStore, visibleCells } from "@/store/appStore";
 import { Cell } from "@/types/database";
 import { Ionicons } from "@expo/vector-icons";
-import { FlashList } from "@shopify/flash-list";
 import { BlurView } from "expo-blur";
 import { router } from "expo-router";
 import React, {
@@ -97,6 +96,7 @@ import {
   ActivityIndicator,
   Animated,
   Dimensions,
+  FlatList,
   Image,
   InteractionManager,
   Platform,
@@ -746,10 +746,6 @@ export default function HomeScreen() {
     });
     return () => task.cancel();
   }, [session?.user.id, communicationLogging, learnFromSpeechEnabled]);
-
-  const getGridItemType = useCallback((item: Cell) => {
-    return item.sub_board_id ? "folder" : "symbol";
-  }, []);
 
   // ── Prediction: recompute whenever speech bar changes ────────────────────
   useEffect(() => {
@@ -1541,32 +1537,6 @@ export default function HomeScreen() {
   // Keep refs in sync so scan timer and handleScanPress see current data
   displayedLengthRef.current = displayed.length;
   displayedRef.current = displayed as Cell[];
-
-  useEffect(() => {
-    if (loading) return;
-    // #region agent log
-    fetch("http://127.0.0.1:7927/ingest/5209b5f3-3aae-4733-a517-aeb1235a5d67", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Debug-Session-Id": "2d91c2",
-      },
-      body: JSON.stringify({
-        sessionId: "2d91c2",
-        runId: "pre-fix",
-        hypothesisId: "F",
-        location: "app/(aac)/index.tsx:FlashList",
-        message: "talk grid ready",
-        data: {
-          cellCount: displayed.length,
-          activeCategory,
-          editMode,
-        },
-        timestamp: Date.now(),
-      }),
-    }).catch(() => {});
-    // #endregion
-  }, [loading, displayed.length, activeCategory, editMode]);
 
   // ── Render ────────────────────────────────────────────────
   return (
@@ -2369,13 +2339,11 @@ export default function HomeScreen() {
           ))}
         </View>
       ) : (
-        <FlashList
+        <FlatList
           key={`grid-${NUM_COLS}`}
           data={displayed as Cell[]}
           numColumns={NUM_COLS}
           keyExtractor={(item) => item.id}
-          getItemType={getGridItemType}
-          estimatedItemSize={TILE_SIZE + GRID_GAP}
           contentContainerStyle={styles.gridContent}
           showsVerticalScrollIndicator={false}
           refreshControl={
