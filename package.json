@@ -13,7 +13,9 @@
     "verify": "npm run check:type && npm run check:doctor",
     "test": "vitest run",
     "test:watch": "vitest",
-    "symbols:sync": "node scripts/sync-mulberry-symbols.mjs"
+    "symbols:sync": "node scripts/sync-mulberry-symbols.mjs",
+    "update:auto": "node scripts/eas-update-mobile.mjs --auto",
+    "update:mobile": "node scripts/eas-update-mobile.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",
