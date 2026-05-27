@@ -165,12 +165,9 @@ function VoiceAvatarCircle({
 }
 
 function PlayingWaveform({ accentColor }: { accentColor?: string }) {
-  const bars = useRef([
-    new Animated.Value(0.35),
-    new Animated.Value(0.7),
-    new Animated.Value(0.45),
-  ]).current;
-  const barNames = ["left", "middle", "right"];
+  // 5 bars with independent animation durations for organic feel
+  const DURATIONS = [240, 310, 190, 280, 220];
+  const bars = useRef(DURATIONS.map(() => new Animated.Value(6))).current;
   const { colors } = useTheme();
   const barColor = accentColor ?? colors.primary;
 
@@ -179,14 +176,14 @@ function PlayingWaveform({ accentColor }: { accentColor?: string }) {
       Animated.loop(
         Animated.sequence([
           Animated.timing(bar, {
-            toValue: 1,
-            duration: 260 + index * 60,
-            useNativeDriver: true,
+            toValue: 22,
+            duration: DURATIONS[index],
+            useNativeDriver: false, // height is not native-driver compatible
           }),
           Animated.timing(bar, {
-            toValue: 0.35,
-            duration: 260 + index * 60,
-            useNativeDriver: true,
+            toValue: 6,
+            duration: DURATIONS[index],
+            useNativeDriver: false,
           }),
         ]),
       ),
@@ -196,16 +193,15 @@ function PlayingWaveform({ accentColor }: { accentColor?: string }) {
   }, [bars]);
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 3, height: 22 }}>
       {bars.map((bar, index) => (
         <Animated.View
-          key={barNames[index]}
+          key={index}
           style={{
             width: 4,
-            height: 16,
+            height: bar,       // animate height directly — grows upward from baseline
             borderRadius: 2,
             backgroundColor: barColor,
-            transform: [{ scaleY: bar }],
           }}
         />
       ))}
@@ -214,7 +210,8 @@ function PlayingWaveform({ accentColor }: { accentColor?: string }) {
           color: barColor,
           fontFamily: Fonts.semibold,
           fontSize: FontSize.sm,
-          marginLeft: 4,
+          marginLeft: 6,
+          alignSelf: 'center',
         }}
         maxFontSizeMultiplier={MaxFontScale.body}
       >

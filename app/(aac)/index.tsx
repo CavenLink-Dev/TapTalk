@@ -23,6 +23,7 @@
  *   • Add symbol  → "+" tile inline in the grid (edit mode only)
  */
 
+import AppBackground from "@/components/AppBackground";
 import DragEditOverlay from "@/components/DragEditOverlay";
 import CelebrationBurst from "@/components/CelebrationBurst";
 import LoadingScreen from "@/components/LoadingScreen";
@@ -516,6 +517,26 @@ export default function HomeScreen() {
   // Helper 1: undo window — shows Undo label on clear button for 3s
   const [showUndo, setShowUndo] = useState(false);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoBtnScale = useRef(new Animated.Value(0)).current;
+
+  // Animate undo button spring-in/out
+  useEffect(() => {
+    if (skipAnim) { undoBtnScale.setValue(showUndo ? 1 : 0); return; }
+    if (showUndo) {
+      Animated.spring(undoBtnScale, {
+        toValue: 1,
+        useNativeDriver: true,
+        damping: 12,
+        stiffness: 320,
+      }).start();
+    } else {
+      Animated.timing(undoBtnScale, {
+        toValue: 0,
+        duration: Duration.fast,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [showUndo, skipAnim]);
   // Helper 4: session sentence tray visibility
   const [sentenceTrayOpen, setSentenceTrayOpen] = useState(false);
   // Multi-select edit state
@@ -1307,7 +1328,6 @@ export default function HomeScreen() {
     haptics.press();
     if (skipAnim || words.length === 0) {
       clear();
-      // Helper 1: start undo window
       if (words.length > 0) {
         setShowUndo(true);
         if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
@@ -1315,11 +1335,13 @@ export default function HomeScreen() {
       }
       return;
     }
+    // Spring-based sweep with slight overshoot
     Animated.parallel([
-      Animated.timing(sweepX, {
-        toValue: -width,
-        duration: Duration.medium,
+      Animated.spring(sweepX, {
+        toValue: -width * 1.15, // overshoot slightly past edge
         useNativeDriver: true,
+        damping: 18,
+        stiffness: 380,
       }),
       Animated.timing(sweepOp, {
         toValue: 0,
@@ -1330,7 +1352,7 @@ export default function HomeScreen() {
       clear();
       sweepX.setValue(0);
       sweepOp.setValue(1);
-      // Helper 1: start 3-second undo window after animation completes
+      // Spring-appear undo button
       setShowUndo(true);
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
       undoTimerRef.current = setTimeout(() => setShowUndo(false), 3000);
@@ -1624,39 +1646,39 @@ export default function HomeScreen() {
               />
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[
-                styles.sentenceActionBtn,
-                { backgroundColor: showUndo ? colors.warning : colors.searchBg },
-              ]}
-              onPress={() => {
-                haptics.tap();
-                if (showUndo && lastClearedWords.length > 0) {
-                  undoClear();
-                  setShowUndo(false);
-                  if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-                } else {
-                  handleClear();
-                }
-              }}
-              disabled={words.length === 0 && !showUndo}
-              accessibilityRole="button"
-              accessibilityLabel={showUndo ? "Undo clear" : "Clear all words"}
-              accessibilityHint={showUndo ? "Restores the sentence you just cleared" : undefined}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              {showUndo ? (
-                <Ionicons name="arrow-undo" size={22} color={colors.white} />
-              ) : (
-                <Ionicons
-                  name="close-circle-outline"
-                  size={25}
-                  color={
-                    words.length ? colors.textSecondary : colors.textTertiary
+            <Animated.View style={{ transform: [{ scale: showUndo ? undoBtnScale : new Animated.Value(1) }] }}>
+              <TouchableOpacity
+                style={[
+                  styles.sentenceActionBtn,
+                  { backgroundColor: showUndo ? colors.warning : colors.searchBg },
+                ]}
+                onPress={() => {
+                  haptics.tap();
+                  if (showUndo && lastClearedWords.length > 0) {
+                    undoClear();
+                    setShowUndo(false);
+                    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+                  } else {
+                    handleClear();
                   }
-                />
-              )}
-            </TouchableOpacity>
+                }}
+                disabled={words.length === 0 && !showUndo}
+                accessibilityRole="button"
+                accessibilityLabel={showUndo ? "Undo clear, restores your last sentence" : "Clear sentence"}
+                accessibilityHint={showUndo ? "Restores the sentence you just cleared" : "Removes all words from the sentence bar"}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                {showUndo ? (
+                  <Ionicons name="arrow-undo" size={22} color={colors.white} />
+                ) : (
+                  <Ionicons
+                    name="close-circle-outline"
+                    size={25}
+                    color={words.length ? colors.textSecondary : colors.textTertiary}
+                  />
+                )}
+              </TouchableOpacity>
+            </Animated.View>
           </View>
         </View>
 
@@ -2786,7 +2808,10 @@ interface SymbolTileProps {
   symbolSize: number;
   editMode: boolean;
   highlightColor: string | null;
+  selected?: boolean;
   onPress: (cell: Cell) => void;
+  onLongPress?: (cell: Cell) => void;
+  onGlide?: (cell: Cell) => void;
   // #1 Select on Release
   selectOnRelease: boolean;
   // #5 Dwell time
@@ -2802,7 +2827,10 @@ function SymbolTileImpl({
   symbolSize: TILE_SYMBOL_SIZE,
   editMode,
   highlightColor,
+  selected = false,
   onPress,
+  onLongPress,
+  onGlide,
   selectOnRelease,
   dwellEnabled,
   dwellMs,
@@ -2825,6 +2853,22 @@ function SymbolTileImpl({
   const searchPulse = useRef(new Animated.Value(0)).current;
   const wiggle = useRef(new Animated.Value(0)).current;
   const wiggleLoop = useRef<Animated.CompositeAnimation | null>(null);
+  // Selection ring scale — springs in when selected becomes true
+  const selectedRingScale = useRef(new Animated.Value(selected ? 1 : 0.85)).current;
+
+  // Animate selection ring in/out
+  useEffect(() => {
+    if (skipAnim) {
+      selectedRingScale.setValue(selected ? 1 : 0.85);
+      return;
+    }
+    Animated.spring(selectedRingScale, {
+      toValue: selected ? 1 : 0.85,
+      useNativeDriver: true,
+      damping: 14,
+      stiffness: 320,
+    }).start();
+  }, [selected, skipAnim]);
 
   // #5 Dwell time — animated fill overlaid on the tile during countdown
   const dwellProgress = useRef(new Animated.Value(0)).current;
@@ -2896,8 +2940,8 @@ function SymbolTileImpl({
   };
   const handleTilePress = selectOnRelease ? undefined : handlePress;
 
-  // Long-press: accent focus ring + enter edit mode
-  const onLongPress = () => {
+  // Long-press: accent focus ring + enter edit mode + call onLongPress prop
+  const handleLongPress = () => {
     haptics.press();
     if (!skipAnim) {
       Animated.sequence([
@@ -2913,8 +2957,17 @@ function SymbolTileImpl({
         }),
       ]).start();
     }
-    setEditMode(true);
+    if (onLongPress) {
+      onLongPress(cell);
+    } else {
+      setEditMode(true);
+    }
   };
+
+  // Glide: called from parent pan responder when finger slides over this tile
+  const handleGlide = useCallback(() => {
+    onGlide?.(cell);
+  }, [cell, onGlide]);
 
   // iOS home-screen wiggle in edit mode
   useEffect(() => {
@@ -3046,6 +3099,45 @@ function SymbolTileImpl({
         ]}
       />
 
+      {/* Selection ring — appears when selected=true in edit multi-select mode */}
+      {selected && (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            width: size + 8,
+            height: size + 8,
+            top: -4,
+            left: -4,
+            borderRadius: Radius.tile + 4,
+            borderWidth: 2.5,
+            borderColor: colors.primary,
+            transform: [{ scale: selectedRingScale }],
+            zIndex: 10,
+          }}
+        />
+      )}
+      {/* Selection checkmark badge */}
+      {selected && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: -6,
+            right: -6,
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            backgroundColor: colors.primary,
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 11,
+          }}
+        >
+          <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+        </View>
+      )}
+
       <Animated.View
         style={{
           transform: [
@@ -3078,7 +3170,7 @@ function SymbolTileImpl({
           onPress={handleTilePress}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
-          onLongPress={onLongPress}
+          onLongPress={handleLongPress}
           delayLongPress={420}
           activeOpacity={1}
           accessibilityRole="button"
@@ -3267,7 +3359,10 @@ const SymbolTile = React.memo(
     prev.symbolSize === next.symbolSize &&
     prev.editMode === next.editMode &&
     prev.highlightColor === next.highlightColor &&
+    prev.selected === next.selected &&
     prev.onPress === next.onPress &&
+    prev.onLongPress === next.onLongPress &&
+    prev.onGlide === next.onGlide &&
     prev.selectOnRelease === next.selectOnRelease &&
     prev.dwellEnabled === next.dwellEnabled &&
     prev.dwellMs === next.dwellMs &&

@@ -21,7 +21,7 @@
  * Weights sum to 1.0. Final list is deduped and capped at maxTotal.
  */
 
-import { getEmotionBoost, getEmotionPhrasePrefixes } from './emotionPhrases';
+import { getEmotionBoost, getEmotionPhrasePrefixes, getEmotionSentenceTemplates } from './emotionPhrases';
 import { classifyIntent, INTENT_BOOSTS } from './intentClassifier';
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -674,10 +674,6 @@ export function getPredictions(
   const { emotion, personalHistory, maxTotal = 6 } = options;
   if (words.length === 0) return [];
 
-  const lower = words.map((w) => w.toLowerCase().replace(/[^a-z]/g, ''));
-  const hasTrigger = lower.some((w) => SENTENCE_TRIGGER_WORDS.has(w));
-  const longEnough = words.length >= 2;
-
   const seen = new Set<string>();
   const results: Prediction[] = [];
 
@@ -685,14 +681,26 @@ export function getPredictions(
     if (!seen.has(p.text)) { seen.add(p.text); results.push(p); }
   };
 
+  // ── Emotion injection — highest priority ─────────────────────────────────
+  // If an emotion is active, prepend its curated sentences before any
+  // statistical predictions. These always surface first.
+  if (emotion) {
+    const emotionTemplates = getEmotionSentenceTemplates(emotion);
+    emotionTemplates.forEach(({ text, score }) =>
+      push({ text, mode: 'sentence', score })
+    );
+  }
+
+  const lower = words.map((w) => w.toLowerCase().replace(/[^a-z]/g, ''));
+  const hasTrigger = lower.some((w) => SENTENCE_TRIGGER_WORDS.has(w));
+  const longEnough = words.length >= 2;
+
   if (hasTrigger || longEnough) {
-    // Blend: sentences first (more useful for longer input), then next-words
     const sentences = predictSentences(words, { emotion, limit: 3 });
     const nextWords  = predictNextWords(words,  { emotion, personalHistory, limit: 4 });
     sentences.forEach(push);
     nextWords.forEach(push);
   } else {
-    // Short input: pure next-word suggestions
     predictNextWords(words, { emotion, personalHistory, limit: maxTotal }).forEach(push);
   }
 

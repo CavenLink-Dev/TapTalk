@@ -122,11 +122,118 @@ export async function getOrCreateDefaultBoard(
 }
 
 /**
+ * Sub-folder definitions for categories that benefit from a second level.
+ * Each entry maps a category key → array of sub-folders.
+ * Each sub-folder has a label and the Mulberry symbol words to seed inside it.
+ * Seeding is idempotent — checked before inserting.
+ */
+const CATEGORY_SUB_FOLDERS: Record<string, Array<{ label: string; symbols: string[] }>> = {
+  food: [
+    { label: 'Breakfast', symbols: ['cereal','toast','egg','pancake','orange juice','yogurt','fruit'] },
+    { label: 'Lunch',     symbols: ['sandwich','soup','salad','pasta','rice','wrap','apple'] },
+    { label: 'Dinner',    symbols: ['chicken','fish','vegetables','potato','steak','curry','noodles'] },
+    { label: 'Snacks',    symbols: ['biscuit','chips','crackers','fruit','cheese','popcorn','muesli bar'] },
+    { label: 'Drinks',    symbols: ['water','juice','milk','tea','coffee','soft drink','smoothie'] },
+  ],
+  feelings: [
+    { label: 'Happy',  symbols: ['happy','excited','proud','grateful','content','joyful'] },
+    { label: 'Sad',    symbols: ['sad','unhappy','lonely','disappointed','upset','tearful'] },
+    { label: 'Scared', symbols: ['scared','afraid','worried','nervous','anxious','frightened'] },
+    { label: 'Angry',  symbols: ['angry','frustrated','annoyed','cross','furious','irritated'] },
+    { label: 'Calm',   symbols: ['calm','relaxed','peaceful','comfortable','okay','settled'] },
+    { label: 'Sick',   symbols: ['sick','pain','tired','dizzy','nauseous','unwell','headache'] },
+  ],
+  outings: [
+    { label: 'Park',     symbols: ['park','playground','grass','swing','slide','picnic','garden'] },
+    { label: 'Shops',    symbols: ['shopping','supermarket','clothes','pharmacy','bakery','market'] },
+    { label: 'Hospital', symbols: ['hospital','doctor','nurse','medicine','appointment','clinic'] },
+    { label: 'School',   symbols: ['school','classroom','teacher','book','pen','bag','bus'] },
+    { label: 'Beach',    symbols: ['beach','swim','sand','sun','surf','fish','shell'] },
+  ],
+};
+
+/**
+ * Seeds sub-folders inside a category's sub-board.
+ * Idempotent — checks for existing sub-folder boards before creating.
+ */
+async function seedSubFolders(
+  categoryBoardId: string,
+  userId: string,
+  categoryKey: string,
+): Promise<void> {
+  const subFolders = CATEGORY_SUB_FOLDERS[categoryKey];
+  if (!subFolders || subFolders.length === 0) return;
+
+  // Check existing sub-folder tiles to avoid duplicates
+  const { data: existingFolders } = await supabase
+    .from('cells')
+    .select('label, sub_board_id')
+    .eq('board_id', categoryBoardId)
+    .eq('user_id', userId)
+    .not('sub_board_id', 'is', null);
+
+  const existingLabels = new Set((existingFolders ?? []).map(f => f.label.toLowerCase()));
+
+  for (let i = 0; i < subFolders.length; i++) {
+    const sf = subFolders[i];
+    if (existingLabels.has(sf.label.toLowerCase())) continue; // already seeded
+
+    try {
+      // Create the sub-folder board
+      const { data: sfBoard, error: sfErr } = await supabase
+        .from('boards')
+        .insert({ user_id: userId, name: sf.label, is_default: false })
+        .select('id')
+        .single();
+
+      if (sfErr || !sfBoard?.id) {
+        console.warn(`[boards] sub-folder board failed (${sf.label}):`, sfErr?.message);
+        continue;
+      }
+
+      // Seed symbols inside the sub-folder board
+      if (sf.symbols.length > 0) {
+        const symbolRows = sf.symbols.map((label, pos) => ({
+          board_id: sfBoard.id,
+          user_id: userId,
+          label,
+          symbol_url: `mulberry:${label}`,
+          color: null,
+          category: categoryKey,
+          position: pos,
+          is_hidden: false,
+          sub_board_id: null,
+          emoji: null,
+        }));
+        await supabase.from('cells').insert(symbolRows);
+      }
+
+      // Insert the sub-folder tile inside the category board
+      await supabase.from('cells').insert({
+        board_id: categoryBoardId,
+        user_id: userId,
+        label: sf.label,
+        symbol_url: `mulberry:${sf.symbols[0] ?? sf.label}`,
+        color: null,
+        category: categoryKey,
+        position: 1000 + i, // place after any flat symbols
+        is_hidden: false,
+        sub_board_id: sfBoard.id,
+        emoji: 'icon:folder',
+      });
+    } catch (e) {
+      console.warn(`[boards] sub-folder seed exception (${sf.label}):`, e);
+    }
+  }
+}
+
+/**
  * Seeds a new default board with one folder tile per category.
  * For each DEFAULT_CATEGORIES entry we:
  *   1. Create a child board (the folder's contents).
  *   2. Insert preset cells from CATEGORY_PRESETS into that child board.
  *   3. Insert a folder cell on the parent board pointing at the child via sub_board_id.
+ *   4. If the category has sub-folder definitions, seed those inside the child board.
  * Failures are logged and skipped so partial seeding never blocks app load.
  */
 async function seedPresetCells(boardId: string, userId: string): Promise<void> {
@@ -196,6 +303,11 @@ async function seedPresetCells(boardId: string, userId: string): Promise<void> {
           `[boards] folder tile failed (${cat.key}):`,
           folderErr.message,
         );
+
+      // 4. Seed sub-folders inside this category board (idempotent)
+      await seedSubFolders(sub.id, userId, cat.key).catch(e =>
+        console.warn(`[boards] sub-folder seed error (${cat.key}):`, e)
+      );
     } catch (e) {
       console.warn(`[boards] seed exception (${cat.key}):`, e);
     }
